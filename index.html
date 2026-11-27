@@ -11121,7 +11121,7 @@ function wbnDialog(w) {
   });
 }
 
-/* In Kennis, onder de nieuwsanalyse: de webinars komen uit dezelfde
+/* In Kennis, boven de nieuwsanalyse: de webinars komen uit dezelfde
    nieuwsbrieven, en daar beslis je over wat je leest en wat je bijwoont.
    Alleen als er iets te beslissen valt of iets onderweg is naar Outlook; wat
    al in Outlook staat, zie je in je agenda zelf. De kop klapt hem in, en dicht
@@ -11358,8 +11358,8 @@ function viewKnowledge() {
   let body;
   if (f.view === "round") {
     body = `<div class="grid" style="gap:14px">
-      ${newsAnalysisCard()}
       ${webinarCard()}
+      ${newsAnalysisCard()}
       ${SRC_GROUPS.map(([key]) => srcGroupCard(key, done)).join("")}
       ${cardF("n-days", tr("n_days"), `<div class="row wrap" style="gap:5px">
           ${DAY_KEYS.map((_, i) => `<button class="btn sm ${newsPlan().days.includes(i) ? "" : "outline"}"
