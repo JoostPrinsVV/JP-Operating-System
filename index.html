@@ -707,6 +707,68 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 /* Stipje voor een deelnemer: blauw voor eigen huis, amber voor extern. */
 .att-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;margin-top:5px}
 
+/* ---- personen ------------------------------------------------------------
+   Een naam die naar een persoonspagina gaat, moet in een lijst nog als naam
+   lezen. Geen linkkleur dus, wel een stippellijn eronder, zodat je ziet dat
+   hij klikbaar is zonder dat elke deelnemerslijst blauw wordt. */
+.pp-link{padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;
+  text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:inherit;
+  text-decoration:underline dotted;text-decoration-color:var(--ink-3);text-underline-offset:3px}
+.pp-link:hover,.pp-link:focus-visible{text-decoration:underline;text-decoration-color:currentColor}
+.pp-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+.pp-list{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-block);overflow:hidden}
+.pp-r{display:flex;align-items:center;border-top:1px solid var(--grid);
+  transition:background var(--t-fast) var(--ease)}
+.pp-r:first-child{border-top:0}
+.pp-r:hover{background:var(--surface-2)}
+.pp-r-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 6px 10px 16px;
+  border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.pp-av{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-size:12px;font-weight:700;color:var(--pp-kl,var(--c1));
+  background:color-mix(in srgb,var(--pp-kl,var(--c1)) 15%,transparent)}
+.pp-av.groot{width:46px;height:46px;font-size:15px}
+.pp-r-b{flex:1;min-width:0}
+.pp-r-t{display:block;font-size:13.5px;font-weight:600;line-height:1.35;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.pp-r-m{display:block;font-size:11.5px;color:var(--ink-2);line-height:1.4;margin-top:1px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-r-e{display:flex;align-items:center;gap:6px;flex:0 0 auto;font-size:11.5px;color:var(--ink-2)}
+.pp-pin{flex:0 0 auto;width:34px;height:34px;margin-right:8px;display:grid;place-items:center;
+  border:0;background:none;border-radius:8px;color:var(--ink-3);cursor:pointer}
+.pp-pin:hover{background:var(--surface-3);color:var(--ink)}
+.pp-pin[aria-pressed="true"]{color:var(--warning)}
+/* Vastgezet en al een maand niet gesproken: dat is precies wat je anders
+   pas merkt als het te laat is, dus het staat boven de lijst. */
+.pp-sig{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;margin-bottom:14px;
+  border-radius:var(--r-block);background:var(--warning-soft);font-size:12.5px;line-height:1.55}
+.pp-sig > span:first-child{color:var(--warning);flex:0 0 auto;margin-top:1px}
+.pp-cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+.pp-it{display:flex;align-items:flex-start;gap:8px;padding:7px 0}
+.pp-it-b{flex:1;min-width:0;padding:0;border:0;background:none;font:inherit;color:inherit;
+  text-align:left;cursor:pointer}
+.pp-it-t{display:block;font-size:12.5px;line-height:1.45}
+.pp-it-b:hover .pp-it-t{text-decoration:underline}
+.pp-it-m{display:block;font-size:11px;color:var(--ink-2);margin-top:2px}
+.pp-it-leeg{font-size:12px;color:var(--ink-3);padding:6px 0}
+.pp-g{display:flex;align-items:center;gap:8px}
+.pp-g-b{flex:1;min-width:0;display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:baseline;
+  padding:7px 8px;margin-left:-8px;border:0;border-radius:9px;background:none;font:inherit;
+  color:inherit;text-align:left;cursor:pointer}
+.pp-g-b:hover{background:var(--surface-2)}
+.pp-g-d{font-size:11.5px;color:var(--ink-2)}
+.pp-g-t{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-kies{display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border:1px solid var(--border);
+  border-radius:10px;cursor:pointer}
+.pp-kies:has(input:checked){border-color:var(--ink-3);background:var(--surface-2)}
+.pp-aka{display:inline-flex;align-items:center;gap:3px;padding:1px 4px 1px 9px;border-radius:999px;
+  background:var(--surface-2);font-size:11.5px}
+@media (max-width:700px){
+  .pp-cols{grid-template-columns:1fr}
+  .pp-r-e .pp-r-wann{display:none}
+  .pp-g-b{grid-template-columns:76px 1fr}
+  .pp-g-b .badge{display:none}
+}
+
 /* A news source: the tick box on the left keeps its own column so the
    description can wrap under the name without stepping under the box. */
 .src{display:flex;align-items:flex-start;gap:10px;padding:9px 6px;border-radius:8px;
@@ -2797,6 +2859,56 @@ const STR = {
   n_t_folders:["Folders","Mapjes"], n_t_folders_h:["Subjects you follow","Onderwerpen die je volgt"],
   n_card:["AI news round","AI-nieuwsronde"],
   n_src_card:["AI news sources","AI-nieuwsbronnen"],
+  nav_people:["People","Personen"],
+  pp_sub:["Everyone from your calendar, by last contact","Iedereen uit je agenda, op laatste contact"],
+  pp_search:["Search name, email or organisation","Zoek op naam, e-mail of organisatie"],
+  pp_f_all:["All","Alle"], pp_f_pinned:["Pinned","Vastgezet"],
+  pp_f_intern:["Colleagues","Collega's"], pp_f_extern:["External","Extern"],
+  pp_count:["{0} people","{0} personen"], pp_count_1:["1 person","1 persoon"],
+  pp_none:["No people yet","Nog geen personen"],
+  pp_none_d:["Everyone you meet appears here as soon as appointments with attendees come in from your calendar.",
+             "Iedereen met wie je afspreekt verschijnt hier zodra er afspraken met deelnemers uit je agenda binnenkomen."],
+  pp_none_q:["Nobody matches","Niemand gevonden"],
+  pp_none_q_d:["Try part of a name, an email address or an organisation.",
+               "Probeer een deel van een naam, een mailadres of een organisatie."],
+  pp_more:["Show all {0}","Toon alle {0}"], pp_less:["Show fewer","Toon minder"],
+  pp_quiet:["{0} days quiet","{0} dagen stil"], pp_quiet_never:["Not spoken yet","Nog niet gesproken"],
+  pp_quiet_sig1:["One pinned person you haven't spoken to in over 30 days:",
+                 "Eén vastgezette persoon sprak je al ruim 30 dagen niet:"],
+  pp_quiet_sig:["{0} pinned people you haven't spoken to in over 30 days:",
+                "{0} vastgezette personen sprak je al ruim 30 dagen niet:"],
+  pp_pin:["Pin","Vastzetten"], pp_unpin:["Unpin","Losmaken"], pp_pinned:["Pinned","Vastgezet"],
+  pp_pinned_t:["{0} now stays at the top of People","{0} staat nu bovenaan bij Personen"],
+  pp_unpinned_t:["{0} unpinned","{0} losgemaakt"],
+  pp_back:["Back","Terug"], pp_mail:["Email","Mailen"],
+  pp_last:["Last contact","Laatste contact"], pp_next:["Next appointment","Volgende afspraak"],
+  pp_never:["No appointment yet","Nog geen afspraak gehad"], pp_no_next:["Nothing planned","Niets gepland"],
+  pp_ago:["{0} days ago","{0} dagen geleden"], pp_in:["in {0} days","over {0} dagen"],
+  pp_open:["Open between you","Open tussen jullie"],
+  pp_open_d:["From tasks, transcripts and appointments","Uit taken, verslagen en afspraken"],
+  pp_mine:["Me for them","Ik voor hen"], pp_theirs:["Waiting on them","Wacht op hen"],
+  pp_mine_none:["Nothing you still owe them","Niets wat je hen nog moet leveren"],
+  pp_theirs_none:["You're not waiting on them","Je wacht nergens op"],
+  pp_src_task:["Task","Taak"], pp_src_tr:["Transcript {0} · {1}","Verslag {0} · {1}"],
+  pp_src_act:["Action item {0}","Actiepunt {0}"], pp_src_point:["To discuss at {0} · {1}","Bespreken bij {0} · {1}"],
+  pp_due:["due {0}","deadline {0}"], pp_unsure:["Who is this?","Wie is dit?"],
+  pp_talks:["Conversations","Gesprekken"], pp_talks_n:["{0} appointments","{0} afspraken"],
+  pp_talks_1:["1 appointment","1 afspraak"],
+  pp_talks_none:["No appointments with this person yet","Nog geen afspraken met deze persoon"],
+  pp_report:["Report","Verslag"], pp_planned:["Planned","Gepland"],
+  pp_note:["Note","Notitie"], pp_note_d:["Only for you, saved as you type","Alleen voor jou, bewaard terwijl je typt"],
+  pp_note_ph:["What you want to remember: preferences, background, what you agreed…",
+              "Wat je wilt onthouden: voorkeuren, achtergrond, wat jullie afspraken…"],
+  pp_loose:["Not in your calendar: everything here is matched on the name.",
+            "Niet in je agenda: alles hier is op naam gezocht."],
+  pp_aka:["Also called","Ook genoemd"], pp_aka_del:["Forget that “{0}” is this person","Vergeet dat “{0}” deze persoon is"],
+  pp_aka_gone:["Link forgotten","Koppeling vergeten"],
+  pp_which:["Who do you mean?","Bedoel je…?"],
+  pp_which_d:["“{0}” fits more than one person. Your choice is remembered.",
+              "“{0}” past bij meer dan één persoon. Je keuze wordt onthouden."],
+  pp_which_go:["Open","Openen"], pp_alias_set:["From now on “{0}” is {1}","Voortaan is “{0}” {1}"],
+  pp_is_me:["That's you","Dat ben jij"], pp_open_t:["Open the page of {0}","Open de pagina van {0}"],
+  pp_private:["Private address","Privéadres"],
   nws_dash_none:["No news from Copilot yet","Nog geen nieuws van Copilot"],
   nws_dash_none_d:["As soon as the news round comes in, the items appear here.",
                    "Zodra de nieuwsronde binnenkomt, staan de berichten hier."],
@@ -3097,6 +3209,7 @@ const NAV = [
     ["dashboard", "nav_dashboard", "dashboard"], ["planning", "nav_planning", "planning"],
     ["hours", "nav_hours", "hours"], ["tasks", "nav_tasks", "tasks"],
     ["meetings", "nav_meetings", "meetings"], ["transcripts", "nav_transcripts", "mic"],
+    ["people", "nav_people", "users"],
     ["expenses", "nav_expenses", "receipt"]] },
   { g: "steer", items: [
     ["goals", "nav_goals", "goals"], ["projects", "nav_projects", "projects"], ["kpis", "nav_kpis", "kpis"]] },
@@ -6613,7 +6726,7 @@ function viewMeetingDetail(id) {
         <span style="flex:1;min-width:0">
           <span class="sm2" style="${done ? "color:var(--ink-2);text-decoration:line-through" : ""}">${esc(a.text)}</span>
           <span class="tsk-m">${badge(ASTAT, a.status)}
-            ${a.owner ? `<span>${esc(a.owner)}</span>` : ""}
+            ${a.owner ? `<span>${ppLink(a.owner, { meetingId: id })}</span>` : ""}
             ${a.due ? `<span ${!done && overdue(a.due) ? 'style="color:var(--primary);font-weight:500"' : ""}>${esc(tr("dl_due"))} ${esc(fmtDate(a.due))}</span>` : ""}
             ${a.taskId ? `<span style="color:var(--success)">${esc(tr("m_tracked"))}</span>` : ""}</span>
         </span>
@@ -6953,7 +7066,7 @@ function attendeeCard(m) {
       return `<li class="row" style="gap:9px;padding:5px 0;align-items:baseline">
         <span class="att-dot" style="background:${mail && !mine(a) ? "var(--warning)" : "var(--c1)"}"></span>
         <span style="min-width:0;flex:1">
-          <span class="sm2 trunc" style="display:block">${esc(naam)}</span>
+          <span class="sm2 trunc" style="display:block">${ppLink(naam, { mail, meetingId: m.id })}</span>
           ${mail ? `<a class="xs mut" href="${esc(draftTo(mail, naam, m))}"
                        title="${esc(tr("m_att_mailone", naam))}"
                        style="word-break:break-all">${esc(mail)}</a>`
@@ -7602,7 +7715,7 @@ function trSectie(k, label, inhoud, telling = "") {
 const trGroep = (t, wie, lijst, kleur) => `<div style="margin-bottom:9px">
   <p class="row" style="gap:7px;align-items:center;margin-bottom:3px">
     <span class="att-dot" style="background:${kleur};margin:0"></span>
-    <span class="sm2" style="font-weight:500">${esc(wie)}</span></p>
+    <span class="sm2" style="font-weight:500">${ppLink(wie, { meetingId: (trMeeting(t) || {}).id })}</span></p>
   <ul class="grid tr-acts" style="gap:3px;padding-left:14px">${lijst.map((a) => trActieRij(t, a)).join("")}</ul>
 </div>`;
 
@@ -8444,6 +8557,534 @@ function icsToMeeting(e) {
 }
 
 /* ---- ideas ------------------------------------------------------------- */
+/* ---- personen ----------------------------------------------------------
+   Een pagina per mens met wie je werkt. Er is geen adresboek om bij te
+   houden: wie er is, volgt uit je agenda. Elke deelnemer van een afspraak is
+   een persoon, met het mailadres als sleutel - een naam komt in Outlook in
+   drie spellingen voorbij, een adres in één. Bewaard wordt alleen wat jij
+   toevoegt: een notitie, wie je vastzet, en welke voornaam bij wie hoort.
+------------------------------------------------------------------------- */
+const peopleDB = () => {
+  const p = (DB.people = DB.people || {});
+  p.notes = p.notes || {}; p.pinned = p.pinned || []; p.alias = p.alias || {};
+  return p;
+};
+
+/* Vergelijken zonder hoofdletters, accenten en leestekens: "Hélène" in een
+   verslag is "Helene" in het adresboek van een ander. */
+const ppNorm = (s) => String(s || "").toLowerCase().normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+/* Outlook schrijft sommige namen als "Prins, Joost". Beide volgordes tellen. */
+function ppVarianten(naam) {
+  const s = String(naam || "").trim();
+  const uit = [ppNorm(s)];
+  const komma = /^([^,]+),\s*(.+)$/.exec(s);
+  if (komma) uit.push(ppNorm(`${komma[2]} ${komma[1]}`));
+  return uit.filter(Boolean);
+}
+const ppMooi = (naam) => {
+  const komma = /^([^,@]+),\s*([^@]+)$/.exec(String(naam || "").trim());
+  return komma ? `${komma[2].trim()} ${komma[1].trim()}` : String(naam || "").trim();
+};
+
+/* Jezelf staat in bijna elke afspraak, en hoort dus niet in de lijst. */
+function ppIsMe(naam, mail = "") {
+  const me = String((MAIL && MAIL.me) || "").toLowerCase();
+  if (mail && me && String(mail).toLowerCase() === me) return true;
+  if (!String(naam || "").trim()) return false;
+  if (isMij(naam)) return true;
+  const ik = ppNorm(DB.profile && DB.profile.name);
+  return Boolean(ik) && ppVarianten(naam).includes(ik);
+}
+
+/* Een zaal of een functieadres is geen gesprekspartner. Een functieadres
+   blijft wel in de lijst - je spreekt soms af met "secretariaat" - maar
+   telt niet mee als voornaam, anders is elke taak met "info" van hem. */
+const PP_ZAAL = /^(vergaderzaal|vergaderruimte|zaal|room|ruimte|conference)\b/i;
+const PP_FUNCTIE = /^(info|noreply|no-reply|secretariaat|administratie|support|office|mail|contact|team|receptie|helpdesk)$/i;
+
+/* Privé-adressen zeggen niets over waar iemand werkt. */
+const PP_PRIVE = /^(gmail|googlemail|hotmail|outlook|live|msn|icloud|me|yahoo|ziggo|kpnmail|kpnplanet|planet|xs4all|home|hetnet|casema|telfort|upcmail|chello|quicknet|proton|protonmail)$/;
+
+/* De organisatie, afgeleid uit het domein van het adres. Een klant die je al
+   kent wint, zodat "vandijkholding.nl" gewoon "Van Dijk Holding" heet. */
+function ppOrg(mail) {
+  const dom = (String(mail || "").split("@")[1] || "").toLowerCase();
+  if (!dom) return { org: "", intern: false, extern: false };
+  const delen = dom.split(".");
+  const label = delen.length > 1 ? delen[delen.length - 2] : delen[0];
+  const me = String((MAIL && MAIL.me) || "").toLowerCase();
+  const own = String(DB.profile.org || "").toLowerCase();
+  // Dezelfde regel als bij de deelnemers van een afspraak: één domein is van jou.
+  const eigen = (me.includes("@") && me.split("@")[1] === dom) || dom.includes("visser") ||
+    (own && dom.includes(own.split(/\s+/)[0]));
+  const mooi = label.split("-").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  if (eigen) return { org: DB.profile.org || mooi, intern: true, extern: false };
+  if (PP_PRIVE.test(label)) return { org: tr("pp_private"), intern: false, extern: true };
+  const kort = (s) => ppNorm(s).replace(/ /g, "");
+  const klant = (DB.clients || []).find((c) => {
+    const k = kort(c.name);
+    return k.length >= 4 && (label.includes(k) || (label.length >= 4 && k.includes(label)));
+  });
+  return { org: klant ? klant.name : mooi, intern: false, extern: true };
+}
+
+/* Het register wordt bij elke tekening opnieuw opgebouwd uit de afspraken, en
+   binnen één tekening maar één keer: render() vraagt het voor elke naam. */
+let PP_REG = null, PP_IDX = null;
+const ppVers = () => { PP_REG = null; PP_IDX = null; };
+const ppStraks = () => Promise.resolve().then(ppVers);
+
+function ppRegister() {
+  if (PP_REG) return PP_REG;
+  const nu = localIso(new Date());
+  const byId = new Map(), opNaam = new Map(), inMeeting = new Map();
+  const deelnemers = (m) => (m.attendees || []).map((a) => {
+    const mail = String(attEmail(a) || "").toLowerCase().trim();
+    let naam = String(attName(a) || "").trim();
+    if (!naam || naam.includes("@")) naam = mail ? nameFromEmail(mail) : naam;
+    return { naam, mail };
+  }).filter((d) => (d.naam || d.mail) && !ppIsMe(d.naam, d.mail) && !PP_ZAAL.test(d.naam));
+
+  const nieuw = (id, naam, mail) => {
+    const o = ppOrg(mail);
+    return { id, name: ppMooi(naam) || nameFromEmail(mail), email: mail, keys: new Set(), meetings: [],
+      _ms: new Set(), org: o.org, intern: o.intern, extern: o.extern, last: null, next: null,
+      functie: PP_FUNCTIE.test(String(mail).split("@")[0] || "") };
+  };
+  const erbij = (p, naam) => {
+    ppVarianten(naam).forEach((k) => p.keys.add(k));
+    // Een echte naam wint van een naam die uit het adres is geraden.
+    if (p.email && p.name === nameFromEmail(p.email) && naam && naam !== nameFromEmail(p.email)) p.name = ppMooi(naam);
+  };
+
+  // Eerst iedereen met een adres; een deelnemer zonder adres hoort daarna bij
+  // wie dezelfde naam draagt.
+  DB.meetings.forEach((m) => deelnemers(m).forEach((d) => {
+    if (!d.mail) return;
+    if (!byId.has(d.mail)) byId.set(d.mail, nieuw(d.mail, d.naam, d.mail));
+    const p = byId.get(d.mail);
+    erbij(p, d.naam); erbij(p, nameFromEmail(d.mail));
+  }));
+  byId.forEach((p) => p.keys.forEach((k) => { if (!opNaam.has(k)) opNaam.set(k, p.id); }));
+
+  DB.meetings.forEach((m) => {
+    const ids = [];
+    deelnemers(m).forEach((d) => {
+      const id = d.mail || opNaam.get(ppNorm(d.naam)) || `n:${ppNorm(d.naam)}`;
+      if (id === "n:") return;
+      if (!byId.has(id)) byId.set(id, nieuw(id, d.naam, ""));
+      const p = byId.get(id);
+      if (!d.mail) erbij(p, d.naam);
+      if (!ids.includes(id)) ids.push(id);
+      if (!p._ms.has(m.id)) { p._ms.add(m.id); p.meetings.push(m); }
+    });
+    inMeeting.set(m.id, ids);
+  });
+
+  // Laatste contact en volgende afspraak: een gesprek, dus geen hele-dag-blok
+  // en niets wat is afgezegd.
+  const byFirst = new Map();
+  byId.forEach((p) => {
+    p.meetings.sort((a, b) => String(b.startsAt).localeCompare(String(a.startsAt)));
+    const echt = p.meetings.filter((m) => !m.cancelled && !isAllDay(m));
+    p.last = echt.find((m) => String(m.startsAt) <= nu) || null;
+    p.next = [...echt].reverse().find((m) => String(m.startsAt) > nu) || null;
+    if (p.functie) return;
+    new Set([...p.keys].map((k) => k.split(" ")[0])).forEach((w) => {
+      if (!byFirst.has(w)) byFirst.set(w, []);
+      byFirst.get(w).push(p);
+    });
+  });
+  PP_REG = { byId, list: [...byId.values()], inMeeting, byFirst };
+  ppStraks();
+  return PP_REG;
+}
+
+/* Een persoon die niet (meer) in de agenda staat: vastgezet, of alleen bij
+   naam bekend uit een verslag. Alles op zijn pagina wordt dan op naam gezocht. */
+function ppLos(id, naam = "") {
+  const mail = String(id).includes("@") ? String(id) : "";
+  const n = naam || (mail ? nameFromEmail(mail)
+    : String(id).replace(/^n:/, "").split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" "));
+  const o = ppOrg(mail);
+  return { id, name: ppMooi(n), email: mail, keys: new Set(ppVarianten(n)), meetings: [], _ms: new Set(),
+    org: o.org, intern: o.intern, extern: o.extern, last: null, next: null, los: true };
+}
+
+/* Wie wordt er met deze naam bedoeld? Eerst de volledige naam; dan een
+   voornaam of deel van de naam. Passen er meer, dan beslist de afspraak
+   waar de naam vandaan komt - in een overleg met één Henri is "Henri" die
+   Henri, ook als je "Henri" elders aan een ander hebt gekoppeld. Daarna pas
+   telt die eerder bevestigde koppeling. Blijven er meer over, dan is het aan
+   jou: liever vragen dan een verkeerde koppeling. */
+function ppResolve(naam, m = null) {
+  const n = ppNorm(naam);
+  if (!n) return {};
+  const reg = ppRegister();
+  const exact = reg.list.filter((p) => p.keys.has(n));
+  if (exact.length === 1) return { p: exact[0] };
+  const woorden = n.split(" ");
+  let kand = exact.length ? exact : reg.list.filter((p) => !p.functie && [...p.keys].some((k) => {
+    const kw = k.split(" ");
+    return woorden.every((w) => kw.includes(w));
+  }));
+  if (kand.length > 1 && m) {
+    const hier = kand.filter((p) => p._ms.has(m.id));
+    if (hier.length === 1) return { p: hier[0] };
+    if (hier.length) kand = hier;
+  }
+  const vast = peopleDB().alias[n];
+  if (vast && reg.byId.has(vast)) return { p: reg.byId.get(vast) };
+  if (kand.length === 1) return { p: kand[0] };
+  if (kand.length > 1) return { choices: kand.sort((a, b) => b.meetings.length - a.meetings.length) };
+  return {};
+}
+
+/* Wie er in een vrije tekst genoemd wordt, zoals een taaktitel of "wacht op".
+   Alleen wie zonder twijfel te herkennen is: een voornaam die bij twee mensen
+   past telt hier niet, want een taak bij de verkeerde persoon is erger dan
+   een taak die nergens bij staat. */
+function ppFind(tekst, m = null) {
+  const reg = ppRegister();
+  const t = ` ${ppNorm(tekst)} `;
+  if (!t.trim()) return [];
+  const heel = ppResolve(tekst, m);
+  if (heel.p) return [heel.p];
+  const hit = new Map();
+  Object.entries(peopleDB().alias).forEach(([k, id]) => {
+    if (t.includes(` ${k} `) && reg.byId.has(id)) hit.set(id, reg.byId.get(id));
+  });
+  new Set(t.trim().split(" ")).forEach((w) => {
+    const kand = reg.byFirst.get(w);
+    if (!kand || w.length < 3) return;
+    const vol = kand.filter((p) => [...p.keys].some((k) => k.includes(" ") && t.includes(` ${k} `)));
+    if (vol.length) { vol.forEach((p) => hit.set(p.id, p)); return; }
+    const r = ppResolve(w, m);
+    if (r.p) hit.set(r.p.id, r.p);
+  });
+  return [...hit.values()];
+}
+
+/* Alles wat er tussen jou en iemand openstaat, voor iedereen tegelijk
+   uitgezocht: zo kost de lijst op Personen niet per regel een zoektocht.
+   "Ik voor hen" is wat jij moet doen; "wacht op hen" is wat bij hen ligt. */
+function ppOpenIndex() {
+  if (PP_IDX) return PP_IDX;
+  const reg = ppRegister();
+  const idx = new Map();
+  const bak = (id) => { if (!idx.has(id)) idx.set(id, { mine: [], theirs: [] }); return idx.get(id); };
+  const zet = (id, kant, item) => {
+    const b = bak(id);
+    if (!b.mine.some((x) => x.key === item.key) && !b.theirs.some((x) => x.key === item.key)) b[kant].push(item);
+  };
+  const anderen = (m) => (m ? reg.inMeeting.get(m.id) || [] : []);
+  /* Iets wat jij uit een overleg meenam is voor de mensen die erin genoemd
+     worden. Noemt het niemand, dan voor wie erbij zat - maar alleen in een
+     klein overleg: na een vergadering met twaalf man is jouw actiepunt niet
+     iets wat je elk van hen verschuldigd bent. */
+  const voorMij = (tekst, m, item) => {
+    const genoemd = ppFind(tekst, m);
+    genoemd.forEach((p) => zet(p.id, "mine", item));
+    if (!genoemd.length && anderen(m).length && anderen(m).length <= 3) anderen(m).forEach((id) => zet(id, "mine", item));
+  };
+  const voorHen = (naam, m, item) => {
+    const r = ppResolve(naam, m);
+    if (r.p) zet(r.p.id, "theirs", item);
+    else if (r.choices) r.choices.forEach((p) => zet(p.id, "theirs", { ...item, twijfel: naam, mid: m ? m.id : "" }));
+    else zet(`n:${ppNorm(naam)}`, "theirs", item);
+  };
+
+  DB.tasks.filter((t) => t.status !== "done").forEach((t) => {
+    const item = { key: `t:${t.id}`, soort: "task", text: t.title, act: "edit-task", id: t.id, due: t.dueDate || "" };
+    const wacht = String(t.waitingOn || "").trim();
+    if (wacht) {
+      const r = ppResolve(wacht);
+      const genoemd = r.p || r.choices ? [] : ppFind(wacht);
+      if (genoemd.length) genoemd.forEach((p) => zet(p.id, "theirs", item));
+      else voorHen(wacht, null, item);
+    }
+    ppFind(t.title).forEach((p) => zet(p.id, "mine", item));
+  });
+
+  (DB.transcripts || []).forEach((t) => {
+    const acts = trOpenActies(t);
+    if (!acts.length) return;
+    const m = trMeeting(t);
+    acts.forEach((a) => {
+      const item = { key: `tr:${a.id}`, soort: "tr", text: a.text, act: "tr-open", id: t.id,
+        bron: t.title || tr("tr_untitled"), dag: t.day };
+      if (a.person && !isMij(a.person)) voorHen(a.person, m, item);
+      else voorMij(a.text, m, item);
+    });
+  });
+
+  (DB.actions || []).filter((a) => !a.taskId && a.status !== "done" && a.status !== "cancelled").forEach((a) => {
+    const m = DB.meetings.find((x) => x.id === a.meetingId) || null;
+    const item = { key: `a:${a.id}`, soort: "act", text: a.text, act: "peek-meeting", id: a.meetingId,
+      bron: m ? m.title : "", due: a.due || "" };
+    if (a.owner && !isMij(a.owner)) voorHen(a.owner, m, item);
+    else voorMij(a.text, m, item);
+  });
+
+  // Bespreekpunten voor een overleg dat nog komt. Hangt er een taak aan,
+  // dan staat die er al als taak.
+  (DB.agendaPoints || []).filter((p) => p.status === "open" && !p.taskId).forEach((pt) => {
+    const m = DB.meetings.find((x) => x.id === pt.meetingId);
+    if (!m || m.cancelled || String(m.startsAt).slice(0, 10) < TODAY()) return;
+    voorMij(pointText(pt), m, { key: `p:${pt.id}`, soort: "point", text: pointText(pt), act: "peek-meeting",
+      id: m.id, bron: m.title, dag: String(m.startsAt).slice(0, 10) });
+  });
+
+  PP_IDX = idx;
+  ppStraks();
+  return PP_IDX;
+}
+
+/* Een naam die je kunt aanklikken. Met een adres erbij weet de plek al wie
+   het is; zonder zoekt de klik het uit, met de afspraak als context. Jezelf
+   blijft gewone tekst. */
+function ppLink(naam, { mail = "", meetingId = "" } = {}) {
+  if (!String(naam || "").trim() || ppIsMe(naam, mail)) return esc(naam);
+  return `<button type="button" class="pp-link" data-act="pp-open" data-v="${esc(naam)}"${
+    mail ? ` data-mail="${esc(mail)}"` : ""}${meetingId ? ` data-m="${esc(meetingId)}"` : ""}
+    title="${esc(tr("pp_open_t", naam))}">${esc(naam)}</button>`;
+}
+
+function ppGa(id, naam = "") {
+  if (!id || id === "n:") { toast(tr("not_found")); return; }
+  // Vanuit het voorbeeld van een afspraak: dat venster gaat eerst dicht.
+  if (dlg.open) dlg.close();
+  if (viewOn("people")) UI.view = "people";
+  UI.detail = naam ? { type: "person", id, name: naam } : { type: "person", id };
+  closeRailOnPhone(); navMark(); render(); window.scrollTo(0, 0);
+}
+
+function ppOpen(naam, mail = "", m = null) {
+  if (ppIsMe(naam, mail)) { toast(tr("pp_is_me")); return; }
+  const reg = ppRegister();
+  const adres = String(mail || "").toLowerCase();
+  if (adres && reg.byId.has(adres)) { ppGa(adres); return; }
+  const r = ppResolve(naam, m);
+  if (r.p) ppGa(r.p.id);
+  else if (r.choices) ppKiesDialog(naam, r.choices);
+  else ppGa(`n:${ppNorm(naam)}`, ppMooi(naam));
+}
+
+/* "Bedoel je…?" - een keer kiezen is genoeg: de keuze wordt een vaste
+   koppeling van die naam aan die persoon, en geldt daarna overal. */
+function ppKiesDialog(naam, kand) {
+  openDialog({
+    title: tr("pp_which"), desc: tr("pp_which_d", naam), submit: tr("pp_which_go"),
+    body: `<div class="grid" style="gap:7px">${kand.map((p, i) => `<label class="pp-kies">
+        <input type="radio" name="pid" value="${esc(p.id)}" ${i === 0 ? "checked" : ""} style="margin-top:3px">
+        <span style="min-width:0"><span class="sm2" style="display:block;font-weight:600">${esc(p.name)}</span>
+          <span class="xs mut">${esc([p.org, p.email, p.last ? `${tr("pp_last")} ${fmtDate(String(p.last.startsAt).slice(0, 10))}` : ""]
+            .filter(Boolean).join(" · "))}</span></span></label>`).join("")}</div>`,
+    onSubmit: (f) => {
+      const p = kand.find((x) => x.id === f.pid);
+      if (!p) return false;
+      peopleDB().alias[ppNorm(naam)] = p.id;
+      save(); ppVers(); ppGa(p.id);
+      toast(tr("pp_alias_set", naam, p.name));
+    },
+  });
+}
+
+/* Initialen zonder tussenvoegsels: Henri van der Ee is HE, niet HV. */
+function ppInit(naam) {
+  const w = String(naam || "").split(/\s+/).filter((x) => x && !/^(van|der|den|de|het|ter|ten|te|op|in|'t|la|le|du)$/i.test(x));
+  return ((w[0] || "?").charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : "")).toUpperCase();
+}
+const ppKleur = (id) => slotColor(([...String(id)].reduce((s, c) => s + c.charCodeAt(0), 0) % 5) + 1);
+const ppAv = (p, cls = "") => `<span class="pp-av ${cls}" style="--pp-kl:${ppKleur(p.id)}" aria-hidden="true">${esc(ppInit(p.name))}</span>`;
+
+/* Een ster om iemand vast te zetten. Een eigen tekening, omdat de iconenset
+   alleen lijnen kent en een vastgezette ster vol hoort te zijn. */
+const ppSter = (aan) => `<svg width="16" height="16" viewBox="0 0 24 24" fill="${aan ? "currentColor" : "none"}"
+  stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true">
+  <path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3-4.6-4.4 6.3-.9z"/></svg>`;
+
+const ppDagVan = (m) => String(m.startsAt).slice(0, 10);
+function ppWanneer(m) {
+  const n = daysUntil(ppDagVan(m));
+  return n === 0 ? tr("today") : n === -1 ? tr("yesterday") : n === 1 ? tr("tomorrow")
+    : n < 0 ? tr("pp_ago", -n) : tr("pp_in", n);
+}
+/* Dagen sinds het laatste gesprek; nooit gesproken telt als heel lang. */
+const ppStil = (p) => (p.last ? -daysUntil(ppDagVan(p.last)) : Infinity);
+const PP_STIL = 30;
+const PP_KORT = 60;
+
+function viewPeople() {
+  const reg = ppRegister(), pdb = peopleDB(), idx = ppOpenIndex();
+  const vast = new Set(pdb.pinned);
+  const q = ppNorm(UI.ppQ || "");
+  const f = UI.ppFilter || "all";
+  // Vastgezet maar uit de agenda verdwenen: toch tonen, anders raak je hem kwijt.
+  const alle = [...reg.list, ...pdb.pinned.filter((id) => !reg.byId.has(id)).map((id) => ppLos(id))];
+  const lijst = alle.filter((p) => {
+    if (f === "pinned" && !vast.has(p.id)) return false;
+    if (f === "intern" && !p.intern) return false;
+    if (f === "extern" && !p.extern) return false;
+    return !q || ppNorm(`${p.name} ${p.email} ${p.org}`).includes(q);
+  }).sort((a, b) => (vast.has(b.id) - vast.has(a.id))
+    || String(b.last ? b.last.startsAt : "").localeCompare(String(a.last ? a.last.startsAt : ""))
+    || a.name.localeCompare(b.name, "nl"));
+  const stil = alle.filter((p) => vast.has(p.id) && ppStil(p) > PP_STIL);
+  const toon = UI.ppAll || q ? lijst : lijst.slice(0, PP_KORT);
+
+  const rij = (p) => {
+    const o = idx.get(p.id) || { mine: [], theirs: [] };
+    const isVast = vast.has(p.id);
+    const dagen = ppStil(p);
+    return `<li class="pp-r">
+      <button type="button" class="pp-r-main" data-act="pp-open-id" data-id="${esc(p.id)}">
+        ${ppAv(p)}
+        <span class="pp-r-b"><span class="pp-r-t">${esc(p.name)}</span>
+          <span class="pp-r-m">${esc([p.org, p.email].filter(Boolean).join(" · ") || "—")}</span></span>
+        <span class="pp-r-e">
+          ${isVast && dagen > PP_STIL ? `<span class="tchip warn">${esc(dagen === Infinity ? tr("pp_quiet_never") : tr("pp_quiet", dagen))}</span>` : ""}
+          ${o.mine.length ? `<span class="tchip info" title="${esc(tr("pp_mine"))}">${ico("send", "", 10)}&nbsp;${o.mine.length}</span>` : ""}
+          ${o.theirs.length ? `<span class="tchip" title="${esc(tr("pp_theirs"))}">${ico("hours", "", 10)}&nbsp;${o.theirs.length}</span>` : ""}
+          <span class="pp-r-wann tab">${esc(p.last ? ppWanneer(p.last) : "—")}</span>
+        </span>
+      </button>
+      <button type="button" class="pp-pin" data-act="pp-pin" data-id="${esc(p.id)}" aria-pressed="${isVast}"
+        title="${esc(isVast ? tr("pp_unpin") : tr("pp_pin"))}" aria-label="${esc(isVast ? tr("pp_unpin") : tr("pp_pin"))}">${ppSter(isVast)}</button>
+    </li>`;
+  };
+
+  return pageHead(tr("nav_people"), tr("pp_sub"),
+    `<div class="seg">${[["all", tr("pp_f_all")], ["pinned", tr("pp_f_pinned")], ["intern", tr("pp_f_intern")], ["extern", tr("pp_f_extern")]]
+      .map(([v, l]) => `<button data-act="pp-filter" data-v="${v}" aria-pressed="${f === v}">${esc(l)}</button>`).join("")}</div>`) +
+  (stil.length ? `<div class="pp-sig"><span>${ico("alert", "", 15)}</span><span>
+      ${esc(stil.length === 1 ? tr("pp_quiet_sig1") : tr("pp_quiet_sig", stil.length))}
+      ${stil.map((p) => `<button type="button" class="pp-link" style="font-weight:600" data-act="pp-open-id" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join(", ")}
+    </span></div>` : "") +
+  `<div class="pp-tools">
+    <input class="inp" data-pp-q type="search" placeholder="${esc(tr("pp_search"))}" value="${esc(UI.ppQ || "")}"
+      aria-label="${esc(tr("pp_search"))}" style="height:29px;font-size:12px;max-width:280px;flex:1;min-width:160px">
+    <span class="xs mut">${esc(lijst.length === 1 ? tr("pp_count_1") : tr("pp_count", lijst.length))}</span>
+  </div>` +
+  (!alle.length ? empty(tr("pp_none"), tr("pp_none_d"))
+    : !lijst.length ? empty(tr("pp_none_q"), tr("pp_none_q_d"))
+    : `<ul class="pp-list">${toon.map(rij).join("")}</ul>
+       ${lijst.length > PP_KORT && !q ? `<button class="btn sm ghost" data-act="pp-all" style="margin-top:8px">
+         ${esc(UI.ppAll ? tr("pp_less") : tr("pp_more", lijst.length))}</button>` : ""}`);
+}
+
+/* Eén open punt, met waar het vandaan komt. Een naam die bij meer mensen past
+   staat er voorlopig bij iedereen, met de vraag wie het is. */
+function ppItem(it) {
+  const bron = it.soort === "task" ? tr("pp_src_task")
+    : it.soort === "tr" ? tr("pp_src_tr", it.bron, fmtDate(it.dag))
+    : it.soort === "point" ? tr("pp_src_point", it.bron, fmtDate(it.dag))
+    : tr("pp_src_act", it.bron);
+  const laat = it.due && overdue(it.due);
+  return `<li class="pp-it">
+    <button type="button" class="pp-it-b" data-act="${it.act}" data-id="${esc(it.id)}">
+      <span class="pp-it-t">${esc(it.text)}</span>
+      <span class="pp-it-m">${esc(bron)}${it.due ? ` · <span ${laat ? 'style="color:var(--signal-text);font-weight:600"' : ""}>${
+        esc(tr("pp_due", fmtDate(it.due)))}</span>` : ""}</span>
+    </button>
+    ${it.twijfel ? `<button type="button" class="tchip info" style="border:0;cursor:pointer" data-act="pp-open"
+      data-v="${esc(it.twijfel)}"${it.mid ? ` data-m="${esc(it.mid)}"` : ""}>${esc(tr("pp_unsure"))}</button>` : ""}
+  </li>`;
+}
+
+function viewPersonDetail(id) {
+  const reg = ppRegister(), pdb = peopleDB();
+  const p = reg.byId.get(id) || (/^n:.|@/.test(String(id)) ? ppLos(id, UI.detail && UI.detail.name) : null);
+  if (!p) return empty(tr("not_found"));
+  const open = ppOpenIndex().get(id) || { mine: [], theirs: [] };
+  const vast = pdb.pinned.includes(id);
+  const aka = Object.entries(pdb.alias).filter(([, v]) => v === id).map(([k]) => k);
+  const gesprekken = p.meetings;
+  const toon = UI.ppTalksAll ? gesprekken : gesprekken.slice(0, 25);
+  const nu = localIso(new Date());
+
+  const kolom = (titel, items, leeg) => `<div>
+    <p class="eyebrow" style="margin-bottom:2px">${esc(titel)} · ${items.length}</p>
+    ${items.length ? `<ul class="divide">${items.map(ppItem).join("")}</ul>` : `<p class="pp-it-leeg">${esc(leeg)}</p>`}
+  </div>`;
+
+  const gesprek = (m) => {
+    const t = trForMeeting(m);
+    const later = String(m.startsAt) > nu;
+    return `<li class="pp-g">
+      <button type="button" class="pp-g-b" data-act="peek-meeting" data-id="${m.id}">
+        <span class="pp-g-d tab">${esc(fmtDate(ppDagVan(m)))}${isAllDay(m) ? "" : ` · ${esc(fmtTime(m.startsAt))}`}</span>
+        <span class="pp-g-t" ${m.cancelled ? 'style="text-decoration:line-through"' : ""}>${esc(m.title)}</span>
+        <span>${m.cancelled ? `<span class="badge warning">${esc(tr("m_cancelled"))}</span>`
+          : later ? `<span class="badge info">${esc(tr("pp_planned"))}</span>` : ""}</span>
+      </button>
+      ${t ? `<button type="button" class="btn sm ghost" data-act="tr-open" data-id="${t.id}" style="flex:0 0 auto">
+        ${ico("mic", "", 12)} ${esc(tr("pp_report"))}</button>` : ""}
+    </li>`;
+  };
+
+  return `<button class="btn sm ghost" data-act="pp-back" style="margin-bottom:8px;padding-left:0">${ico("back", "", 13)} ${esc(tr("pp_back"))}</button>` +
+  pageHead(p.name, [p.org, p.email].filter(Boolean).join(" · "),
+    `<button class="btn sm outline" data-act="pp-pin" data-id="${esc(p.id)}" aria-pressed="${vast}">
+       ${ppSter(vast)} ${esc(vast ? tr("pp_pinned") : tr("pp_pin"))}</button>
+     ${p.email ? `<a class="btn sm outline" href="${esc(draftTo(p.email, p.name, null))}">${ico("send", "", 13)} ${esc(tr("pp_mail"))}</a>` : ""}`) +
+  (p.los ? `<p class="xs mut" style="margin:-6px 0 14px">${esc(tr("pp_loose"))}</p>` : "") +
+  (aka.length ? `<p class="row wrap xs mut" style="gap:6px;margin:-6px 0 14px;align-items:center">${esc(tr("pp_aka"))}:
+     ${aka.map((k) => `<span class="pp-aka">${esc(k)}<button type="button" class="btn icon sm ghost" style="width:20px;height:20px"
+        data-act="pp-alias-del" data-v="${esc(k)}" title="${esc(tr("pp_aka_del", k))}" aria-label="${esc(tr("pp_aka_del", k))}">${ico("close", "", 10)}</button></span>`).join("")}</p>` : "") +
+  `<div class="tiles" style="margin-bottom:14px">
+    ${tile(tr("pp_last"), p.last ? ppWanneer(p.last) : "—", "", p.last ? `${fmtTime(p.last.startsAt)} · ${truncate(p.last.title, 30)}` : tr("pp_never"), "clock")}
+    ${tile(tr("pp_next"), p.next ? fmtDate(ppDagVan(p.next)) : "—", "", p.next ? `${fmtTime(p.next.startsAt)} · ${truncate(p.next.title, 30)}` : tr("pp_no_next"), "meetings")}
+    ${tile(tr("pp_mine"), open.mine.length, "", "", "send", open.mine.length ? "var(--info)" : "")}
+    ${tile(tr("pp_theirs"), open.theirs.length, "", "", "hours")}
+  </div>
+  <div class="grid split">
+    <div class="grid">
+      ${cardF("pp-open", tr("pp_open"), `<div class="pp-cols">
+          ${kolom(tr("pp_mine"), open.mine, tr("pp_mine_none"))}
+          ${kolom(tr("pp_theirs"), open.theirs, tr("pp_theirs_none"))}
+        </div>`, tr("pp_open_d"))}
+      ${cardF("pp-talks", tr("pp_talks"), gesprekken.length
+        ? `<ul class="grid" style="gap:1px">${toon.map(gesprek).join("")}</ul>
+           ${gesprekken.length > toon.length || UI.ppTalksAll && gesprekken.length > 25
+             ? `<button class="btn sm ghost" data-act="pp-talks-all" style="margin-top:6px">${
+               esc(UI.ppTalksAll ? tr("pp_less") : tr("pp_more", gesprekken.length))}</button>` : ""}`
+        : `<p class="xs mut">${esc(tr("pp_talks_none"))}</p>`,
+        gesprekken.length === 1 ? tr("pp_talks_1") : tr("pp_talks_n", gesprekken.length))}
+    </div>
+    <div class="grid">
+      ${cardF("pp-note", tr("pp_note"), `<textarea class="inp" rows="8" data-pp-note="${esc(p.id)}"
+          placeholder="${esc(tr("pp_note_ph"))}" aria-label="${esc(tr("pp_note"))}"
+          style="width:100%;resize:vertical;line-height:1.55">${esc(pdb.notes[p.id] || "")}</textarea>`, tr("pp_note_d"))}
+    </div>
+  </div>`;
+}
+
+/* De notitie wordt bewaard terwijl je typt, zonder de pagina opnieuw te
+   tekenen - anders verspringt de cursor bij elke letter. Het zoekveld tekent
+   wel opnieuw, en zet de cursor daarna terug waar hij stond. */
+let PP_NOTE_T = null;
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (!el || !el.matches) return;
+  if (el.matches("[data-pp-note]")) {
+    const notes = peopleDB().notes, id = el.dataset.ppNote;
+    if (el.value.trim()) notes[id] = el.value; else delete notes[id];
+    clearTimeout(PP_NOTE_T); PP_NOTE_T = setTimeout(save, 400);
+  } else if (el.matches("[data-pp-q]")) {
+    UI.ppQ = el.value;
+    const pos = el.selectionStart;
+    render();
+    const weer = document.querySelector("[data-pp-q]");
+    if (weer) { weer.focus(); try { weer.setSelectionRange(pos, pos); } catch (err) { /* type=search */ } }
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target && e.target.matches && e.target.matches("[data-pp-note]")) { clearTimeout(PP_NOTE_T); save(); }
+});
+
 function viewIdeas() {
   const f = UI.ideaFilter;
   const unclassified = DB.ideas.filter((i) => !i.cls);
@@ -11890,6 +12531,7 @@ function expenseDialog(exp) {
 const VIEWS = {
   dashboard: viewDashboard, planning: viewPlanning, hours: viewHours, tasks: viewTasks,
   meetings: viewMeetings, transcripts: viewTranscripts, expenses: viewExpenses,
+  people: viewPeople,
   goals: viewGoals, projects: viewProjects,
   kpis: viewKpis, knowledge: viewKnowledge, tips: viewTips, ideas: viewIdeas, development: viewDevelopment,
   review: viewReview, settings: viewSettings,
@@ -11897,6 +12539,7 @@ const VIEWS = {
 const TITLE_KEY = {
   dashboard: "nav_dashboard", planning: "nav_planning", hours: "nav_hours", tasks: "nav_tasks",
   meetings: "nav_meetings", transcripts: "nav_transcripts", expenses: "nav_expenses",
+  people: "nav_people",
   goals: "nav_goals", projects: "nav_projects",
   kpis: "nav_kpis", knowledge: "nav_knowledge", tips: "nav_tips", ideas: "nav_ideas", development: "nav_dev",
   review: "nav_review", settings: "nav_settings",
@@ -11993,6 +12636,7 @@ function render() {
   if (UI.detail?.type === "goal") html = viewGoalDetail(UI.detail.id);
   else if (UI.detail?.type === "project") html = viewProjectDetail(UI.detail.id);
   else if (UI.detail?.type === "meeting") html = viewMeetingDetail(UI.detail.id);
+  else if (UI.detail?.type === "person") html = viewPersonDetail(UI.detail.id);
   else html = (VIEWS[UI.view] || viewDashboard)();
   RENAMABLE = null;
 
@@ -15507,6 +16151,36 @@ document.addEventListener("click", (e) => {
     case "wbn-toggle": UI.wbnAf = !UI.wbnAf; render(); break;
     /* Een nieuwsitem wordt pas een artikel als jij het bewaart; het venster
        gaat open met wat Copilot ervan maakte, en pas na opslaan telt het. */
+    /* ---- personen ---- */
+    case "pp-open": {
+      const m = el.dataset.m ? DB.meetings.find((x) => x.id === el.dataset.m) || null : null;
+      ppOpen(el.dataset.v || "", el.dataset.mail || "", m);
+      break;
+    }
+    case "pp-open-id": ppGa(id); break;
+    case "pp-pin": {
+      const pdb = peopleDB();
+      const p = ppRegister().byId.get(id) || ppLos(id, UI.detail && UI.detail.id === id ? UI.detail.name : "");
+      const aan = pdb.pinned.includes(id);
+      pdb.pinned = aan ? pdb.pinned.filter((x) => x !== id) : [...pdb.pinned, id];
+      save(); render();
+      toast(aan ? tr("pp_unpinned_t", p.name) : tr("pp_pinned_t", p.name));
+      break;
+    }
+    case "pp-filter": UI.ppFilter = el.dataset.v; render(); break;
+    case "pp-all": UI.ppAll = !UI.ppAll; render(); break;
+    case "pp-talks-all": UI.ppTalksAll = !UI.ppTalksAll; render(); break;
+    case "pp-alias-del": {
+      delete peopleDB().alias[el.dataset.v];
+      save(); ppVers(); render(); toast(tr("pp_aka_gone"));
+      break;
+    }
+    /* Terug is terug naar waar je vandaan kwam - meestal een afspraak of een
+       verslag, niet de lijst. Zonder geschiedenis wordt het de lijst. */
+    case "pp-back":
+      if (history.length > 1 && history.state) history.back();
+      else go("people");
+      break;
     case "nws-save": {
       const n = (DB.news || []).find((x) => x.id === id);
       if (!n) break;
