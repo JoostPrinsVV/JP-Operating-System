@@ -11422,6 +11422,9 @@ const tbIco = (k) => `<svg class="ico" width="14" height="14" viewBox="0 0 24 24
    je de balk nooit gezien, dus er valt niets af te sluiten.
 ------------------------------------------------------------------------- */
 const FC_VOOR = 5 * 60000;          // "net begonnen" en "bijna klaar": vijf minuten
+/* Een taakblok heet "Focus: <taak>"; in een balk die al Focus heet is dat
+   dubbelop, dus daar staat alleen de taak. */
+const fcTitel = (m) => (m && m.taskId && tpTaak(m) ? tpTaak(m).title : (m ? m.title : ""));
 const FC_MEM = new Set();           // blok|dag|wat, voor deze sessie
 let FC_HTML = "";                   // de balk zoals hij er nu staat, zonder de resterende tijd
 
@@ -11607,7 +11610,7 @@ function focusCheck(nu = Date.now()) {
       // Midden in een blok geopend: de balk wel, de melding niet meer.
       if (!fcHeeft(m, "gemeld")) {
         fcMerk(m, "gemeld"); bewaar = true;
-        if (vers) fcMeld(tr("fc_n_begin", m.title), fcOpen(m).map((t) => t.title).join(" · "), `fc-${m.id}-b`);
+        if (vers) fcMeld(tr("fc_n_begin", fcTitel(m)), fcOpen(m).map((t) => t.title).join(" · "), `fc-${m.id}-b`);
       }
       if (!fcHeeft(m, "auto")) {
         fcMerk(m, "auto"); bewaar = true;
@@ -11617,7 +11620,7 @@ function focusCheck(nu = Date.now()) {
     if (!r.eind && (!r.weg || fcBezig(m)) && tpEindMs(m) - nu <= FC_VOOR && meetingMinutes(m) > 10 &&
         !fcHeeft(m, "bijna")) {
       fcMerk(m, "bijna"); bewaar = true;
-      fcMeld(tr("fc_n_almost", m.title), tr("fc_n_almost_b"), `fc-${m.id}-e`);
+      fcMeld(tr("fc_n_almost", fcTitel(m)), tr("fc_n_almost_b"), `fc-${m.id}-e`);
     }
   }
   if (bewaar) save();
@@ -11679,7 +11682,7 @@ function fcHtml(nu = Date.now()) {
     };
     kaarten.push(`<section class="fbar${bijna ? " bijna" : ""}" style="--fb-c:${meetColor(m)}" aria-label="${esc(tr("fc_region"))}">
       <div class="fb-txt">
-        <div class="fb-title"><span class="fb-t">${esc(tr("fc_now", m.title))}</span>
+        <div class="fb-title"><span class="fb-t">${esc(tr("fc_now", fcTitel(m)))}</span>
           ${bijna ? `<span class="fb-chip">${esc(tr("fc_almost"))}</span>` : ""}</div>
         <ul class="fb-taken">${toon.map(tk).join("")}${rij.length > toon.length
           ? `<li class="fb-meer">${esc(tr("fc_more", rij.length - toon.length))}</li>` : ""}</ul>
@@ -11704,7 +11707,7 @@ function fcHtml(nu = Date.now()) {
     if (!over.length) return;
     kaarten.push(`<section class="fbar eind" style="--fb-c:${meetColor(b)}" aria-label="${esc(tr("fc_region"))}">
       <div class="fb-txt">
-        <div class="fb-title"><span class="fb-t">${esc(tr("fc_end_t", b.title))}</span></div>
+        <div class="fb-title"><span class="fb-t">${esc(tr("fc_end_t", fcTitel(b)))}</span></div>
         <span class="xs mut">${esc(tr("fc_end_d"))}</span>
         <ul class="fb-eind">${over.map((t) => `<li>
           <span class="fb-tn">${esc(t.title)}</span>
