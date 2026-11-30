@@ -1254,6 +1254,27 @@ a.btn{text-decoration:none}
 .wd-chip:hover span{border-color:var(--ink-3);color:var(--ink)}
 .wd-chip input:checked+span{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);font-weight:600}
 .wd-chip input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
+/* ---- snel toevoegen ----
+   Eén regel typen en meteen zien wat er herkend is. De chips zijn de controle
+   vóór Enter: wat er niet als chip staat, komt in de titel. */
+.qa-h>svg{color:var(--primary)}
+.qa-b{padding:12px 14px;display:grid;gap:10px}
+.qa-pv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:26px}
+.qa-c{display:inline-flex;align-items:baseline;gap:6px;max-width:100%;padding:3px 10px;border-radius:999px;
+  font-size:12px;line-height:18px;color:var(--ink);background:var(--primary-soft);
+  border:1px solid color-mix(in srgb,var(--primary) 22%,transparent);overflow-wrap:anywhere}
+.qa-k{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+.qa-c.qa-t{font-weight:600}
+.qa-c.warn{background:var(--warning-soft);color:var(--warning);border-color:color-mix(in srgb,var(--warning) 30%,transparent)}
+.qa-c.err{background:var(--signal-soft);color:var(--signal-text);border-color:color-mix(in srgb,var(--signal) 30%,transparent)}
+.qa-c.warn .qa-k,.qa-c.err .qa-k{color:inherit}
+.qa-ok{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--success)}
+.qa-help{display:flex;flex-wrap:wrap;gap:4px 6px;font-size:11px;color:var(--ink-2)}
+.qa-help code{font-family:var(--mono);font-size:10.5px;padding:1px 5px;border-radius:4px;
+  background:var(--surface-2);border:1px solid var(--border)}
+.qa-f{align-items:center}
+.qa-f .qa-knop{margin-left:auto;display:flex;gap:6px}
+@media (max-width:520px){.qa-f .qa-keys{display:none}.qa-f .qa-knop{width:100%;justify-content:flex-end}}
 .tl-blok{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;background:none;cursor:pointer;
   font:inherit;color:var(--primary);font-weight:600}
 .tl-blok:hover{text-decoration:underline}
@@ -1682,6 +1703,7 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--surface-2);border:1p
         <div style="flex:1;min-width:0"></div>
         <button class="btn icon sm ghost" id="btn-jump" aria-label="Search or jump to"></button>
         <button class="btn icon sm ghost" id="btn-theme" aria-label="Toggle dark mode"></button>
+        <button class="btn icon sm ghost" id="btn-quick" title="Snel toevoegen (N)" aria-label="Snel toevoegen (N)" aria-keyshortcuts="N"></button>
         <button class="btn sm" id="btn-new-task">New task</button>
       </header>
       <div class="tbar" id="timer-bar" role="region" aria-label="Timer" hidden aria-live="off"></div>
@@ -2557,6 +2579,21 @@ const STR = {
   zk_t_source:["Source","Bron"], zk_g_source:["Sources","Bronnen"],
   zk_t_mail:["Mail","Mail"], zk_g_mail:["Mail","Mail"],
   zk_t_person:["Person","Persoon"], zk_g_person:["People","Personen"],
+  /* snel toevoegen */
+  qa_btn:["Quick add (N)","Snel toevoegen (N)"], qa_title:["Quick add","Snel toevoegen"],
+  qa_ph:["e.g. AI policy memo friday 2h #pilot !","bijv. Memo AI-beleid vrijdag 2u #pilot !"],
+  qa_empty:["Type one line; what is recognised shows up here.","Typ één regel; wat herkend wordt, verschijnt hier."],
+  qa_help:["friday|tomorrow|3 dec|next week|in 3 days|at 14:00|2h · 30m|#project|! high · !! critical|waiting on Henri",
+           "vrijdag|morgen|3 dec|volgende week|over 3 dagen|om 14:00|2u · 30m|#project|! hoog · !! kritiek|wacht op Henri"],
+  qa_k_title:["Task","Taak"], qa_k_due:["Deadline","Deadline"], qa_k_time:["Block","Blok"],
+  qa_k_est:["Estimate","Schatting"], qa_k_proj:["Project","Project"], qa_k_prio:["Priority","Prioriteit"],
+  qa_k_wait:["Waiting on","Wacht op"], qa_k_status:["Status","Status"],
+  qa_notitle:["Type what the task is","Typ wat de taak is"],
+  qa_noproj:["no project found for #{0}","geen project gevonden voor #{0}"],
+  qa_save:["Add","Toevoegen"], qa_more:["More options","Meer opties"],
+  qa_enter:["save","opslaan"], qa_shift:["save, next","opslaan, volgende"], qa_esc:["close","sluiten"],
+  qa_added:["Task added: {0}","Taak toegevoegd: {0}"],
+  qa_next:["Added: {0}. Type the next one.","Toegevoegd: {0}. Typ de volgende."],
   sy_cat:["{0} new categories from Outlook","{0} nieuwe categorieën uit Outlook"],
   sy_cat_1:["1 new category from Outlook","1 nieuwe categorie uit Outlook"],
   sy_wbn:["{0} webinars to review","{0} webinars om te beoordelen"],
@@ -3582,6 +3619,7 @@ const ICONS = {
   award: "M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM8.2 13.9 7 22l5-3 5 3-1.2-8.1",
   pencil: "M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z",
   sparkle: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 3v4M21 5h-4",
+  bolt: "M13 2 3 14h9l-1 8 10-12h-9z",
   expand: "M13 17l5-5-5-5M6 17l5-5-5-5",
   collapse: "M11 7l-5 5 5 5M18 7l-5 5 5 5",
   chevdown: "M6 9l6 6 6-6",
@@ -14698,6 +14736,10 @@ function render() {
   const newTask = $("#btn-new-task");
   newTask.hidden = !viewOn("tasks");
   newTask.textContent = tr("new_task");
+  const snel = $("#btn-quick");
+  snel.hidden = newTask.hidden;
+  snel.innerHTML = ico("bolt", "", 15);
+  snel.title = tr("qa_btn"); snel.setAttribute("aria-label", tr("qa_btn"));
 
   let html;
   // Only a tab's own page offers the rename pencil, never a detail page.
@@ -14906,11 +14948,353 @@ function workDayPicker(t) {
   </div>`;
 }
 
+/* ---- snel toevoegen ------------------------------------------------------
+   Een taak in één regel, zoals je hem op een briefje zou zetten: "Memo
+   AI-beleid vrijdag 2u #pilot !". Wat herkend wordt, gaat uit de titel en
+   staat meteen als chip in het venster, zodat je vóór Enter ziet wat er gaat
+   gebeuren. Wat niet herkend wordt, blijft gewoon in de titel staan: liever
+   een woord te veel dan een woord dat stilletjes verdwijnt.
+------------------------------------------------------------------------- */
+const QA_DAG = {
+  maandag: 0, ma: 0, monday: 0, mon: 0, dinsdag: 1, di: 1, tuesday: 1, tues: 1, tue: 1,
+  woensdag: 2, wo: 2, wednesday: 2, wed: 2, donderdag: 3, do: 3, thursday: 3, thurs: 3, thur: 3, thu: 3,
+  vrijdag: 4, vr: 4, friday: 4, fri: 4, zaterdag: 5, za: 5, saturday: 5, sat: 5,
+  zondag: 6, zo: 6, sunday: 6, sun: 6,
+};
+/* Korte dagnamen die ook gewone woorden zijn: "zo snel mogelijk", "do the
+   review", "bel ma". Die tellen alleen met een voorzetsel ervoor (op zo) of
+   als laatste woord, waar een dag in zo'n regel bijna altijd staat. */
+const QA_TWIJFEL = ["ma", "do", "zo", "mon", "wed", "sat", "sun"];
+const QA_MAAND = {
+  jan: 0, januari: 0, january: 0, feb: 1, februari: 1, february: 1, mrt: 2, maart: 2, mar: 2, march: 2,
+  apr: 3, april: 3, mei: 4, may: 4, jun: 5, juni: 5, june: 5, jul: 6, juli: 6, july: 6,
+  aug: 7, augustus: 7, august: 7, sep: 8, sept: 8, september: 8, okt: 9, oktober: 9, oct: 9, october: 9,
+  nov: 10, november: 10, dec: 11, december: 11,
+};
+const QA_PRIO = { hoog: "high", high: "high", laag: "low", low: "low", normaal: "medium", medium: "medium",
+  gemiddeld: "medium", kritiek: "critical", critical: "critical", urgent: "critical", spoed: "critical" };
+const QA_GETAL = { een: 1, "één": 1, a: 1, an: 1, one: 1, twee: 2, two: 2, drie: 3, three: 3, vier: 4, four: 4 };
+// Bij meer treffers telt eerst wat nu loopt; een afgerond project is zelden bedoeld.
+const QA_PSTAND = { active: 0, planning: 1, blocked: 1, idea: 2, done: 3 };
+// Langste eerst, anders wint "do" van "donderdag" en "dec" van "december".
+const qaAlt = (lijst) => [...lijst].sort((a, b) => b.length - a.length).join("|");
+const qaNorm = (s) => zkNorm(s).replace(/[^a-z0-9]/g, "");
+
+/* "#pilot" vindt "AI-pilot audit" en "Pilot Copilot": zonder accenten,
+   spaties en streepjes, en een exacte naam wint altijd. */
+function qaProject(woord, projecten = DB.projects || []) {
+  const q = qaNorm(woord);
+  if (!q) return null;
+  const kand = projecten.map((p) => ({ p, n: qaNorm(p.name) })).filter((x) => x.n && x.n.includes(q));
+  kand.sort((a, b) => (b.n === q) - (a.n === q) ||
+    (QA_PSTAND[a.p.status] ?? 1) - (QA_PSTAND[b.p.status] ?? 1) ||
+    b.n.startsWith(q) - a.n.startsWith(q) || a.n.length - b.n.length);
+  return kand.length ? kand[0].p : null;
+}
+
+/* De parser zelf, los van het venster, zodat hij met een vaste `nu` te testen
+   is. Geeft de velden voor de taak terug; de titel is wat er overblijft. */
+function quickParse(tekst, nu = new Date(), projecten = DB.projects || []) {
+  const r = { title: "", dueDate: null, time: null, blockDay: null, estimate: null, projectId: null,
+    projectTag: "", priority: null, waitingOn: "", status: "inbox" };
+  let rest = ` ${String(tekst ?? "").replace(/\s+/g, " ")} `;
+  // Alleen hele woorden: "Memo" is geen maandag en "Marco" geen maart.
+  const L = "(?<![\\p{L}\\d])", R = "(?![\\p{L}\\d])";
+  // Een voorzetsel voor een datum gaat mee weg: "voor vrijdag" is één ding.
+  const VZ = "(?:(?:op|voor|vóór|uiterlijk|tegen|on|by|before|due)\\s+)?";
+  const DAG = qaAlt(Object.keys(QA_DAG));
+  const ZEKER = qaAlt(Object.keys(QA_DAG).filter((k) => !QA_TWIJFEL.includes(k)));
+  const MND = qaAlt(Object.keys(QA_MAAND));
+  const GETAL = `\\d{1,3}|${qaAlt(Object.keys(QA_GETAL))}`;
+  const vandaag = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate());
+  const dag = (n) => addDays(n, vandaag);
+  const wd = (s) => QA_DAG[s.toLowerCase()];
+  // Eerstvolgende; is het vandaag die dag, dan vandaag. Met `na` (volgende vrijdag) nooit vandaag.
+  const weekdag = (i, na) => { const n = (i - (vandaag.getDay() + 6) % 7 + 7) % 7; return dag(n === 0 && na ? 7 : n); };
+  const maVolgende = () => parseD(dag(7 - (vandaag.getDay() + 6) % 7));
+  const echt = (y, m, d) => {
+    const x = new Date(y, m, d);
+    return x.getFullYear() === y && x.getMonth() === m && x.getDate() === d ? x : null;
+  };
+  // Zonder jaar: de eerstvolgende keer dat die datum komt, vandaag meegeteld.
+  const dagMaand = (d, m, y) => {
+    if (y) { const x = echt(y < 100 ? 2000 + y : y, m, d); return x ? iso(x) : null; }
+    for (let j = 0; j < 5; j++) { const x = echt(vandaag.getFullYear() + j, m, d); if (x && x >= vandaag) return iso(x); }
+    return null;
+  };
+  /* Het eerste stuk waar fn iets mee kan, gaat uit de tekst. Geeft fn false,
+     dan blijft het staan en kijkt hij verder; geeft fn tekst, dan komt die
+     ervoor in de plaats. */
+  const pak = (bron, fn) => {
+    for (const m of rest.matchAll(new RegExp(bron, "giu"))) {
+      const terug = fn(m);
+      if (terug === false) continue;
+      rest = `${rest.slice(0, m.index)} ${typeof terug === "string" ? `${terug} ` : ""}${rest.slice(m.index + m[0].length)}`;
+      return true;
+    }
+    return false;
+  };
+  const datum = (d) => { if (!d) return false; r.dueDate = d; };
+
+  /* Datums, de duidelijkste vorm eerst. Alleen de eerste telt; een tweede
+     datum in de zin blijft in de titel staan. */
+  const DATUMS = [
+    [`${L}${VZ}(\\d{4})-(\\d{1,2})-(\\d{1,2})${R}`, (m) => datum(dagMaand(+m[3], m[2] - 1, +m[1]))],
+    // Hier zonder de twijfelgevallen: "Do next week" is Engels voor "doe volgende week".
+    [`${L}${VZ}(${ZEKER})\\s+(?:volgende|komende|next)\\s+week${R}`,
+      (m) => datum(addDays(wd(m[1]), maVolgende()))],
+    [`${L}${VZ}(?:volgende|komende|next)\\s+week(?:\\s+(${DAG}))?${R}`,
+      (m) => datum(addDays(m[1] ? wd(m[1]) : 0, maVolgende()))],
+    [`${L}${VZ}(?:eind(?:e)?\\s+(?:van\\s+)?(?:de|deze)|end\\s+of(?:\\s+the|\\s+this)?)\\s+(week|maand|month)${R}`,
+      (m) => datum(/^w/i.test(m[1]) ? weekdag(4) : iso(new Date(vandaag.getFullYear(), vandaag.getMonth() + 1, 0)))],
+    [`${L}(?:over|in)\\s+(${GETAL})\\s+(dagen|dag|days?|weken|week|weeks|maanden|maand|months?)${R}`, (m) => {
+      const n = /^\d/.test(m[1]) ? Number(m[1]) : QA_GETAL[m[1].toLowerCase()];
+      if (!(n > 0)) return false;
+      const soort = m[2].toLowerCase();
+      if (soort.startsWith("d")) return datum(dag(n));
+      if (soort.startsWith("w")) return datum(dag(7 * n));
+      // Dezelfde dag van de maand; bestaat die daar niet (31 feb), dan de laatste.
+      const doel = new Date(vandaag.getFullYear(), vandaag.getMonth() + n, 1);
+      const laatste = new Date(doel.getFullYear(), doel.getMonth() + 1, 0).getDate();
+      return datum(iso(new Date(doel.getFullYear(), doel.getMonth(), Math.min(vandaag.getDate(), laatste))));
+    }],
+    [`${L}${VZ}(overmorgen|day\\s+after\\s+tomorrow|morgen|tomorrow|vandaag|today|vanavond|tonight)${R}`,
+      (m) => datum(dag(/^(overmorgen|day)/i.test(m[1]) ? 2 : /^(morgen|tomorrow)$/i.test(m[1]) ? 1 : 0))],
+    [`${L}${VZ}(volgende|next|aanstaande|komende|deze|this)\\s+(${DAG})${R}`,
+      (m) => datum(weekdag(wd(m[2]), /^(volgende|next)$/i.test(m[1])))],
+    [`${L}${VZ}(\\d{1,2})(?:e|ste|de|st|nd|rd|th)?\\s+(${MND})\\.?(?:\\s+(\\d{4}))?${R}`,
+      (m) => datum(dagMaand(+m[1], QA_MAAND[m[2].toLowerCase()], m[3] ? +m[3] : 0))],
+    [`${L}${VZ}(${MND})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?${R}`,
+      (m) => datum(dagMaand(+m[2], QA_MAAND[m[1].toLowerCase()], m[3] ? +m[3] : 0))],
+    // Dag-maand, zoals je hier een datum schrijft: 3-12 is 3 december.
+    [`(?<![\\p{L}\\d\\-/.:])${VZ}(\\d{1,2})[-/](\\d{1,2})(?:[-/](\\d{4}|\\d{2}))?(?![\\p{L}\\d\\-/])`,
+      (m) => datum(dagMaand(+m[1], m[2] - 1, m[3] ? +m[3] : 0))],
+    [`${L}${VZ}(${ZEKER})${R}`, (m) => datum(weekdag(wd(m[1])))],
+    [`${L}(?:op|voor|vóór|uiterlijk|tegen|on|by|before|due)\\s+(${qaAlt(QA_TWIJFEL)})${R}`,
+      (m) => datum(weekdag(wd(m[1])))],
+  ];
+  for (const [bron, fn] of DATUMS) { if (r.dueDate) break; pak(bron, fn); }
+
+  /* Tijden. Een enkel cijfer 1 tot 6 zonder am/pm is middag: op kantoor is
+     "om 2 uur" twee uur 's middags. Met een voorloopnul (06:00) niet. */
+  const tijd = (h, min, ap) => {
+    let u = Number(h);
+    const mm = Number(min || 0);
+    if (ap) {
+      if (u < 1 || u > 12) return false;
+      u = (u % 12) + (/^p/i.test(ap) ? 12 : 0);
+    } else if (/^[1-6]$/.test(String(h))) u += 12;
+    if (u > 23 || mm > 59) return false;
+    r.time = u * 60 + mm;
+  };
+  const TIJDEN = [
+    [`${L}(?:om|at)\\s+(\\d{1,2})(?:[:.](\\d{2})|u(\\d{2}))?\\s*(uur|u|h|am|pm)?${R}`, (m) => {
+      // "om 3 klanten" is geen tijd: een kaal getal na "om" telt pas vanaf 7 uur.
+      if (!m[2] && !m[3] && !m[4] && (+m[1] < 7 || +m[1] > 23)) return false;
+      return tijd(m[1], m[2] || m[3], /^[ap]m$/i.test(m[4] || "") ? m[4] : "");
+    }],
+    [`${L}(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)${R}`, (m) => tijd(m[1], m[2], m[3])],
+    // "14u" en "9u30" zijn een tijd, "2u" een schatting: de grens ligt bij 7 uur.
+    [`${L}(\\d{1,2})[uh](\\d{2})?${R}`, (m) => (+m[1] >= 7 ? tijd(m[1], m[2]) : false)],
+  ];
+  for (const [bron, fn] of TIJDEN) { if (r.time != null) break; pak(bron, fn); }
+
+  // Schatting in minuten, zoals het veld in het taakvenster.
+  const schat = (min) => { if (!(min > 0) || min > 10000) return false; r.estimate = Math.round(min); };
+  const SCHATTINGEN = [
+    [`${L}(anderhalf\\s+uur|(?:een\\s+)?half\\s+uur|half\\s+an\\s+hour|(?:een\\s+)?kwartier)${R}`,
+      (m) => schat(/^anderhalf/i.test(m[1]) ? 90 : /kwartier/i.test(m[1]) ? 15 : 30)],
+    [`${L}(\\d{1,2})[uh](\\d{2})${R}`, (m) => schat(m[1] * 60 + Number(m[2]))],
+    [`${L}(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*(?:uur|uren|u|hours?|hrs?|h)${R}`,
+      (m) => schat(parseFloat(m[1].replace(",", ".")) * 60)],
+    [`${L}(\\d{1,4})\\s*(?:minuten|minuut|minutes?|mins?|m)${R}`, (m) => schat(Number(m[1]))],
+  ];
+  for (const [bron, fn] of SCHATTINGEN) { if (r.estimate != null) break; pak(bron, fn); }
+  // Een kale kloktijd pas na de schattingen, anders wordt "1.50 uur" tien voor twee.
+  if (r.time == null) pak(`(?<![\\p{L}\\d:.,/-])(\\d{1,2})[:.](\\d{2})(?![\\p{L}\\d:,]|\\.\\d)`, (m) => tijd(m[1], m[2], ""));
+
+  // Project: het eerste #woord dat een project vindt. Een #woord zonder treffer blijft staan.
+  pak(`(?<![\\p{L}\\d&#])#([\\p{L}\\d][\\p{L}\\d_\\-]*)`, (m) => {
+    const p = qaProject(m[1], projecten);
+    if (!p) { if (!r.projectTag) r.projectTag = m[1]; return false; }
+    r.projectId = p.id;
+  });
+
+  pak(`(?<!\\S)(!{1,3})(${qaAlt(Object.keys(QA_PRIO))})?(?!\\S)`, (m) => {
+    r.priority = m[2] ? QA_PRIO[m[2].toLowerCase()] : m[1].length > 1 ? "critical" : "high";
+  });
+
+  /* Wacht op: de naam is het woord erna, met een lidwoord (de accountant) en
+     een achternaam met hoofdletter (Henri Visser). Een tweede woord zonder
+     hoofdletter hoort weer bij de titel. */
+  pak(`${L}(?:wacht(?:en)?\\s+op|waiting\\s+(?:on|for)|wait\\s+for)\\s+(?:(de|het|the|een|an?)\\s+)?@?(\\p{L}[\\p{L}'’\\-]*)(?:\\s+@?(\\p{L}[\\p{L}'’\\-]*))?`, (m) => {
+    const tweede = m[3] && /^\p{Lu}/u.test(m[3]);
+    r.waitingOn = [m[1], m[2], tweede ? m[3] : ""].filter(Boolean).join(" ");
+    r.status = "waiting";
+    return m[3] && !tweede ? m[3] : undefined;
+  });
+  // @Henri: het apenstaartje gaat weg, de naam blijft. Een mailadres laat hij staan.
+  rest = rest.replace(/(?<![\p{L}\d.@])@(?=\p{L})/gu, "");
+
+  // Een twijfelachtige korte dagnaam als laatste woord: "Review do", "Bel Henri zo".
+  if (!r.dueDate) pak(`(?<=\\S\\s+)(${qaAlt(QA_TWIJFEL)})\\s*$`, (m) => datum(weekdag(wd(m[1]))));
+
+  /* Een tijd zonder dag is vandaag, of morgen als dat moment al voorbij is.
+     De deadline blijft dan leeg: een blok is geen belofte. */
+  if (r.time != null) {
+    r.blockDay = r.dueDate || (r.time > nu.getHours() * 60 + nu.getMinutes() ? iso(vandaag) : dag(1));
+  }
+
+  // Wat overblijft is de titel, zonder de losse leestekens tussen de herkende stukken.
+  let t = rest.replace(/\s+/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
+  t = t.replace(/^[\s,.;:\-–—]+/u, "").replace(/[\s,;:\-–—]+$/u, "");
+  if (r.dueDate || r.time != null) {
+    t = t.replace(/(?:\s+(?:op|voor|om|tegen|uiterlijk|on|by|at|before|due))+$/iu, "").replace(/[\s,;:\-–—]+$/u, "");
+  }
+  r.title = t ? t.charAt(0).toLocaleUpperCase() + t.slice(1) : "";
+  return r;
+}
+
+/* Een datum zoals je hem in een agenda leest: vr 4 dec. */
+function qaDag(d) {
+  const x = parseD(d);
+  return `${WEEKDAYS[(x.getDay() + 6) % 7]} ${x.getDate()} ${MONTHS[x.getMonth()]}` +
+    (x.getFullYear() !== new Date().getFullYear() ? ` ${x.getFullYear()}` : "");
+}
+// Een blok duurt zo lang als de schatting, anders een uur; nooit over middernacht heen.
+const qaBlokEind = (p, est = p.estimate) => Math.min(1440, p.time + (Number(est) > 0 ? Number(est) : 60));
+
+/* Het live voorbeeld. Alles gaat door esc(): de titel is wat je typt, en dat
+   kan ook een stukje HTML zijn. */
+function qaVoorbeeld(p, tekst, fout = false) {
+  if (!String(tekst).trim() && !fout) return `<span class="xs mut">${esc(tr("qa_empty"))}</span>`;
+  const chip = (k, v, cls = "") =>
+    `<span class="qa-c${cls ? ` ${cls}` : ""}"><span class="qa-k">${esc(k)}</span>${esc(v)}</span>`;
+  const rel = (d) => (Math.abs(daysUntil(d)) <= 1 ? ` · ${fmtDate(d)}` : "");
+  const uit = [p.title ? chip(tr("qa_k_title"), p.title, "qa-t")
+    : chip(tr("qa_k_title"), tr("qa_notitle"), fout ? "err" : "warn")];
+  if (p.dueDate) uit.push(chip(tr("qa_k_due"), qaDag(p.dueDate) + rel(p.dueDate)));
+  if (p.time != null) {
+    const dg = p.blockDay !== p.dueDate ? `${qaDag(p.blockDay)}${rel(p.blockDay)}, ` : "";
+    uit.push(chip(tr("qa_k_time"), `${dg}${minKlok(p.time)}–${minKlok(qaBlokEind(p) % 1440)}`));
+  }
+  if (p.estimate) uit.push(chip(tr("qa_k_est"), duurTekst(p.estimate)));
+  const pr = p.projectId && DB.projects.find((x) => x.id === p.projectId);
+  if (pr) uit.push(chip(tr("qa_k_proj"), pr.name));
+  else if (p.projectTag) uit.push(chip(tr("qa_k_proj"), tr("qa_noproj", p.projectTag), "warn"));
+  if (p.priority) uit.push(chip(tr("qa_k_prio"), lbl(meta(PRIOS, p.priority)[1])));
+  if (p.waitingOn) uit.push(chip(tr("qa_k_wait"), p.waitingOn));
+  if (p.status !== "inbox") uit.push(chip(tr("qa_k_status"), lbl(meta(STATUSES, p.status)[1])));
+  return uit.join("");
+}
+
+/* Opslaan zoals het taakvenster een nieuwe taak maakt: dezelfde velden, en
+   dezelfde nazorg, zodat een snelle taak zich nergens anders gedraagt. */
+function qaBewaar(p) {
+  checkpoint(tr("u_task"));
+  const t = { id: uid(), createdAt: TODAY(), completedAt: null, title: p.title, notes: "", status: p.status,
+    priority: p.priority || "medium", energy: "shallow", dueDate: p.dueDate || null, estimate: p.estimate ?? null,
+    projectId: p.projectId || null, goalId: null, waitingOn: p.waitingOn || "", subId: null, repeat: "",
+    workDays: [], repeatDom: null };
+  DB.tasks.unshift(t);
+  pointSyncTask(t, "");
+  taskAfterStatus(t);
+  const blok = p.time != null ? tpBlokMaak(t, p.blockDay, p.time, qaBlokEind(p)) : null;
+  save(); render();
+  const wanneer = [t.dueDate ? qaDag(t.dueDate) : "",
+    blok ? `${p.blockDay !== t.dueDate ? `${qaDag(p.blockDay)} ` : ""}${minKlok(p.time)}` : ""].filter(Boolean).join(", ");
+  toast(tr("qa_added", `${truncate(t.title, 50)}${wanneer ? ` (${wanneer})` : ""}`), true);
+  if (blok && blok.ol) olSoon(true);
+  return t;
+}
+
+/* Meer opties: het gewone taakvenster, met alles al ingevuld. Een tijd heeft
+   daar geen veld; het blok komt er na opslaan alsnog bij, op de deadline als
+   je die daar nog verzet. */
+function qaMeer(p) {
+  taskDialog(null, {
+    title: p.title, status: p.status, priority: p.priority || "", dueDate: p.dueDate || "",
+    estimate: p.estimate ?? "", projectId: p.projectId || "", waitingOn: p.waitingOn || "",
+    onSaved: (t) => {
+      if (p.time == null) return;
+      const m = tpBlokMaak(t, t.dueDate || p.blockDay, p.time, qaBlokEind(p, t.estimate));
+      // Na de save() van het taakvenster, die anders deze vraag weer zou uitstellen.
+      if (m.ol) setTimeout(() => olSoon(true), 0);
+    },
+  });
+}
+
+/* Het venster: één veld, en eronder wat ervan gemaakt wordt. Enter bewaart
+   en sluit, Shift+Enter bewaart en maakt het veld leeg voor de volgende. */
+function quickDialog(begin = "") {
+  if (!viewOn("tasks")) return;
+  onSubmitFn = null; onDeleteFn = null;
+  if (dlg.open) dlg.close();
+  dlg.classList.remove("wide");
+  delete dlg.dataset.peek;
+  dlg.innerHTML = `<div class="jmp-h qa-h">
+      ${ico("bolt", "", 17)}
+      <input id="qa-in" maxlength="300" placeholder="${esc(tr("qa_ph"))}" aria-label="${esc(tr("qa_title"))}"
+        aria-describedby="qa-pv" autocomplete="off" spellcheck="false" enterkeyhint="done">
+      <button type="button" class="dlg-x" id="qa-x" aria-label="${esc(tr("qa_esc"))}"
+        style="position:static;width:28px;height:28px">${ico("close", "", 15)}</button>
+    </div>
+    <div class="qa-b">
+      <div class="qa-pv" id="qa-pv"></div>
+      <div class="qa-help">${tr("qa_help").split("|").map((s) => `<code>${esc(s)}</code>`).join("")}</div>
+    </div>
+    <div class="jmp-f qa-f">
+      <span class="row qa-keys" style="gap:5px"><kbd>Enter</kbd>${esc(tr("qa_enter"))}</span>
+      <span class="row qa-keys" style="gap:5px"><kbd>Shift</kbd>+<kbd>Enter</kbd>${esc(tr("qa_shift"))}</span>
+      <span class="row qa-keys" style="gap:5px"><kbd>Esc</kbd>${esc(tr("qa_esc"))}</span>
+      <span class="qa-knop">
+        <button type="button" class="btn sm outline" id="qa-more">${esc(tr("qa_more"))}</button>
+        <button type="button" class="btn sm" id="qa-ok">${esc(tr("qa_save"))}</button>
+      </span>
+    </div>`;
+  dlg.showModal();
+  const q = $("#qa-in"), pv = $("#qa-pv");
+  const teken = () => { pv.innerHTML = qaVoorbeeld(quickParse(q.value), q.value); };
+  const bewaar = (verder) => {
+    const p = quickParse(q.value);
+    // Zonder titel geen taak: de melding staat waar je al kijkt.
+    if (!p.title) { pv.innerHTML = qaVoorbeeld(p, q.value, true); q.focus(); return; }
+    const t = qaBewaar(p);
+    if (!verder) { dlg.close(); return; }
+    q.value = "";
+    pv.innerHTML = `<span class="qa-ok">${ico("check", "", 13)}${esc(tr("qa_next", truncate(t.title, 60)))}</span>`;
+    q.focus();
+  };
+  q.addEventListener("input", teken);
+  q.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    bewaar(e.shiftKey);
+  });
+  $("#qa-x").onclick = () => dlg.close();
+  $("#qa-ok").onclick = () => bewaar(false);
+  $("#qa-more").onclick = () => qaMeer(quickParse(q.value));
+  q.value = begin;
+  teken();
+  setTimeout(() => q.focus(), 30);
+}
+
+/* N opent snel toevoegen, maar alleen als je nergens aan het typen bent en
+   er geen venster openstaat: een n in een notitie is gewoon een n. */
+function qaSneltoets(e) {
+  if (String(e.key || "").toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
+      e.repeat || e.isComposing) return false;
+  if (document.querySelector("dialog[open]") || !viewOn("tasks")) return false;
+  const el = e.target instanceof Element ? e.target : null;
+  if (el && (el.closest("input,textarea,select") || el.isContentEditable)) return false;
+  return !(document.activeElement && document.activeElement.isContentEditable);
+}
+
 function taskDialog(task, defaults = {}) {
   const t = task || {
     // Een voorgestelde taak komt met zijn tekst al ingevuld binnen.
-    title: defaults.title || "", notes: "", status: defaults.status || "inbox", priority: "medium", energy: "shallow",
-    dueDate: defaults.dueDate || "", estimate: "", projectId: defaults.projectId || "", goalId: defaults.goalId || "",
+    title: defaults.title || "", notes: "", status: defaults.status || "inbox", priority: defaults.priority || "medium", energy: "shallow",
+    dueDate: defaults.dueDate || "", estimate: defaults.estimate ?? "", projectId: defaults.projectId || "", goalId: defaults.goalId || "",
     subId: defaults.subId || "", waitingOn: defaults.waitingOn || "",
   };
   // Op welke agenda deze taak nu staat, als hij nog besproken moet worden.
@@ -18900,6 +19284,7 @@ document.addEventListener("click", (e) => {
 });
 
 $("#btn-new-task").onclick = () => taskDialog(null);
+$("#btn-quick").onclick = () => quickDialog();
 $("#btn-jump").onclick = () => jumpDialog();
 $("#scrim").onclick = () => setRailWide(false);
 
@@ -18942,6 +19327,8 @@ document.addEventListener("keydown", (e) => {
       window.matchMedia("(max-width:700px)").matches) {
     setRailWide(false); return;
   }
+  // N: snel toevoegen, alleen buiten invoervelden en vensters (zie qaSneltoets).
+  if (qaSneltoets(e)) { e.preventDefault(); quickDialog(); return; }
   const mod = e.metaKey || e.ctrlKey;
   if (!mod) return;
   const k = e.key.toLowerCase();
