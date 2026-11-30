@@ -2113,9 +2113,9 @@ const STR = {
   ag_forget:["Ontkoppelen","Ontkoppelen"],
   ag_forgotten:["Map ontkoppeld","Map ontkoppeld"],
   ag_readnow:["Nu inlezen","Nu inlezen"],
-  ag_auto:["Bij het openen van de app automatisch inlezen",
-           "Bij het openen van de app automatisch inlezen"],
-  ag_auto_on:["Leest voortaan automatisch in","Leest voortaan automatisch in"],
+  ag_auto:["Read automatically when the app opens, and every five minutes while it is open as soon as something new is in the folder",
+           "Automatisch inlezen bij het openen van de app, en terwijl hij openstaat elke vijf minuten zodra er iets nieuws in de map staat"],
+  ag_auto_on:["Now reads by itself, also every five minutes while the app is open","Leest voortaan zelf in, ook elke vijf minuten terwijl de app openstaat"],
   ag_auto_off:["Leest alleen nog als je erop klikt","Leest alleen nog als je erop klikt"],
   ag_last:["Laatst gelezen: {0}, {1}","Laatst gelezen: {0}, {1}"],
   ag_never:["Nog niet gelezen","Nog niet gelezen"],
@@ -13932,8 +13932,68 @@ async function agendaRead(loud) {
 async function agendaAutoSync() {
   if (!FS_OK) return;
   await agendaLoadHandle();
-  if (AGENDA_DIR && agendaSync().auto && AGENDA_PERM === "granted") await agendaRead(false);
-  else if (AGENDA_DIR) render();
+  if (AGENDA_DIR && agendaSync().auto && AGENDA_PERM === "granted") {
+    await agendaRead(false);
+    // Wat er nu ligt is gelezen; pas wat daarna bijkomt is nieuw.
+    try { AGENDA_SIG = await agendaSig(AGENDA_DIR); } catch (e) { /* dan straks */ }
+  } else if (AGENDA_DIR) render();
+  // Staat de app open als er een nieuwe ronde binnenkomt, dan merkt hij dat vanzelf.
+  setInterval(() => { void agendaPollTick(); }, AGENDA_POLL_MIN * 60 * 1000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void agendaPollTick();
+  });
+}
+
+/* ---- vanzelf inlezen terwijl de app openstaat ----------------------------
+   De stromen schrijven op vaste tijden (de agenda om 8, 10, 12, 14, 16 en 18
+   uur, het nieuws en de briefing 's ochtends), maar welke tijden dat zijn,
+   hoeft de app niet te weten. Elke vijf minuten kijkt hij of er in de map
+   iets is bijgekomen of veranderd, en leest hij alleen dan in. Kijken is
+   goedkoop: het is alleen de lijst met bestanden en hun tijden. Zo staat een
+   nieuwe ronde er hooguit vijf minuten nadat OneDrive hem binnenhaalde, wat
+   de stroom ook is en hoe laat hij ook liep. Ook als je terugkomt naar het
+   tabblad kijkt hij meteen.
+
+   Alleen met "automatisch" aan, en alleen als de browser al toestemming
+   heeft: vragen kan pas na een klik. Ben je aan het typen, heb je een
+   venster open of ben je tijd aan het selecteren, dan wacht hij een ronde:
+   opnieuw tekenen zou je dan onderbreken. */
+const AGENDA_POLL_MIN = 5;
+let AGENDA_SIG = "";
+let AGENDA_POLLING = false;
+
+async function agendaSig(dir) {
+  let n = 0, nieuwste = 0;
+  for await (const [, entry] of dir.entries()) {
+    if (entry.kind !== "file") continue;
+    n++;
+    nieuwste = Math.max(nieuwste, (await entry.getFile()).lastModified);
+  }
+  return `${n}:${nieuwste}`;
+}
+
+function agendaNietStoren() {
+  const a = document.activeElement;
+  return $("#dlg").open || CW_SEL || CW_DRAG ||
+    Boolean(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+}
+
+async function agendaPollTick() {
+  if (AGENDA_POLLING || !AGENDA_DIR || !agendaSync().auto || AGENDA_PERM !== "granted") return;
+  if (agendaNietStoren()) return;
+  AGENDA_POLLING = true;
+  try {
+    const sig = await agendaSig(AGENDA_DIR);
+    if (sig === AGENDA_SIG) return;
+    await agendaRead(false);
+    // Na het inlezen: de stroom naar Outlook ruimt bevestigingen op, en dat telt niet als nieuw.
+    AGENDA_SIG = await agendaSig(AGENDA_DIR);
+  } catch (e) {
+    /* De map kan even weg zijn (OneDrive bezig, laptop net wakker); dan
+       volgende ronde gewoon opnieuw. */
+  } finally {
+    AGENDA_POLLING = false;
+  }
 }
 
 function agendaCard() {
@@ -13974,7 +14034,7 @@ function agendaCard() {
         ${(BRIEF && BRIEF.items.length) ? `<span class="xs mut">${esc(BRIEF.items.length === 1 ? tr("ag_brief_1") : tr("ag_brief_n", BRIEF.items.length))}</span>` : ""}
       </div>
       <div class="row wrap" style="gap:4px">
-        <label class="row" style="gap:6px;margin-right:6px;cursor:pointer">
+        <label class="row" style="gap:6px;margin-right:6px;cursor:pointer" title="${esc(tr("ag_auto"))}">
           <input type="checkbox" data-act="agenda-auto" ${s.auto ? "checked" : ""}
             style="width:14px;height:14px">
           <span class="xs mut">${esc(tr("ag_auto_short"))}</span>
