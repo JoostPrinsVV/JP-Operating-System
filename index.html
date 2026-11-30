@@ -1159,12 +1159,22 @@ a.btn{text-decoration:none}
    Een taakblok heeft een stippelrand: tijd die je voor jezelf vasthoudt, geen
    afspraak met anderen. Een voorstel is nog doorzichtiger: het staat er pas
    als jij het houdt. */
-.tp-lay{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;align-items:start}
+.tp-lay{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;align-items:stretch}
 .tp-lay.solo{grid-template-columns:minmax(0,1fr)}
 .tp-main{min-width:0}
-@media (max-width:900px){.tp-lay{grid-template-columns:minmax(0,1fr)}}
-.tp-side{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;padding:10px;
-  border-radius:12px;background:var(--surface-2);max-height:calc(100vh - 40px);overflow:auto}
+/* De strook loopt precies zo ver als het rooster en scrolt zelf als er meer
+   taken zijn. Met hoogte 0 telt hij niet mee voor de hoogte van de rij, en
+   min-height 100% rekt hem daarna op tot die van het rooster. */
+.tp-side{display:flex;flex-direction:column;gap:6px;padding:10px;
+  border-radius:12px;background:var(--surface-2);height:0;min-height:100%;overflow:auto;overscroll-behavior:contain}
+/* Plan mijn week blijft onderaan in beeld, ook als je door de taken scrolt. */
+.tp-side>.btn:last-child{position:sticky;bottom:-10px;flex:none;
+  box-shadow:0 -8px 0 var(--surface-2),0 0 0 1px var(--border)}
+.tp-side>*{flex:none}
+@media (max-width:900px){
+  .tp-lay{grid-template-columns:minmax(0,1fr)}
+  .tp-side{height:auto;min-height:0;max-height:340px}
+}
 .tp-ht{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
 .tp-h{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .tp-dicht{margin:-4px -4px -4px 0}
