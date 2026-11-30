@@ -2352,6 +2352,7 @@ const STR = {
   zk_t_idea:["Idea","Idee"], zk_g_idea:["Ideas","Ideeën"],
   zk_t_source:["Source","Bron"], zk_g_source:["Sources","Bronnen"],
   zk_t_mail:["Mail","Mail"], zk_g_mail:["Mail","Mail"],
+  zk_t_person:["Person","Persoon"], zk_g_person:["People","Personen"],
   sy_cat:["{0} new categories from Outlook","{0} nieuwe categorieën uit Outlook"],
   sy_cat_1:["1 new category from Outlook","1 nieuwe categorie uit Outlook"],
   sy_wbn:["{0} webinars to review","{0} webinars om te beoordelen"],
@@ -9202,7 +9203,6 @@ function icsToMeeting(e) {
   };
 }
 
-/* ---- ideas ------------------------------------------------------------- */
 /* ---- personen ----------------------------------------------------------
    Een pagina per mens met wie je werkt. Er is geen adresboek om bij te
    houden: wie er is, volgt uit je agenda. Elke deelnemer van een afspraak is
@@ -9731,6 +9731,7 @@ document.addEventListener("change", (e) => {
   if (e.target && e.target.matches && e.target.matches("[data-pp-note]")) { clearTimeout(PP_NOTE_T); save(); }
 });
 
+/* ---- ideas ------------------------------------------------------------- */
 function viewIdeas() {
   const f = UI.ideaFilter;
   const unclassified = DB.ideas.filter((i) => !i.cls);
@@ -13549,6 +13550,7 @@ function taskDialog(task, defaults = {}) {
          afspraken om uit te kiezen blijft de koppeling dus zoals hij was. */
       const apNaar = "meetingId" in f ? f.meetingId : apNu;
       let herhaal = "";
+      const wasOpen = Boolean(task && task.status !== "done");
       if (task) {
         Object.assign(task, patch);
         if (task.status === "done" && !task.completedAt) task.completedAt = TODAY();
@@ -13564,6 +13566,8 @@ function taskDialog(task, defaults = {}) {
         if (typeof defaults.onSaved === "function") defaults.onSaved(nieuw);
       }
       save(); toast(herhaal || (task ? tr("dl_updated") : tr("dl_created"))); render();
+      // Op afgerond gezet: blokken die nog in je agenda staan, mogen dan weg.
+      if (task && wasOpen) tpNaAfvinken(task);
     },
   });
 }
@@ -15929,6 +15933,7 @@ const ZK_SOORT = {
   idea: ["ideas", "var(--c5)", "ideas"],
   source: ["folder", "var(--c4)", "knowledge"],
   mail: ["send", "var(--c1)", "meetings"],
+  person: ["users", "var(--c2)", "people"],
 };
 // Per groep eerst een handvol; "toon meer" legt er telkens een stapel bij.
 const ZK_PER_GROEP = 5, ZK_STAP = 15, ZK_MAX = 50, ZK_RAND = 60;
@@ -15964,6 +15969,12 @@ function zkBouw() {
       open: () => open_("project", p.id) })));
   if (mag("goal")) DB.goals.forEach((g) => uit.push(zkItem("goal", g.id, `${g.code} ${g.title}`,
     [["", g.description]], { kleur: slotColor(g.slot), open: () => open_("goal", g.id) })));
+  /* Personen komen uit je agenda, niet uit een adresboek: wie je zoekt op
+     naam, organisatie of iets uit je notitie, landt op zijn pagina. */
+  if (mag("person")) ppRegister().list.forEach((p) => uit.push(zkItem("person", p.id, p.name,
+    [["", p.email], ["", p.org], ["", peopleDB().notes[p.id]]], {
+      date: p.last ? dag(p.last.startsAt) : "", ctx: p.org || "",
+      open: () => ppGa(p.id, p.name) })));
   if (mag("client")) DB.clients.forEach((c) => uit.push(zkItem("client", c.id, c.name,
     [["", c.notes]], { kleur: slotColor(c.slot), open: () => {
       UI.planFilter = { client: c.id, scope: "all" }; go("planning");
@@ -16433,6 +16444,7 @@ function wireView() {
       t.completedAt = status === "done" ? TODAY() : null;
       const herhaal = taskAfterStatus(t);
       save(); toast(herhaal || `${tr("moved_to")} ${lbl(meta(STATUSES, status)[1])}`); render();
+      tpNaAfvinken(t);
     });
   });
 }
@@ -16955,6 +16967,7 @@ document.addEventListener("click", (e) => {
       }
       save(); render();
       if (herhaal) toast(herhaal);
+      if (a.status === "done" && a.taskId) tpNaAfvinken(DB.tasks.find((x) => x.id === a.taskId));
       break;
     }
     /* Small items delete straight away: asking twice for one checklist line
