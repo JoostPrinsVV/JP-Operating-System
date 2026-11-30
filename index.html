@@ -1166,6 +1166,23 @@ a.btn{text-decoration:none}
 .tp-side{position:sticky;top:12px;display:flex;flex-direction:column;gap:6px;padding:10px;
   border-radius:12px;background:var(--surface-2);max-height:calc(100vh - 40px);overflow:auto}
 .tp-ht{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
+.tp-h{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tp-dicht{margin:-4px -4px -4px 0}
+/* Dichtgeklapt: een smalle rand met de titel van onder naar boven. */
+.tp-lay.dicht{grid-template-columns:minmax(0,1fr) 38px}
+.tp-rand{align-items:center;gap:10px;padding:10px 0;width:38px;border:0;cursor:pointer;
+  font:inherit;color:var(--ink-2);transition:background var(--t-fast) var(--ease)}
+.tp-rand:hover{background:color-mix(in srgb,var(--primary) 8%,var(--surface-2));color:var(--ink)}
+.tp-rand-t{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase}
+.tp-rand-n{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
+  background:var(--primary);color:var(--primary-ink);font-size:10.5px;font-weight:700}
+@media (max-width:900px){
+  .tp-lay.dicht{grid-template-columns:minmax(0,1fr)}
+  .tp-rand{width:auto;flex-direction:row;justify-content:center;padding:8px 12px}
+  .tp-rand svg{transform:rotate(-90deg)}
+  .tp-rand-t{writing-mode:horizontal-tb;transform:none}
+}
 .tp-item{display:flex;flex-direction:column;gap:1px;padding:6px 9px 6px 11px;border-radius:8px;
   background:var(--surface);box-shadow:inset 3px 0 0 var(--bar),0 0 0 1px var(--border);
   outline:1px dashed color-mix(in srgb,var(--bar) 45%,transparent);outline-offset:-1px;
@@ -1209,6 +1226,32 @@ a.btn{text-decoration:none}
 .tp-peek{display:grid;gap:8px;padding:10px 12px;margin-bottom:12px;border-radius:10px;
   border:1.5px dashed var(--border);background:var(--surface-2)}
 .tp-clash{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--ink)}
+/* Taken die aan een afspraak hangen. */
+.tp-links{display:grid;gap:6px}
+.tp-lu{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.tp-lr{display:flex;align-items:center;gap:6px;min-width:0}
+.tp-lt{flex:1;min-width:0;padding:3px 0;border:0;background:none;cursor:pointer;text-align:left;
+  font:inherit;font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-lt:hover{text-decoration:underline}
+.tp-lr.af .tp-lt{color:var(--ink-3);text-decoration:line-through}
+.tp-ls{max-width:100%;padding:5px 8px;font-size:12px}
+/* Werkdagen in Instellingen: een gekozen dag is gevuld, en dat zie je meteen
+   bij het klikken, niet pas na opslaan. */
+.wd-chip{position:relative;cursor:pointer}
+.wd-chip input{position:absolute;opacity:0;pointer-events:none}
+.wd-chip span{display:block;min-width:40px;padding:6px 11px;border-radius:8px;text-align:center;
+  font-size:12px;color:var(--ink-2);border:1px solid var(--border);background:transparent;
+  transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.wd-chip:hover span{border-color:var(--ink-3);color:var(--ink)}
+.wd-chip input:checked+span{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);font-weight:600}
+.wd-chip input:focus-visible+span{outline:2px solid var(--primary);outline-offset:2px}
+.tl-blok{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;background:none;cursor:pointer;
+  font:inherit;color:var(--primary);font-weight:600}
+.tl-blok:hover{text-decoration:underline}
+/* Een afspraak in het rooster met taken eraan, en de afspraak waar je nu een taak op loslaat. */
+.cw-tk{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin-top:1px;padding:0 5px;
+  border-radius:999px;background:var(--surface);box-shadow:0 0 0 1px var(--border);font-size:10px;font-weight:700}
+.cw-ev.tp-op{outline:2px solid var(--primary);outline-offset:1px;z-index:5}
 .tp-clash svg{color:var(--warning)}
 /* Inplannen in de takenlijst: er altijd, maar pas echt zichtbaar als je erboven hangt. */
 .tl-plan{opacity:.45}
@@ -1897,6 +1940,12 @@ const STR = {
   s_fte_d:["1.0 is full time. At 0.8 one day a week comes free.",
            "1,0 is voltijd. Bij 0,8 komt er een dag per week vrij."],
   s_freeday:["Part-time day off","Parttimedag"],
+  s_workstart:["Working day starts","Werkdag begint"],
+  s_workend:["Working day ends","Werkdag eindigt"],
+  s_worktime_bad:["The end of the working day must be after the start; the times were not changed.",
+                  "Het einde van de werkdag moet na het begin liggen; de tijden zijn niet aangepast."],
+  s_worktime_d:["Plan my week and the week close-out only plan within these times.",
+                "Plan mijn week en de weekafsluiting rekenen alleen met tijd binnen deze uren."],
   s_studyday:["Study day","Studiedag"],
   s_noday:["None","Geen"],
   s_fte_hint:["At {0} FTE roughly {1} day a week is free — pick which one.",
@@ -1974,7 +2023,7 @@ const STR = {
   s_sub:["Your profile, capacity and how work is scored.",
          "Je profiel, capaciteit en hoe werk gescoord wordt."],
   s_profile:["Profile","Profiel"], s_name:["Full name","Naam"], s_role:["Role","Functie"],
-  s_org:["Organisation","Organisatie"], s_cap:["Weekly capacity (hours)","Weekcapaciteit (uren)"],
+  s_org:["Organisation","Organisatie"], s_cap:["Hours per week (capacity)","Uren per week (capaciteit)"],
   s_cap_d:["What the overload check compares committed hours against.",
            "Waar de overbelastingscheck de ingeplande uren tegen afzet."],
   s_focus:["Focus statement","Focus"],
@@ -2327,6 +2376,8 @@ const STR = {
   ag_auto_off:["Leest alleen nog als je erop klikt","Leest alleen nog als je erop klikt"],
   // taken inplannen
   tp_strip:["To plan","Te plannen"],
+  tp_strip_close:["Collapse to the side","Inklappen naar rechts"],
+  tp_strip_open:["Show tasks to plan","Taken om in te plannen tonen"],
   tp_strip_d:["Drag a task onto the grid to block an hour for it","Sleep een taak op het rooster om er een uur voor te blokken"],
   tp_due:["due {0}","deadline {0}"],
   tp_wd:["work day {0}","werkdag {0}"],
@@ -2338,6 +2389,13 @@ const STR = {
   tp_plan_week:["Plan my week","Plan mijn week"],
   tp_plan_week_t:["Spread these tasks over the free gaps of an hour or more","Verdeel deze taken over de vrije gaten van een uur of meer"],
   tp_block:["Time block for a task","Tijdblok voor een taak"],
+  tp_links:["Tasks in this block","Taken in dit blok"],
+  tp_link_add:["Link a task…","Taak koppelen…"],
+  tp_link_hint:["Or drag a task from To plan onto this appointment.","Of sleep een taak uit Te plannen op deze afspraak."],
+  tp_linked:["“{0}” linked to {1}","‘{0}’ gekoppeld aan {1}"],
+  tp_link_al:["This task is already on {0}","Deze taak staat al op {0}"],
+  tp_unlink:["Unlink from this appointment","Loskoppelen van deze afspraak"],
+  tp_planned:["Planned {0}","Ingepland {0}"],
   tp_timer:["Start timer","Timer starten"],
   tp_done:["Complete task","Taak afronden"],
   tp_done_ok:["Task completed","Taak afgerond"],
@@ -3443,6 +3501,9 @@ const ICONS = {
   collapse: "M11 7l-5 5 5 5M18 7l-5 5 5 5",
   chevdown: "M6 9l6 6 6-6",
   chevup: "M18 15l-6-6-6 6",
+  chevleft: "M15 18l-6-6 6-6",
+  chevright: "M9 18l6-6-6-6",
+  link: "M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5",
   drag: "M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01",
   mic: "M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zM19 11a7 7 0 0 1-14 0M12 18v4M8 22h8",
   close: "M18 6 6 18M6 6l12 12",
@@ -5706,6 +5767,15 @@ function taskRow(t, opts = {}) {
     t.status === "waiting" && t.waitingOn ? esc(`${tr("waiting_on")} ${t.waitingOn}`) : "",
     t.status === "in_progress" ? esc(lbl(STATUSES.find((s) => s[0] === "in_progress")[1])) : "",
     (() => {
+      /* Het eerstvolgende blok of de afspraak waar de taak aan hangt; klikken
+         opent het voorbeeld van die afspraak. */
+      const blok = done ? null : tpBlokken(t.id).sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)))[0];
+      if (!blok) return "";
+      const wanneer = `${WEEKDAYS[(new Date(blok.startsAt).getDay() + 6) % 7]} ${new Date(blok.startsAt).getDate()} ${fmtTime(blok.startsAt)}`;
+      return `<button type="button" class="tl-blok" data-act="peek-meeting" data-id="${blok.id}"
+        title="${esc(blok.title)}">${ico("meetings", "", 10)} ${esc(tr("tp_planned", wanneer))}</button>`;
+    })(),
+    (() => {
       /* De werkdagen die nog komen, vandaag vetgedrukt. */
       const komend = done ? [] : workDaysOf(t).filter((d) => d >= TODAY());
       if (!komend.length) return "";
@@ -6430,8 +6500,43 @@ let TP_KLIK_WEG = 0;              // na het slepen komt er nog een klik; die hoo
 
 const tpTaak = (m) => (m && m.taskId && DB.tasks.find((t) => t.id === m.taskId)) || null;
 const tpEindMs = (m) => Date.parse(m.startsAt) + meetingMinutes(m) * 60000;
-/* Een blok dat nog loopt telt als gepland: daar ben je nu mee bezig. */
-const tpBlokken = (taskId) => DB.meetings.filter((m) => m.taskId === taskId && !m.cancelled && tpEindMs(m) > Date.now());
+/* Taken die aan een bestaande afspraak hangen (taskIds): een focusblok dat je
+   zelf als afspraak maakte, waar je meerdere taken op zet. Anders dan een
+   taakblok hoort de afspraak niet bij één taak; hij blijft van jou, ook als
+   de taken af zijn. De koppeling leeft alleen in de app, Outlook merkt er
+   niets van. */
+const tpLinks = (m) => (m && Array.isArray(m.taskIds) ? m.taskIds : []);
+const tpLinkTaken = (m) => tpLinks(m).map((id) => DB.tasks.find((t) => t.id === id)).filter(Boolean);
+/* Een blok dat nog loopt telt als gepland: daar ben je nu mee bezig. Een
+   afspraak waar de taak aan hangt telt ook. */
+const tpBlokken = (taskId) => DB.meetings.filter((m) => (m.taskId === taskId || tpLinks(m).includes(taskId)) &&
+  !m.cancelled && tpEindMs(m) > Date.now());
+
+function tpKoppel(meetingId, taskId) {
+  const m = DB.meetings.find((x) => x.id === meetingId);
+  const t = DB.tasks.find((x) => x.id === taskId);
+  if (!m || !t) return;
+  if (m.taskId === t.id || tpLinks(m).includes(t.id)) { toast(tr("tp_link_al", truncate(m.title, 40))); return; }
+  checkpoint(tr("u_meeting"));
+  m.taskIds = [...tpLinks(m), t.id];
+  save(); render();
+  toast(tr("tp_linked", truncate(t.title, 40), truncate(m.title, 40)), true);
+}
+/* Op een afspraak in het rooster: hoeveel van de taken eraan af zijn. */
+function tpTeller(m) {
+  const taken = tpLinkTaken(m);
+  if (!taken.length) return "";
+  const af = taken.filter((t) => t.status === "done").length;
+  return `<span class="cw-tk" title="${esc(tr("tp_links"))}">${ico("check", "", 9)} ${af}/${taken.length}</span>`;
+}
+function tpOntkoppel(meetingId, taskId) {
+  const m = DB.meetings.find((x) => x.id === meetingId);
+  if (!m || !tpLinks(m).includes(taskId)) return;
+  checkpoint(tr("u_meeting"));
+  m.taskIds = tpLinks(m).filter((id) => id !== taskId);
+  if (!m.taskIds.length) delete m.taskIds;
+  save(); render();
+}
 /* Met een schatting krijgt de taak die tijd, anders een uur; nooit meer dan
    een halve dag in één blok. */
 const tpDuur = (t) => {
@@ -6439,9 +6544,9 @@ const tpDuur = (t) => {
   return e > 0 ? clamp(Math.round(e / 15) * 15, 15, 240) : TP_DUUR;
 };
 
-/* Werktijden. Het profiel heeft er nog geen veld voor in Instellingen; staat er
-   workStart/workEnd ("08:30"), dan telt dat, anders kantoortijden. De werkdagen
-   komen uit het profiel, zonder je vrije dag. */
+/* Werktijden, uit Instellingen > Werkweek (workStart/workEnd, "08:30");
+   zonder ingevulde tijden kantoortijden. De werkdagen komen uit het profiel,
+   zonder je vrije dag. */
 function tpWerk() {
   const p = DB.profile || {};
   const k = (v, d) => (/^\d{1,2}:\d{2}$/.test(String(v || "")) ? klokMin(v) : d);
@@ -6643,8 +6748,9 @@ function tpInplannen(t) {
 
 /* De timer voor de taak van dit blok. Loopt er al een, dan wordt die eerst
    geboekt - overstappen, niet weggooien. */
-function tpTimer(m) {
-  const t = tpTaak(m);
+function tpTimer(m, taskId = "") {
+  // Bij een afspraak met meerdere taken zegt de knop zelf voor welke.
+  const t = taskId ? DB.tasks.find((x) => x.id === taskId) : tpTaak(m);
   if (!t) return;
   const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
   const c = guessClient({ title: `${t.title} ${p ? p.name : ""}` });
@@ -6740,8 +6846,23 @@ function tpWeek(monday, gridHtml) {
       ${bits.length ? `<span class="tp-im">${esc(bits.join(" · "))}</span>` : ""}
     </div>`;
   };
+  /* Dichtgeklapt is de strook een smalle rand rechts met het aantal: het
+     rooster krijgt de ruimte, en je ziet nog wel dat er iets te plannen is.
+     Onthouden zoals elke inklapbare kaart. */
+  const dicht = foldDicht("tp-strook");
+  if (lijst.length && dicht) {
+    return `${bar}<div class="tp-lay dicht"><div class="tp-main">${gridHtml}</div>
+      <button type="button" class="tp-side tp-rand" data-act="card-fold" data-v="tp-strook" aria-expanded="false"
+        title="${esc(tr("tp_strip_open"))}" aria-label="${esc(tr("tp_strip_open"))}">
+        ${ico("chevleft", "", 14)}
+        <span class="tp-rand-t">${esc(tr("tp_strip"))}</span>
+        <span class="tp-rand-n tab">${lijst.length}</span>
+      </button></div>`;
+  }
   const strook = lijst.length ? `<aside class="tp-side" aria-label="${esc(tr("tp_strip"))}">
-      <div class="tp-h"><span class="tp-ht">${esc(tr("tp_strip"))} <span class="tab">${lijst.length}</span></span></div>
+      <div class="tp-h"><span class="tp-ht">${esc(tr("tp_strip"))} <span class="tab">${lijst.length}</span></span>
+        <button type="button" class="btn icon sm ghost tp-dicht" data-act="card-fold" data-v="tp-strook" aria-expanded="true"
+          title="${esc(tr("tp_strip_close"))}" aria-label="${esc(tr("tp_strip_close"))}">${ico("chevright", "", 13)}</button></div>
       <p class="xs mut" style="margin:0">${esc(tr("tp_strip_d"))}</p>
       ${lijst.map(item).join("")}
       <button type="button" class="btn sm outline" data-act="tp-plan-week" data-v="${monday}"
@@ -6762,6 +6883,7 @@ function tpBlokHtml(m, s, e, stijl, h) {
       style="--cw-c:${botst ? "var(--warning)" : meetColor(m)};${stijl}" title="${esc(titel)}">
       ${h >= 34 && !botst ? `<span class="cw-et">${esc(tijd)}</span>` : ""}
       <span class="cw-en">${botst ? ico("alert", "", 11) : ico("check", "", 11)}<span class="trunc">${esc(t ? t.title : m.title)}</span></span>
+      ${tpLinks(m).length && h >= 45 && !botst ? tpTeller(m) : ""}
       ${botst && h >= 30 ? `<button type="button" class="cw-tbm" data-act="tp-move" data-id="${m.id}"
         title="${esc(tr("tp_move"))}">${esc(h >= 60 ? tr("tp_move") : tr("tp_move_short"))}</button>` : ""}
       <span class="cw-rs" data-tp-rs aria-hidden="true"></span>
@@ -6792,9 +6914,55 @@ function tpVoorstelHtml(dag, lo, hi) {
   }).join("");
 }
 
-/* Bovenin het voorbeeldvenster van een taakblok. */
+/* De taken die aan een afspraak hangen, en een keuzelijst om er een bij te
+   zetten. Bij een afspraak die al voorbij is alleen wat er al aan hangt:
+   achteraf werk aan een overleg hangen helpt niemand. */
+function tpLinkBlok(m) {
+  const taken = tpLinkTaken(m);
+  const toekomst = !m.cancelled && tpEindMs(m) > Date.now();
+  if (!taken.length && !toekomst) return "";
+  const al = new Set([m.taskId, ...tpLinks(m)]);
+  const kies = DB.tasks.filter((t) => t.status !== "done" && !al.has(t.id))
+    .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
+  const rij = (t) => {
+    const af = t.status === "done";
+    const lab = tr(af ? "tl_reopen" : "tl_mark");
+    return `<li class="tp-lr${af ? " af" : ""}">
+      <button type="button" class="tl-ck" role="checkbox" aria-checked="${af}" data-act="toggle-task" data-id="${t.id}"
+        title="${esc(lab)}" aria-label="${esc(lab)}">${ico("check", "", 11)}</button>
+      <button type="button" class="tp-lt" data-act="edit-task" data-id="${t.id}">${esc(t.title)}</button>
+      ${af ? "" : `<button type="button" class="btn icon sm ghost" data-act="tp-timer" data-id="${m.id}" data-task="${t.id}"
+        title="${esc(tr("tp_timer"))}" aria-label="${esc(tr("tp_timer"))}">${ico("timer", "", 13)}</button>`}
+      <button type="button" class="btn icon sm ghost" data-act="tp-unlink" data-id="${m.id}" data-task="${t.id}"
+        title="${esc(tr("tp_unlink"))}" aria-label="${esc(tr("tp_unlink"))}">${ico("close", "", 12)}</button>
+    </li>`;
+  };
+  return `<div class="tp-links">
+      ${taken.length ? `<span class="xs mut">${esc(tr("tp_links"))} · ${taken.filter((t) => t.status === "done").length}/${taken.length}</span>
+        <ul class="tp-lu">${taken.map(rij).join("")}</ul>` : ""}
+      ${toekomst && kies.length ? `<div class="row wrap" style="gap:8px;align-items:center">
+        <select class="inp tp-ls" data-tp-link="${m.id}" aria-label="${esc(tr("tp_link_add"))}">
+          <option value="">${esc(tr("tp_link_add"))}</option>
+          ${kies.slice(0, 80).map((t) => `<option value="${t.id}">${esc(truncate(t.title, 60))}${t.dueDate ? ` · ${esc(fmtDate(t.dueDate))}` : ""}</option>`).join("")}
+        </select>
+        ${taken.length ? "" : `<span class="xs mut">${esc(tr("tp_link_hint"))}</span>`}
+      </div>` : ""}
+    </div>`;
+}
+document.addEventListener("change", (e) => {
+  const sel = e.target && e.target.closest && e.target.closest("[data-tp-link]");
+  if (!sel || !sel.value) return;
+  tpKoppel(sel.dataset.tpLink, sel.value);
+});
+
+/* Bovenin het voorbeeldvenster van een taakblok, of van een afspraak waar je
+   taken aan hangt. */
 function tpPeekKnoppen(m) {
-  if (!m || !m.taskId) return "";
+  if (!m) return "";
+  if (!m.taskId) {
+    const blok = viewOn("tasks") ? tpLinkBlok(m) : "";
+    return blok ? `<div class="tp-peek">${blok}</div>` : "";
+  }
   const t = tpTaak(m);
   if (!t) return `<p class="xs mut">${ico("alert", "", 11)} ${esc(tr("tp_task_gone"))}</p>`;
   const botst = tpBotsing(m);
@@ -6809,6 +6977,7 @@ function tpPeekKnoppen(m) {
       </div>
       ${botst ? `<div class="tp-clash">${ico("alert", "", 13)}<span style="flex:1">${esc(tr("tp_clash", botst.title))}</span>
         <button type="button" class="btn sm outline" data-act="tp-move" data-id="${m.id}">${esc(tr("tp_move"))}</button></div>` : ""}
+      ${tpLinkBlok(m)}
     </div>`;
 }
 
@@ -6879,6 +7048,17 @@ function tpMove(e) {
     d.ghost.style.left = `${e.clientX + 10}px`;
     d.ghost.style.top = `${e.clientY + 8}px`;
     const onder = document.elementFromPoint(e.clientX, e.clientY);
+    /* Boven een bestaande afspraak: dan komt de taak daarop, in plaats van
+       een eigen blok ernaast. */
+    const ev = onder && onder.closest(".cw-grid .cw-ev[data-id]");
+    document.querySelectorAll(".cw-ev.tp-op").forEach((x) => { if (x !== ev) x.classList.remove("tp-op"); });
+    d.op = ev ? ev.dataset.id : null;
+    if (ev) {
+      ev.classList.add("tp-op");
+      document.querySelectorAll(".cw-tp-pre").forEach((x) => x.remove());
+      d.col = null;
+      return;
+    }
     const col = onder && onder.closest(".cw-grid .cw-col");
     document.querySelectorAll(".cw-tp-pre").forEach((x) => { if (x.parentElement !== col) x.remove(); });
     d.col = col || null;
@@ -6895,6 +7075,7 @@ function tpUp(e) {
   if (!d) return;
   e.stopImmediatePropagation();
   document.querySelectorAll(".cw-tp-pre").forEach((x) => x.remove());
+  document.querySelectorAll(".cw-ev.tp-op").forEach((x) => x.classList.remove("tp-op"));
   if (d.ghost) d.ghost.remove();
   d.el.classList.remove("dragging");
   d.el.style.transform = "";
@@ -6934,6 +7115,8 @@ function tpUp(e) {
     render(); return;
   }
 
+  // Losgelaten op een afspraak: de taak hangt voortaan aan die afspraak.
+  if (d.op) { tpKoppel(d.op, d.taskId); return; }
   // Een taak uit de strook: een blok van een uur op het halfuur waar je loslaat.
   const t = DB.tasks.find((x) => x.id === d.taskId);
   if (!t || !d.col) return;
@@ -6951,6 +7134,7 @@ document.addEventListener("pointercancel", () => {
   TP_SLEEP = null;
   if (!d) return;
   document.querySelectorAll(".cw-tp-pre").forEach((x) => x.remove());
+  document.querySelectorAll(".cw-ev.tp-op").forEach((x) => x.classList.remove("tp-op"));
   if (d.ghost) d.ghost.remove();
   d.el.classList.remove("dragging");
   d.el.style.transform = "";
@@ -7071,6 +7255,7 @@ function weekGrid(monday, taken = []) {
             title="${esc(`${fmtTime(m.startsAt)}${m.endsAt ? `–${fmtTime(m.endsAt)}` : ""} ${m.title}`)}">
             ${h >= 34 ? `<span class="cw-et">${esc(fmtTime(m.startsAt))}${m.endsAt ? `–${esc(fmtTime(m.endsAt))}` : ""}</span>` : ""}
             <span class="cw-en" ${m.cancelled ? 'style="text-decoration:line-through"' : ""}>${esc(m.title)}</span>
+            ${tpLinks(m).length && h >= 30 ? tpTeller(m) : ""}
           </button>`;
         }).join("")}${tpVoorstelHtml(d, lo, hi)}</div>`;
     }).join("")}
@@ -10462,12 +10647,12 @@ function wcStap3(wk) {
 }
 
 /* ---- stap 4: vooruitkijken ---- */
-/* Werktijd is het raam van de agendaweergave "Werkweek": dezelfde uren die
-   je daar als je werkdag ziet, zodat vrij hier hetzelfde betekent. */
+/* Werktijd en werkdagen zijn die uit Instellingen, dezelfde waarmee Plan mijn
+   week rekent: zo betekent "vrij" hier en daar hetzelfde. */
 function wcVooruit(wk) {
   const ma = wcVolgendeMa(wk);
-  const [, , , van, tot] = AGENDA_VIEWS.find(([k]) => k === "workweek");
-  const werk = (Array.isArray(DB.profile.workDays) ? DB.profile.workDays : [0, 1, 2, 3, 4]).slice().sort((a, b) => a - b);
+  const { van, tot, dagen: werkDagen } = tpWerk();
+  const werk = werkDagen.slice().sort((a, b) => a - b);
   const dagen = werk.map((i) => {
     const dag = addDays(i, parseD(ma));
     const mtgs = DB.meetings.filter((m) => !m.cancelled && String(m.startsAt).slice(0, 10) === dag);
@@ -10827,13 +11012,9 @@ function viewSettings() {
         <div class="field">
           <span class="lbl">${esc(tr("s_workdays"))}</span>
           <div class="row wrap" style="gap:6px">
-            ${DAY_KEYS.map((_, i) => `<label class="seg" style="padding:0">
-              <input type="checkbox" name="wd" value="${i}" ${w.includes(i) ? "checked" : ""}
-                style="position:absolute;opacity:0;pointer-events:none">
-              <span style="display:block;padding:6px 11px;border-radius:8px;font-size:12px;cursor:pointer;
-                background:${w.includes(i) ? "var(--surface)" : "transparent"};
-                color:${w.includes(i) ? "var(--ink)" : "var(--ink-2)"};
-                font-weight:${w.includes(i) ? "500" : "400"}">${esc(dayName(i))}</span></label>`).join("")}
+            ${DAY_KEYS.map((_, i) => `<label class="wd-chip">
+              <input type="checkbox" name="wd" value="${i}" ${w.includes(i) ? "checked" : ""}>
+              <span>${esc(dayName(i))}</span></label>`).join("")}
           </div>
         </div>
         <div class="f2">
@@ -10845,7 +11026,12 @@ function viewSettings() {
             <select class="inp" name="freeDay">${dayOpts(p.freeDay)}</select></label>
           <label class="field"><span class="lbl">${esc(tr("s_studyday"))}</span>
             <select class="inp" name="studyDay">${dayOpts(p.studyDay)}</select></label>
+          <label class="field"><span class="lbl">${esc(tr("s_workstart"))}</span>
+            <input class="inp" name="workStart" type="time" step="900" value="${esc(minKlok(tpWerk().van))}"></label>
+          <label class="field"><span class="lbl">${esc(tr("s_workend"))}</span>
+            <input class="inp" name="workEnd" type="time" step="900" value="${esc(minKlok(tpWerk().tot))}"></label>
         </div>
+        <p class="xs mut" style="margin-top:-4px">${esc(tr("s_worktime_d"))}</p>
         <p class="xs mut">
           ${fte < 1 ? esc(freeCount === 1 ? tr("s_fte_hint", num(fte, 1), num(freeCount, 1))
                                           : tr("s_fte_hint_p", num(fte, 1), num(freeCount, 1))) + " · " : ""}
@@ -17232,6 +17418,11 @@ function wireView() {
     const days = fd.getAll("wd").map(Number).sort((a, b) => a - b);
     const freeDay = fd.get("freeDay") === "" ? null : Number(fd.get("freeDay"));
     const studyDay = fd.get("studyDay") === "" ? null : Number(fd.get("studyDay"));
+    // Een eindtijd vóór de begintijd is een tikfout; dan blijven de oude tijden staan.
+    const ws = String(fd.get("workStart") || ""), we = String(fd.get("workEnd") || "");
+    const tijdOk = /^\d{2}:\d{2}$/.test(ws) && /^\d{2}:\d{2}$/.test(we) && klokMin(we) > klokMin(ws);
+    if (tijdOk) Object.assign(DB.profile, { workStart: ws, workEnd: we });
+    else if (ws || we) toast(tr("s_worktime_bad"));
     Object.assign(DB.profile, {
       workDays: days.length ? days : [0, 1, 2, 3, 4],
       fte: Number(fd.get("fte")) || 1,
@@ -17742,7 +17933,8 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "tp-cancel": TP_VOORSTEL = null; render(); break;
-    case "tp-timer": tpTimer(DB.meetings.find((x) => x.id === id)); break;
+    case "tp-timer": tpTimer(DB.meetings.find((x) => x.id === id), el.dataset.task || ""); break;
+    case "tp-unlink": tpOntkoppel(id, el.dataset.task); break;
     case "tp-done": tpAfronden(DB.meetings.find((x) => x.id === id)); break;
     case "tp-move": tpVerplaats(DB.meetings.find((x) => x.id === id)); break;
     case "agenda-auto":
