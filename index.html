@@ -6522,13 +6522,18 @@ function tpBlokMaak(t, dag, s, e) {
 }
 
 /* Open taken die deze week aan de beurt zijn - deadline of werkdag erin - en
-   nog geen blok hebben. Vroegste deadline eerst. */
+   nog geen blok hebben. Vroegste deadline eerst. In de huidige week horen
+   verlopen taken erbij: die moeten juist nog tijd krijgen. Een taak waarop
+   je op iemand anders wacht niet: daar ligt de bal niet bij jou. */
 function tpTePlannen(monday) {
   const zo = addDays(6, parseD(monday));
   const inWeek = (d) => d && d >= monday && d <= zo;
+  const ditWeek = monday === mondayOf();
+  const telt = (t) => inWeek(t.dueDate) || workDaysOf(t).some(inWeek) ||
+    (ditWeek && t.dueDate && t.dueDate < monday);
   const voorgesteld = new Set(TP_VOORSTEL ? TP_VOORSTEL.items.map((v) => v.taskId) : []);
-  return DB.tasks.filter((t) => t.status !== "done" && !voorgesteld.has(t.id) &&
-      (inWeek(t.dueDate) || workDaysOf(t).some(inWeek)) && !tpBlokken(t.id).length)
+  return DB.tasks.filter((t) => t.status !== "done" && t.status !== "waiting" && !voorgesteld.has(t.id) &&
+      telt(t) && !tpBlokken(t.id).length)
     .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999") ||
       (workDaysOf(a)[0] || "9999").localeCompare(workDaysOf(b)[0] || "9999"));
 }
@@ -8882,6 +8887,9 @@ function isMij(naam) {
   const n = briefNorm(naam);
   if (!n || n === briefNorm(tr("tr_me"))) return true;
   if (DB.profile.name && n === briefNorm(DB.profile.name)) return true;
+  /* In een verslag staat vaak alleen je voornaam ("Joost: plant de kick-off").
+     Eén los woord dat je eigen voornaam is, ben jij. */
+  if (DB.profile.name && !n.includes(" ") && n === briefNorm(DB.profile.name).split(" ")[0]) return true;
   const me = (MAIL && MAIL.me) || "";
   return Boolean(me) && n === briefNorm(nameFromEmail(me));
 }
@@ -9620,7 +9628,7 @@ function ppOpenIndex() {
     acts.forEach((a) => {
       const item = { key: `tr:${a.id}`, soort: "tr", text: a.text, act: "tr-open", id: t.id,
         bron: t.title || tr("tr_untitled"), dag: t.day };
-      if (a.person && !isMij(a.person)) voorHen(a.person, m, item);
+      if (a.person && !ppIsMe(a.person)) voorHen(a.person, m, item);
       else voorMij(a.text, m, item);
     });
   });
@@ -9629,7 +9637,7 @@ function ppOpenIndex() {
     const m = DB.meetings.find((x) => x.id === a.meetingId) || null;
     const item = { key: `a:${a.id}`, soort: "act", text: a.text, act: "peek-meeting", id: a.meetingId,
       bron: m ? m.title : "", due: a.due || "" };
-    if (a.owner && !isMij(a.owner)) voorHen(a.owner, m, item);
+    if (a.owner && !ppIsMe(a.owner)) voorHen(a.owner, m, item);
     else voorMij(a.text, m, item);
   });
 
