@@ -1498,6 +1498,67 @@ a.btn{text-decoration:none}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--ink-2)}
 .legend i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:5px}
 
+/* ---- weekafsluiting ----
+   Vijf stappen bovenaan, één kaart per stap eronder. Op een telefoon blijven
+   alleen de nummers over, anders past de rij niet. */
+.wc-banner{border-color:color-mix(in srgb,var(--primary) 30%,transparent);
+  background:color-mix(in srgb,var(--primary) 6%,transparent)}
+.wc-steps{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.wc-step{width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
+  border:1px solid var(--border);background:var(--surface);color:var(--ink-2);font:inherit;font-size:12px;
+  cursor:pointer;text-align:left}
+.wc-step:hover{border-color:var(--ink-3);color:var(--ink)}
+.wc-step-n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--surface-2);font-size:11px;font-weight:600}
+.wc-step.nu{border-color:var(--primary);color:var(--ink);font-weight:600;box-shadow:0 0 0 3px var(--ring)}
+.wc-step.nu .wc-step-n{background:var(--primary);color:#fff}
+.wc-step.af .wc-step-n{background:var(--success);color:#fff}
+.wc-step-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:700px){.wc-step-t{display:none}.wc-step{justify-content:center;padding:8px 4px}}
+.wc-groepen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.wc-gt{font-size:12px;font-weight:600;margin:0 0 6px;display:flex;align-items:baseline;gap:6px}
+.wc-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.wc-item{padding:5px 7px;border-radius:8px}
+.wc-item.on{background:var(--surface-2)}
+.wc-ck{display:flex;align-items:baseline;gap:8px;cursor:pointer;font-size:12.5px;line-height:1.45}
+.wc-ck input{flex:0 0 auto;margin:0;transform:translateY(2px);accent-color:var(--primary)}
+.wc-ck-t{flex:1;min-width:0}
+.wc-noot{display:block;margin:5px 0 2px 21px;width:calc(100% - 21px);height:30px;font-size:12px}
+.wc-rows{list-style:none;margin:0;padding:0}
+.wc-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 0;border-top:1px solid var(--border)}
+.wc-row:first-child{border-top:0}
+.wc-row-t{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.wc-row-a{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.wc-date{height:28px;width:auto;font-size:12px;padding:0 6px}
+.wc-wie{font-weight:600}
+.wc-foot{display:flex;justify-content:space-between;gap:10px;margin-top:18px;padding-top:12px;
+  border-top:1px solid var(--border)}
+.wc-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.wc-dag{border:1px solid var(--border);border-radius:10px;padding:9px 10px;display:flex;flex-direction:column;
+  gap:5px;font-size:12px;min-width:0}
+.wc-dag-k{font-weight:600}
+.wc-bar{display:block;height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.wc-bar i{display:block;height:100%;background:var(--c1)}
+.wc-prio-l{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:4px}
+.wc-prio-l li{display:flex;align-items:center;gap:9px;font-size:13px;padding:6px 8px;border-radius:8px;
+  background:var(--surface-2)}
+.wc-prio-n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--primary);color:#fff;font-size:11px;font-weight:600}
+.wc-kies{display:flex;flex-wrap:wrap;gap:6px}
+.wc-kies .btn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wc-sumgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.wc-kol{min-width:0}
+.wc-sum{margin:0;padding-left:17px;list-style:disc;display:grid;gap:3px;font-size:12.5px;line-height:1.45}
+.wc-mailblok{margin-top:18px;padding-top:14px;border-top:1px solid var(--border)}
+.wc-mail{width:100%;height:auto;min-height:160px;padding:8px 10px;font-size:12px;line-height:1.5;
+  font-family:inherit;resize:vertical}
+.wc-prio{margin-bottom:10px;padding:9px 11px;border-radius:10px;background:var(--surface-2)}
+.wc-prio ul{list-style:none;margin:5px 0 0;padding:0;display:grid;gap:4px}
+.wc-prio li{display:flex;align-items:center;gap:8px;font-size:12.5px;min-width:0}
+.wc-prio li.af .wc-prio-t{text-decoration:line-through;color:var(--ink-3)}
+.wc-prio-t{flex:1;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;
+  cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:100;
   display:flex;align-items:center;gap:12px;
   background:var(--navy);color:var(--navy-ink);padding:10px 15px;border-radius:11px;
@@ -2537,6 +2598,103 @@ const STR = {
   r_ach:["Achievements","Resultaten"], r_kpi:["KPI movement","KPI-beweging"],
   r_goals:["Goal progress","Voortgang doelen"], r_risks:["Open risks","Openstaande risico's"],
   r_focus:["Recommended focus","Aanbevolen focus"],
+  /* weekafsluiting */
+  wc_banner:["Close the week (10 min)","Week afsluiten (10 min)"],
+  wc_banner_d:["Look back, tidy up, chase what is waiting and pick three priorities for next week.",
+               "Terugkijken, opruimen, nabellen wat blijft liggen en drie prioriteiten kiezen voor volgende week."],
+  wc_banner_prev:["Last week is still open","Vorige week nog afsluiten"],
+  wc_banner_prev_d:["Week {0} was not closed yet. Ten minutes now saves guessing all week.",
+                    "Week {0} is nog niet afgesloten. Tien minuten nu scheelt de hele week gissen."],
+  wc_banner_go:["Start","Beginnen"], wc_banner_resume:["Continue at step {0}","Verder bij stap {0}"],
+  wc_skip:["Not this week","Niet deze week"], wc_skipped:["Week {0} skipped","Week {0} overgeslagen"],
+  wc_title:["Close week {0}","Week {0} afsluiten"],
+  wc_sub:["{0} – {1} · about ten minutes, your progress is kept","{0} – {1} · ongeveer tien minuten, je voortgang blijft bewaard"],
+  wc_stop:["Continue later","Later verder"],
+  wc_stopped:["Progress kept — continue from the dashboard or the weekly review",
+              "Voortgang bewaard — ga verder vanaf het dashboard of de weekreview"],
+  wc_prev:["Previous","Vorige"], wc_next:["Next","Volgende"],
+  wc_step_n:["Step {0} of 5 · about {1} min","Stap {0} van 5 · ongeveer {1} min"],
+  wc_s1:["Look back","Terugkijken"],
+  wc_s1_d:["What happened this week. Tick what counts as a result, with one line of context if it helps.",
+           "Wat er deze week gebeurde. Vink aan wat telt als resultaat, met desgewenst één zin toelichting."],
+  wc_s2:["Tidy up","Opruimen"],
+  wc_s2_d:["Overdue tasks, action items without a task and points left open. Decide on each line; nothing lingers.",
+           "Verlopen taken, actiepunten zonder taak en punten die bleven liggen. Per regel een besluit, zodat niets blijft hangen."],
+  wc_s3:["Waiting on others","Wachten op anderen"],
+  wc_s3_d:["What you are waiting for. A friendly reminder now is cheaper than a late surprise.",
+           "Waar je op wacht. Een vriendelijke herinnering nu is goedkoper dan een verrassing achteraf."],
+  wc_s4:["Look ahead","Vooruitkijken"],
+  wc_s4_d:["Next week at a glance, and at most three priorities to steer by.",
+           "Volgende week in één oogopslag, en hooguit drie prioriteiten om op te sturen."],
+  wc_s5:["Wrap up","Afronden"],
+  wc_s5_d:["Your choices go into this week's review, and become an update for your manager if you like.",
+           "Je keuzes gaan het concept van de weekreview in, en desgewenst een update voor je leidinggevende."],
+  wc_g_tasks:["Tasks completed","Afgeronde taken"], wc_g_mtg:["Meetings held","Gehouden overleggen"],
+  wc_g_dec:["Decisions","Besluiten"], wc_g_art:["Articles saved","Bewaarde artikelen"],
+  wc_g_tips:["Tips","Tips"], wc_g_own:["Added by you","Zelf toegevoegd"],
+  wc_tip_sent:["Shared: {0}","Gedeeld: {0}"], wc_tip_planned:["Scheduled: {0}","Ingepland: {0}"],
+  wc_note_ph:["One line of context (optional)","Eén zin toelichting (optioneel)"],
+  wc_own_ph:["Another result, in your own words","Nog een resultaat, in je eigen woorden"],
+  wc_add:["Add","Toevoegen"], wc_n_chosen:["{0} chosen as result","{0} gekozen als resultaat"],
+  wc_nothing_week:["Nothing recorded this week","Niets vastgelegd deze week"],
+  wc_nothing_week_d:["Add what you achieved in your own words below.","Zet hieronder in je eigen woorden wat je bereikte."],
+  wc_pf_mtg:["Meeting: ","Overleg: "], wc_pf_dec:["Decision: ","Besluit: "], wc_pf_art:["Article: ","Artikel: "],
+  wc_g_late:["Overdue tasks","Verlopen taken"], wc_g_act:["Action items without a task","Actiepunten zonder taak"],
+  wc_g_pts:["Open meeting points","Open punten van overleggen"],
+  wc_due:["due {0}","deadline {0}"], wc_from:["from {0}","uit {0}"],
+  wc_nextweek:["Next week","Volgende week"], wc_newdate:["New deadline","Nieuwe deadline"],
+  wc_waiton:["Waiting on…","Wacht op…"], wc_drop:["Drop","Laat vallen"],
+  wc_maketask:["Make task","Maak taak"], wc_move_pt:["Other meeting","Ander overleg"],
+  wc_clean:["Nothing left to tidy. Clean slate.","Niets meer op te ruimen. Schone lei."],
+  wc_moved:["Moved to {0}","Verzet naar {0}"], wc_dropped:["Dropped","Laten vallen"],
+  wc_wait_t:["Waiting on whom?","Op wie wacht je?"], wc_wait_set:["Waiting on {0}","Wacht op {0}"],
+  wc_g_wait:["Your tasks waiting on someone","Je taken die op iemand wachten"],
+  wc_g_others:["Action items of others","Actiepunten van anderen"],
+  wc_remind:["Reminder","Herinnering"], wc_copy:["Copy","Kopieer"], wc_copied:["Copied","Gekopieerd"],
+  wc_in:["Received","Binnen"], wc_in_done:["Marked as received","Als binnen gemarkeerd"],
+  wc_nowait:["You are not waiting on anyone. Nice.","Je wacht op niemand. Mooi."],
+  wc_no_mail:["no address found","geen adres gevonden"],
+  wc_rem_subj:["Quick check: {0}","Even checken: {0}"],
+  wc_rem_body:["Hi {0},\n\nJust checking in on: {1}{2}. Could you let me know when I can expect it, or whether you need anything from me?\n\nThanks!\n\nBest,\n{3}",
+               "Hoi {0},\n\nIk wilde even checken hoe het staat met: {1}{2}. Laat je weten wanneer ik het kan verwachten, of als je nog iets van mij nodig hebt?\n\nAlvast bedankt!\n\nGroet,\n{3}"],
+  wc_rem_mtg:[" (from our meeting {0} on {1})"," (uit ons overleg {0} van {1})"],
+  wc_wk_meet:["{0} h meetings","{0} u overleg"], wc_wk_free:["{0} h free","{0} u vrij"],
+  wc_wk_tot:["{0} h of meetings, {1} h free between {2} and {3}, {4} deadlines.",
+             "{0} u overleg, {1} u vrij tussen {2} en {3}, {4} deadlines."],
+  wc_wk_title:["Week {0} at a glance","Week {0} in één oogopslag"],
+  wc_prio:["Priorities for next week","Prioriteiten voor volgende week"],
+  wc_prio_d:["At most three. All next week they sit at the top of Today's focus.",
+             "Hooguit drie. De hele volgende week staan ze bovenaan Focus voor vandaag."],
+  wc_prio_none:["Nothing chosen yet","Nog niets gekozen"], wc_prio_pick:["Pick from open tasks","Kies uit open taken"],
+  wc_prio_ph:["Or write one yourself","Of schrijf er zelf een"],
+  wc_prio_full:["Three is the maximum — remove one first","Drie is het maximum — haal er eerst een weg"],
+  wc_plan:["Plan my week","Plan mijn week"], wc_dash_prio:["Priorities this week","Prioriteiten deze week"],
+  wc_sum_res:["Results","Resultaten"], wc_sum_wait:["Waiting on","Wacht op"], wc_change:["Change","Aanpassen"],
+  wc_finish:["Close the week","Week afsluiten"], wc_refinish:["Update and close again","Bijwerken en opnieuw afsluiten"],
+  wc_finished:["Week {0} closed. The weekly review is updated.","Week {0} afgesloten. De weekreview is bijgewerkt."],
+  wc_closed_on:["Closed on {0}","Afgesloten op {0}"],
+  wc_mail:["Update for your manager","Update voor je leidinggevende"],
+  wc_mail_d:["A draft — nothing is sent until you press send in your mail program.",
+             "Een concept — er gaat niets weg tot je in je mailprogramma op verzenden drukt."],
+  wc_mail_btn:["Open as e-mail","Open als mail"],
+  wc_mail_long:["Too long for a mail link: the mail opens with a short version. Copy the full text and paste it in.",
+                "Te lang voor een mailknop: de mail opent met een korte versie. Kopieer de volledige tekst en plak die erin."],
+  wc_mail_subj:["Week update, week {0}","Weekupdate week {0}"], wc_mail_hi:["Hi,","Hoi,"],
+  wc_mail_intro:["A short update on week {0}.","Een korte update over week {0}."],
+  wc_mail_more:["The full update is pasted below.","De volledige update plak ik hieronder."],
+  wc_mail_bye:["Best,","Groet,"], wc_mail_nres:["{0} results this week.","{0} resultaten deze week."],
+  wc_open_btn:["Close the week","Week afsluiten"], wc_resume_btn:["Continue closing (step {0})","Verder met afsluiten (stap {0})"],
+  wc_view_btn:["Week {0} closed","Week {0} afgesloten"],
+  wc_archive:["Week closings","Weekafsluitingen"],
+  wc_archive_d:["What you counted as results and what you set out to do next.","Wat je als resultaat telde en wat je je voornam."],
+  wc_archive_none:["No closed weeks yet","Nog geen afgesloten weken"],
+  wc_archive_none_d:["Close a week and it shows up here.","Sluit een week af en hij verschijnt hier."],
+  wc_week_n:["Week {0}","Week {0}"], wc_older:["Earlier","Eerder"], wc_newer:["Later","Later"],
+  wc_show_review:["Weekly review of that week","Weekreview van die week"], wc_reopen:["Open","Openen"],
+  wc_rv_res:["**Chosen results**","**Gekozen resultaten**"],
+  wc_rv_prio:["**Priorities for next week**","**Prioriteiten voor volgende week**"],
+  wc_rv_wait:["**Waiting on others**","**Wachten op anderen**"],
+  wc_no_review:["No weekly review saved for this week.","Geen weekreview bewaard voor deze week."],
 
   /* dialogs */
   dl_task_new:["New task","Nieuwe taak"], dl_task_edit:["Edit task","Taak bewerken"],
@@ -4836,8 +4994,9 @@ function viewDashboard() {
      otherwise the dashboard keeps offering a page the rail no longer has. */
   B.focus =
       (!viewOn("tasks") ? "" : card(tr("todays_focus"),
-        today.length ? `<div>${today.map((x) => taskRow(x)).join("")}</div>`
-          : empty(tr("no_due_today"), tr("no_due_today_d")),
+        wcPrioBlok() +
+        (today.length ? `<div>${today.map((x) => taskRow(x)).join("")}</div>`
+          : empty(tr("no_due_today"), tr("no_due_today_d"))),
         tr("focus_sub"),
         `<button class="btn sm ghost" data-nav="tasks">${esc(tr("all_tasks"))}</button>`));
 
@@ -4958,7 +5117,7 @@ function viewDashboard() {
         title="${esc(tr("sy_refresh_d"))}">${ico("refresh")} ${esc(tr("sy_refresh"))}</button>` : ""}
      <button class="btn sm ghost" data-act="dash-setup">${ico("dashboard")} ${esc(tr("db_setup"))}</button>
      ${viewOn("review") ? `<button class="btn sm outline" data-nav="review">${ico("review")} ${esc(tr("nav_review"))}</button>` : ""}`) +
-    agendaStaleBanner() +
+    agendaStaleBanner() + weekCloseBanner() +
     top.join("") +
     (left.length || right.length
       ? `<div class="grid split">
@@ -9961,18 +10120,668 @@ function buildReview() {
 const RSECT = [["achievements", "r_ach"], ["kpi", "r_kpi"], ["goals", "r_goals"],
   ["risks", "r_risks"], ["focus", "r_focus"]];
 
+/* ---- weekafsluiting ---- */
+/* Een vaste routine van tien minuten aan het eind van de week: terugkijken,
+   opruimen, nabellen, vooruitkijken en afronden. Hij bouwt voort op de
+   weekreview: wat je hier kiest, komt daar in het concept terecht.
+
+   Per maandag één record. De stap wordt bewaard, zodat je halverwege kunt
+   stoppen en later verdergaat waar je was. UI.wc is de week die nu open
+   staat; die hoeft een herlading niet te overleven, het record wel.
+------------------------------------------------------------------------- */
+const weekClose = () => (DB.weekClose = DB.weekClose || {});
+/* Titel, uitleg en de minuten die een stap ongeveer kost: samen tien. */
+const WC_STAPPEN = [["wc_s1", "wc_s1_d", 3], ["wc_s2", "wc_s2_d", 2], ["wc_s3", "wc_s3_d", 2],
+  ["wc_s4", "wc_s4_d", 2], ["wc_s5", "wc_s5_d", 1]];
+
+function wcRec(wk, maak) {
+  const alle = weekClose();
+  if (!alle[wk] && maak) alle[wk] = { stap: 1, resultaten: [], prioriteiten: [], wachten: [],
+    afgeslotenOp: "", overgeslagen: false, gestartOp: new Date().toISOString() };
+  return alle[wk] || null;
+}
+const wcAfgesloten = (wk) => Boolean(weekClose()[wk] && weekClose()[wk].afgeslotenOp);
+const wcKlaar = (wk) => { const r = weekClose()[wk]; return Boolean(r && (r.afgeslotenOp || r.overgeslagen)); };
+const wcZondag = (wk) => addDays(6, parseD(wk));
+const wcVolgendeMa = (wk) => addDays(7, parseD(wk));
+const wcDatum = (s) => { const d = new Date(s); return `${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const wcStempel = (s) => `${wcDatum(s)} ${clock(s)}`;
+
+/* Welke week er nu af te sluiten valt. Vanaf vrijdag 15:00 tot en met zondag
+   is dat deze week; op maandag en dinsdag nog de vorige, als die bleef liggen.
+   Daartussen niets: midden in de week afsluiten is plannen, geen afsluiten.
+   `nu` is er om te kunnen testen zonder op vrijdagmiddag te wachten. */
+function weekCloseDue(nu = new Date()) {
+  const dag = (nu.getDay() + 6) % 7;            // 0 = maandag
+  const ma = mondayOf(nu);
+  if (dag >= 5 || (dag === 4 && nu.getHours() >= 15)) return wcKlaar(ma) ? null : { wk: ma, vorige: false };
+  if (dag <= 1) {
+    const vorig = addDays(-7, parseD(ma));
+    return wcKlaar(vorig) ? null : { wk: vorig, vorige: true };
+  }
+  return null;
+}
+/* De week waar de knop op de weekreview naartoe gaat. Op maandag en dinsdag
+   is dat de vorige, ook als die al dicht is: dan open je hem om terug te
+   lezen, in plaats van een week te beginnen die net is begonnen. */
+function wcDoelWeek(nu = new Date()) {
+  const dag = (nu.getDay() + 6) % 7;
+  return dag <= 1 ? addDays(-7, parseD(mondayOf(nu))) : mondayOf(nu);
+}
+
+/* De balk op het dashboard. Hij staat er alleen als er iets af te sluiten
+   valt, en is weg zodra dat gebeurd is of je de week bewust overslaat. */
+function weekCloseBanner(nu = new Date()) {
+  if (!viewOn("review")) return "";
+  const due = weekCloseDue(nu);
+  if (!due) return "";
+  const rec = weekClose()[due.wk];
+  const bezig = rec && rec.stap > 1;
+  return `<div class="card wc-banner" style="margin-bottom:14px">
+      <div class="card-b" style="padding:12px 16px">
+        <div class="row wrap spread" style="gap:10px">
+          <div style="min-width:0">
+            <p class="sm2 row" style="gap:7px;font-weight:600">
+              <span style="color:var(--primary)">${ico("review", "", 14)}</span>
+              ${esc(due.vorige ? tr("wc_banner_prev") : tr("wc_banner"))}</p>
+            <p class="xs mut" style="margin-top:3px">${esc(due.vorige
+              ? tr("wc_banner_prev_d", isoWeekNo(due.wk)) : tr("wc_banner_d"))}</p>
+          </div>
+          <div class="row" style="gap:6px">
+            <button class="btn sm ghost" data-act="wc-skip" data-v="${due.wk}">${esc(tr("wc_skip"))}</button>
+            <button class="btn sm" data-act="wc-open" data-v="${due.wk}">${esc(bezig
+              ? tr("wc_banner_resume", rec.stap) : tr("wc_banner_go"))}</button>
+          </div>
+        </div>
+      </div></div>`;
+}
+
+/* De prioriteiten die je vorige week bij het afsluiten koos, bovenaan Focus
+   voor vandaag. Een taak vink je hier af zoals overal; een eigen zin ook,
+   anders blijft hij de hele week staan als iets wat nog moet. */
+function wcPrioBlok() {
+  const wk = addDays(-7, parseD(mondayOf()));
+  const rec = weekClose()[wk];
+  const lijst = (rec && rec.prioriteiten) || [];
+  if (!lijst.length) return "";
+  return `<div class="wc-prio"><span class="eyebrow-mono">${esc(tr("wc_dash_prio"))}</span>
+    <ul>${lijst.map((p, i) => {
+      const t = p.taskId && DB.tasks.find((x) => x.id === p.taskId);
+      const af = t ? t.status === "done" : Boolean(p.klaar);
+      const lab = tr(af ? "tl_reopen" : "tl_mark");
+      return `<li class="${af ? "af" : ""}">
+        <button class="tl-ck" role="checkbox" aria-checked="${af}" title="${esc(lab)}" aria-label="${esc(lab)}"
+          ${t ? `data-act="toggle-task" data-id="${t.id}"` : `data-act="wc-prio-ck" data-v="${wk}" data-i="${i}"`}>${ico("check", "", 11)}</button>
+        ${t ? `<button class="wc-prio-t" data-act="edit-task" data-id="${t.id}">${esc(t.title)}</button>`
+            : `<span class="wc-prio-t">${esc(p.tekst)}</span>`}</li>`;
+    }).join("")}</ul></div>`;
+}
+
+/* ---- stap 1: terugkijken ---- */
+/* Copilot zet besluiten als opsomming, één per regel; "Geen" is geen besluit. */
+const wcRegels = (s) => String(s || "").split("\n")
+  .map((r) => r.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/, "").trim())
+  .filter((r) => r && !/^(geen|none|n\.?v\.?t\.?)\.?$/i.test(r));
+
+function wcTerug(wk) {
+  const ma = wk, zo = wcZondag(wk), nu = Date.now();
+  const inWeek = (d) => { const s = String(d || "").slice(0, 10); return s >= ma && s <= zo; };
+  const taken = DB.tasks.filter((t) => t.status === "done" && inWeek(t.completedAt))
+    .sort((a, b) => String(a.completedAt).localeCompare(String(b.completedAt)))
+    .map((t) => ({ key: `task:${t.id}`, soort: "task", tekst: t.title,
+      meta: fmtDate(String(t.completedAt).slice(0, 10)) }));
+  const mtgs = DB.meetings.filter((m) => !m.cancelled && !isAllDay(m) && inWeek(m.startsAt) &&
+      Date.parse(m.startsAt) < nu).sort(byStart);
+  const overleg = mtgs.map((m) => ({ key: `mtg:${m.id}`, soort: "mtg", tekst: m.title,
+    meta: `${WEEKDAYS[(parseD(String(m.startsAt).slice(0, 10)).getDay() + 6) % 7]} ${fmtTime(m.startsAt)}` }));
+  // Hetzelfde besluit kan in de notities én in het verslag staan; één keer is genoeg.
+  const gezien = new Set();
+  const besluiten = [
+    ...mtgs.flatMap((m) => wcRegels(m.decisions).map((r, i) => ({ key: `dec:m:${m.id}:${i}`, tekst: r, bron: m.title }))),
+    ...(DB.transcripts || []).filter((t) => inWeek(t.day)).flatMap((t) =>
+      wcRegels(t.secties && t.secties.besluiten).map((r, i) => ({ key: `dec:t:${t.id}:${i}`, tekst: r, bron: t.title || "" }))),
+  ].filter((b) => { const n = briefNorm(b.tekst); if (gezien.has(n)) return false; gezien.add(n); return true; })
+    .map((b) => ({ key: b.key, soort: "dec", tekst: b.tekst, meta: b.bron,
+      opslag: b.bron ? `${b.tekst} (${b.bron})` : b.tekst }));
+  const artikelen = (DB.articles || []).filter((a) => inWeek(a.addedAt))
+    .map((a) => ({ key: `art:${a.id}`, soort: "art", tekst: a.title, meta: a.takeaway || "" }));
+  const tips = (DB.tips || []).filter((t) => (t.status === "sent" && inWeek(t.sentAt)) ||
+      (t.status !== "sent" && inWeek(t.plannedFor)))
+    .map((t) => ({ key: `tip:${t.id}`, soort: "tip",
+      tekst: tr(t.status === "sent" ? "wc_tip_sent" : "wc_tip_planned", t.title),
+      meta: fmtDate(String(t.status === "sent" ? t.sentAt : t.plannedFor).slice(0, 10)) }));
+  return [["wc_g_tasks", taken], ["wc_g_mtg", overleg], ["wc_g_dec", besluiten],
+    ["wc_g_art", artikelen], ["wc_g_tips", tips]];
+}
+
+function wcStap1(wk, rec) {
+  const groepen = wcTerug(wk);
+  const gekozen = new Map(rec.resultaten.map((r) => [r.key, r]));
+  const bekend = new Set(groepen.flatMap(([, l]) => l.map((x) => x.key)));
+  // Eigen toevoegingen, en wat je koos maar intussen weg is: dat blijft staan.
+  const los = rec.resultaten.filter((r) => !bekend.has(r.key));
+  const rij = (x) => {
+    const r = gekozen.get(x.key);
+    return `<li class="wc-item${r ? " on" : ""}">
+      <label class="wc-ck"><input type="checkbox" data-wc="res" data-key="${esc(x.key)}" data-soort="${esc(x.soort)}"
+          data-tekst="${esc(x.opslag || x.tekst)}" ${r ? "checked" : ""}>
+        <span class="wc-ck-t">${esc(x.tekst)}</span>${x.meta ? `<span class="xs mut trunc" style="max-width:40%">${esc(x.meta)}</span>` : ""}</label>
+      ${r ? `<input class="inp wc-noot" data-wc="noot" data-key="${esc(x.key)}" maxlength="200"
+          value="${esc(r.noot || "")}" placeholder="${esc(tr("wc_note_ph"))}" aria-label="${esc(tr("wc_note_ph"))}">` : ""}
+    </li>`;
+  };
+  const blok = (titel, lijst, extra = "") => `<section class="wc-groep">
+    <h3 class="wc-gt">${esc(titel)} <span class="mut">${lijst.length || ""}</span></h3>
+    ${lijst.length ? `<ul class="wc-list">${lijst.map(rij).join("")}</ul>` : ""}${extra}</section>`;
+  const gevuld = groepen.filter(([, l]) => l.length);
+  return `<p class="xs mut" style="margin-bottom:12px">${esc(tr("wc_n_chosen", rec.resultaten.length))}</p>
+    ${gevuld.length ? "" : empty(tr("wc_nothing_week"), tr("wc_nothing_week_d"))}
+    <div class="wc-groepen">
+      ${gevuld.map(([k, l]) => blok(tr(k), l)).join("")}
+      ${blok(tr("wc_g_own"), los.map((r) => ({ key: r.key, soort: r.soort, tekst: r.tekst })),
+        `<form class="row" data-wc-form="res" style="gap:6px;margin-top:8px">
+          <input class="inp" name="tekst" maxlength="200" placeholder="${esc(tr("wc_own_ph"))}"
+            aria-label="${esc(tr("wc_own_ph"))}" style="flex:1;min-width:0">
+          <button class="btn sm outline" type="submit">${ico("plus", "", 13)} ${esc(tr("wc_add"))}</button>
+        </form>`)}
+    </div>`;
+}
+
+/* ---- stap 2: opruimen ---- */
+function wcOpruim() {
+  const nu = Date.now();
+  // Wat op iemand wacht, hoort bij stap 3; hier gaat het om wat jij moet doen.
+  const laat = DB.tasks.filter((t) => t.status !== "done" && t.status !== "waiting" && overdue(t.dueDate))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const acties = (DB.actions || []).filter((a) => !a.taskId && (a.status === "open" || a.status === "in_progress") &&
+    isMij(a.owner));
+  const verslag = (DB.transcripts || []).flatMap((t) => trOpenActies(t).filter((a) => isMij(a.person))
+    .map((a) => ({ t, a })));
+  const punten = (DB.agendaPoints || []).filter((p) => p.status === "open")
+    .map((p) => ({ p, m: DB.meetings.find((x) => x.id === p.meetingId) }))
+    .filter(({ m }) => m && new Date(m.endsAt || m.startsAt).getTime() < nu);
+  return { laat, acties, verslag, punten };
+}
+
+/* "Volgende week" is de maandag na de week die je afsluit. Sluit je pas op
+   dinsdag af, dan is die maandag al voorbij; dan wordt het de eerstvolgende. */
+function wcNaarVolgendeWeek(wk) {
+  const d = wcVolgendeMa(wk);
+  return d >= TODAY() ? d : addDays(7, parseD(mondayOf()));
+}
+
+function wcStap2(wk) {
+  const { laat, acties, verslag, punten } = wcOpruim();
+  const datum = (k, id, v) => `<input type="date" class="inp wc-date" data-wc="due" data-k="${k}" data-id="${id}"
+    min="${TODAY()}" value="${esc(v || "")}" title="${esc(tr("wc_newdate"))}" aria-label="${esc(tr("wc_newdate"))}">`;
+  const knop = (act, label, attrs, cls = "ghost") =>
+    `<button class="btn sm ${cls}" data-act="${act}" ${attrs}>${esc(label)}</button>`;
+  const rij = (titel, meta, knoppen) => `<li class="wc-row">
+    <div class="wc-row-t">${titel}${meta ? `<span class="xs mut">${esc(meta)}</span>` : ""}</div>
+    <div class="wc-row-a">${knoppen}</div></li>`;
+  const groep = (k, items) => items.length ? `<section style="margin-bottom:16px">
+    <h3 class="wc-gt">${esc(tr(k))} <span class="mut">${items.length}</span></h3>
+    <ul class="wc-rows">${items.join("")}</ul></section>` : "";
+
+  const takenRijen = laat.map((t) => {
+    const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
+    return rij(`<button class="tsk-t" data-act="edit-task" data-id="${t.id}">${esc(t.title)}</button>`,
+      [tr("wc_due", fmtDate(t.dueDate)), p ? p.name : ""].filter(Boolean).join(" · "),
+      knop("wc-later", tr("wc_nextweek"), `data-k="task" data-id="${t.id}"`, "outline") +
+      datum("task", t.id, "") +
+      knop("wc-wait", tr("wc_waiton"), `data-id="${t.id}"`) +
+      knop("wc-drop", tr("wc_drop"), `data-k="task" data-id="${t.id}"`));
+  });
+  const actieRijen = [
+    ...acties.map((a) => {
+      const m = DB.meetings.find((x) => x.id === a.meetingId);
+      return rij(`<span>${esc(a.text)}</span>`,
+        [m ? tr("wc_from", m.title) : "", a.due ? tr("wc_due", fmtDate(a.due)) : ""].filter(Boolean).join(" · "),
+        knop("promote-action", tr("wc_maketask"), `data-id="${a.id}"`, "outline") +
+        knop("wc-later", tr("wc_nextweek"), `data-k="action" data-id="${a.id}"`) +
+        datum("action", a.id, "") +
+        knop("wc-drop", tr("wc_drop"), `data-k="action" data-id="${a.id}"`));
+    }),
+    ...verslag.map(({ t, a }) => rij(`<span>${esc(a.text)}</span>`,
+      [tr("wc_from", t.title || tr("tr_untitled")), t.day ? fmtDate(t.day) : ""].filter(Boolean).join(" · "),
+      knop("tr-to-task", tr("wc_maketask"), `data-id="${t.id}" data-v="${a.id}"`, "outline") +
+      knop("wc-drop", tr("wc_drop"), `data-k="tr" data-id="${t.id}" data-v="${a.id}"`))),
+  ];
+  const puntRijen = punten.map(({ p, m }) => rij(`<span>${esc(pointText(p))}</span>`, tr("wc_from", mtgKort(m)),
+    knop("pt-move", tr("wc_move_pt"), `data-id="${p.id}"`, "outline") +
+    knop("pt-del", tr("wc_drop"), `data-id="${p.id}"`)));
+
+  const alles = groep("wc_g_late", takenRijen) + groep("wc_g_act", actieRijen) + groep("wc_g_pts", puntRijen);
+  return alles || empty(tr("wc_clean"));
+}
+
+function wcWachtDialog(t) {
+  if (!t) return;
+  openDialog({
+    title: tr("wc_wait_t"), desc: t.title, submit: tr("save"),
+    body: field(tr("dl_whowhat"), `<input class="inp" name="wie" required maxlength="120" value="${esc(t.waitingOn || "")}">`),
+    onSubmit: (f) => {
+      const wie = String(f.wie || "").trim();
+      if (!wie) return false;
+      t.status = "waiting"; t.waitingOn = wie;
+      save(); render(); toast(tr("wc_wait_set", wie));
+    },
+  });
+}
+
+/* ---- stap 3: wachten op anderen ---- */
+/* Het overleg waar een taak uit kwam: via een actiepunt, een verslag of de
+   agenda waar hij op staat. Daar zitten de mensen met hun adres. */
+function wcTaakOverleg(t) {
+  const a = (DB.actions || []).find((x) => x.taskId === t.id);
+  if (a) { const m = DB.meetings.find((x) => x.id === a.meetingId); if (m) return m; }
+  const v = (DB.transcripts || []).find((x) => (x.acties || []).some((y) => y.taskId === t.id));
+  if (v) { const m = trMeeting(v); if (m) return m; }
+  const p = pointForTask(t.id);
+  return (p && DB.meetings.find((x) => x.id === p.meetingId)) || null;
+}
+
+function wcWachten(wk) {
+  /* Verslagen leggen elke afspraak van iedereen vast, en die van anderen vink
+     je zelden af. Zonder grens groeide deze lijst met elk verslag; vier weken
+     terug is genoeg om nog na te bellen. */
+  const grens = addDays(-21, parseD(wk));
+  const taken = DB.tasks.filter((t) => t.status === "waiting" || (t.status !== "done" && String(t.waitingOn || "").trim()))
+    .map((t) => ({ k: "task", id: t.id, wie: t.waitingOn || "", wat: t.title, m: wcTaakOverleg(t) }));
+  const acties = (DB.actions || []).filter((a) => (a.status === "open" || a.status === "in_progress") &&
+      a.owner && !isMij(a.owner))
+    .map((a) => ({ k: "action", id: a.id, wie: a.owner, wat: a.text,
+      m: DB.meetings.find((x) => x.id === a.meetingId) || null }));
+  const verslag = (DB.transcripts || []).filter((t) => String(t.day || "") >= grens).flatMap((t) =>
+    trOpenActies(t).filter((a) => a.person && !isMij(a.person))
+      .map((a) => ({ k: "tr", id: t.id, v: a.id, wie: a.person, wat: a.text, m: trMeeting(t) })));
+  return { taken, anderen: [...acties, ...verslag] };
+}
+const wcWachtRegels = (wk) => { const w = wcWachten(wk); return [...w.taken, ...w.anderen].map((x) => ({ wie: x.wie, wat: x.wat })); };
+
+/* Een adres zoeken bij een naam: eerst tussen de deelnemers van het overleg
+   waar het uit kwam, daarna in alle afspraken. Alleen een voornaam telt
+   alleen binnen dat ene overleg, en alleen als er maar één zo heet. */
+function wcMailVan(naam, m, alleDeelnemers) {
+  const n = briefNorm(naam);
+  if (!n) return "";
+  if (/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(n)) return n;
+  const eigen = (m && m.attendees) || [];
+  const hit = [eigen, alleDeelnemers].map((l) => l.find((a) => attEmail(a) && briefNorm(attName(a)) === n)).find(Boolean);
+  if (hit) return attEmail(hit);
+  if (!n.includes(" ")) {
+    const v = eigen.filter((a) => attEmail(a) && briefNorm(attName(a)).split(" ")[0] === n);
+    if (v.length === 1) return attEmail(v[0]);
+  }
+  return "";
+}
+const wcMailto = (aan, onderwerp, tekst) => {
+  const a = /^[^\s@<>"?&]+@[^\s@<>"?&]+$/.test(aan || "") ? aan : "";
+  return `mailto:${a}?subject=${encodeURIComponent(onderwerp)}&body=${encodeURIComponent(tekst)}`;
+};
+
+function wcHerinnering(x, adres) {
+  const voornaam = String(x.wie || "").trim().split(/\s+/)[0] || "";
+  const ik = String(DB.profile.name || "").split(" ")[0];
+  const mtg = x.m ? tr("wc_rem_mtg", x.m.title, wcDatum(String(x.m.startsAt).slice(0, 10) + "T12:00")) : "";
+  const onderwerp = tr("wc_rem_subj", truncate(x.wat, 70));
+  const tekst = tr("wc_rem_body", voornaam, x.wat, mtg, ik);
+  return { onderwerp, tekst, url: wcMailto(adres, onderwerp, tekst) };
+}
+
+function wcStap3(wk) {
+  const { taken, anderen } = wcWachten(wk);
+  // Eén keer opgebouwd: elke regel zoekt erin.
+  const alleDeelnemers = [...DB.meetings].sort(byStart).reverse().flatMap((m) => m.attendees || []);
+  const rij = (x) => {
+    const adres = wcMailVan(x.wie, x.m, alleDeelnemers);
+    const h = wcHerinnering(x, adres);
+    const inAttrs = x.k === "tr" ? `data-k="tr" data-id="${x.id}" data-v="${x.v}"` : `data-k="${x.k}" data-id="${x.id}"`;
+    return `<li class="wc-row">
+      <div class="wc-row-t"><span><span class="wc-wie">${esc(x.wie || "—")}</span> · ${x.k === "task"
+        ? `<button class="tsk-t" style="display:inline;width:auto" data-act="edit-task" data-id="${x.id}">${esc(x.wat)}</button>` : esc(x.wat)}</span>
+        <span class="xs mut">${esc([x.m ? tr("wc_from", mtgKort(x.m)) : "", adres || tr("wc_no_mail")].filter(Boolean).join(" · "))}</span></div>
+      <div class="wc-row-a">
+        <a class="btn sm outline" href="${esc(h.url)}">${ico("send", "", 13)} ${esc(tr("wc_remind"))}</a>
+        <button class="btn sm ghost" data-act="wc-copy" data-tekst="${esc(`${h.onderwerp}\n\n${h.tekst}`)}">${ico("copy", "", 13)} ${esc(tr("wc_copy"))}</button>
+        <button class="btn sm ghost" data-act="wc-in" ${inAttrs}>${ico("check", "", 13)} ${esc(tr("wc_in"))}</button>
+      </div></li>`;
+  };
+  const groep = (k, items) => items.length ? `<section style="margin-bottom:16px">
+    <h3 class="wc-gt">${esc(tr(k))} <span class="mut">${items.length}</span></h3>
+    <ul class="wc-rows">${items.map(rij).join("")}</ul></section>` : "";
+  return (groep("wc_g_wait", taken) + groep("wc_g_others", anderen)) || empty(tr("wc_nowait"));
+}
+
+/* ---- stap 4: vooruitkijken ---- */
+/* Werktijd is het raam van de agendaweergave "Werkweek": dezelfde uren die
+   je daar als je werkdag ziet, zodat vrij hier hetzelfde betekent. */
+function wcVooruit(wk) {
+  const ma = wcVolgendeMa(wk);
+  const [, , , van, tot] = AGENDA_VIEWS.find(([k]) => k === "workweek");
+  const werk = (Array.isArray(DB.profile.workDays) ? DB.profile.workDays : [0, 1, 2, 3, 4]).slice().sort((a, b) => a - b);
+  const dagen = werk.map((i) => {
+    const dag = addDays(i, parseD(ma));
+    const mtgs = DB.meetings.filter((m) => !m.cancelled && String(m.startsAt).slice(0, 10) === dag);
+    const heel = mtgs.filter(isAllDay), gewoon = mtgs.filter((m) => !isAllDay(m));
+    const overleg = gewoon.reduce((s, m) => s + meetingMinutes(m), 0);
+    // Overlappende afspraken tellen één keer: je zit maar in één tegelijk.
+    const blokken = gewoon.map((m) => [Math.max(van, minsOfIso(m.startsAt)), Math.min(tot, evEnd(m))])
+      .filter(([s, e]) => e > s).sort((a, b) => a[0] - b[0]);
+    let bezet = 0, eind = van;
+    blokken.forEach(([s, e]) => { const s2 = Math.max(s, eind); if (e > s2) bezet += e - s2; eind = Math.max(eind, e); });
+    const deadlines = DB.tasks.filter((t) => t.status !== "done" && t.dueDate === dag);
+    return { i, dag, overleg, vrij: Math.max(0, tot - van - bezet), deadlines, heel };
+  });
+  return { ma, van, tot, dagen };
+}
+
+function wcStap4(wk, rec) {
+  const { ma, van, tot, dagen } = wcVooruit(wk);
+  const hm = (n) => `${pad2(Math.floor(n / 60))}:${pad2(n % 60)}`;
+  const uren = (min) => num(min / 60, 1);
+  const somO = dagen.reduce((s, d) => s + d.overleg, 0), somV = dagen.reduce((s, d) => s + d.vrij, 0);
+  const somD = dagen.reduce((s, d) => s + d.deadlines.length, 0);
+  const week = `<h3 class="wc-gt">${esc(tr("wc_wk_title", isoWeekNo(ma)))}</h3>
+    <p class="xs mut" style="margin-bottom:9px">${esc(tr("wc_wk_tot", uren(somO), uren(somV), hm(van), hm(tot), somD))}</p>
+    <div class="wc-week">${dagen.map((d) => {
+      const pct = clamp(Math.round(((tot - van - d.vrij) / (tot - van)) * 100), 0, 100);
+      return `<div class="wc-dag">
+        <span class="wc-dag-k">${esc(dayName(d.i))} ${parseD(d.dag).getDate()} ${esc(MONTHS[parseD(d.dag).getMonth()])}</span>
+        <span class="wc-bar" title="${esc(tr("wc_wk_meet", uren(d.overleg)))}"><i style="width:${pct}%"></i></span>
+        <span class="xs">${esc(tr("wc_wk_meet", uren(d.overleg)))}</span>
+        <span class="xs mut">${esc(tr("wc_wk_free", uren(d.vrij)))}</span>
+        ${d.heel.map((m) => `<span class="tchip info trunc" style="max-width:100%">${esc(m.title)}</span>`).join("")}
+        ${d.deadlines.map((t) => `<button class="tsk-t xs trunc" data-act="edit-task" data-id="${t.id}"
+          style="color:var(--primary)" title="${esc(t.title)}">${ico("clock", "", 11)} ${esc(t.title)}</button>`).join("")}
+      </div>`;
+    }).join("")}</div>`;
+
+  const gekozen = rec.prioriteiten, vol = gekozen.length >= 3;
+  const kandidaten = DB.tasks.filter((t) => t.status !== "done" && !gekozen.some((p) => p.taskId === t.id))
+    .sort((a, b) => scoreTask(b) - scoreTask(a)).slice(0, 8);
+  const prio = `<h3 class="wc-gt" style="margin-top:20px">${esc(tr("wc_prio"))} <span class="mut">${gekozen.length}/3</span></h3>
+    <p class="xs mut" style="margin-bottom:9px">${esc(tr("wc_prio_d"))}</p>
+    ${gekozen.length ? `<ol class="wc-prio-l">${gekozen.map((p, i) => `<li>
+        <span class="wc-prio-n">${i + 1}</span><span style="flex:1;min-width:0">${esc(wcPrioTekst(p))}</span>
+        <button class="btn icon sm ghost" data-act="wc-prio-del" data-i="${i}" aria-label="${esc(tr("delete_"))}">${ico("close", "", 13)}</button>
+      </li>`).join("")}</ol>` : `<p class="sm2 mut" style="margin-bottom:8px">${esc(tr("wc_prio_none"))}</p>`}
+    ${vol ? `<p class="xs mut">${esc(tr("wc_prio_full"))}</p>` : `
+      ${kandidaten.length ? `<p class="xs mut" style="margin:10px 0 6px">${esc(tr("wc_prio_pick"))}</p>
+        <div class="wc-kies">${kandidaten.map((t) => `<button class="btn sm outline" data-act="wc-prio-add" data-id="${t.id}"
+          title="${esc(t.title)}">${ico("plus", "", 12)} ${esc(truncate(t.title, 54))}</button>`).join("")}</div>` : ""}
+      <form class="row" data-wc-form="prio" style="gap:6px;margin-top:10px">
+        <input class="inp" name="tekst" maxlength="160" placeholder="${esc(tr("wc_prio_ph"))}"
+          aria-label="${esc(tr("wc_prio_ph"))}" style="flex:1;min-width:0">
+        <button class="btn sm outline" type="submit">${ico("plus", "", 13)} ${esc(tr("wc_add"))}</button>
+      </form>`}
+    ${typeof planWeekOpen === "function" ? `<div style="margin-top:14px">
+      <button class="btn sm" data-act="wc-plan">${ico("planning", "", 13)} ${esc(tr("wc_plan"))}</button></div>` : ""}`;
+  return week + prio;
+}
+/* Een gekozen taak toont zijn titel zoals die nu is; is hij weg, dan de
+   tekst van toen. */
+const wcPrioTekst = (p) => { const t = p.taskId && DB.tasks.find((x) => x.id === p.taskId); return t ? t.title : p.tekst; };
+
+/* ---- stap 5: afronden ---- */
+const wcResRegel = (r) => {
+  const pf = { mtg: tr("wc_pf_mtg"), dec: tr("wc_pf_dec"), art: tr("wc_pf_art") }[r.soort] || "";
+  return `- ${pf}${r.tekst}${r.noot ? ` — ${r.noot}` : ""}`;
+};
+const wcWachtRegel = (w) => `- ${w.wie ? `${w.wie}: ` : ""}${w.wat}`;
+
+function wcMailTekst(wk, rec, wachten, kort) {
+  const ik = String(DB.profile.name || "").split(" ")[0];
+  const delen = [tr("wc_mail_hi"), "", tr("wc_mail_intro", isoWeekNo(wk))];
+  const prio = rec.prioriteiten.map((p, i) => `${i + 1}. ${wcPrioTekst(p)}`);
+  if (kort) {
+    if (rec.resultaten.length) delen.push("", tr("wc_mail_nres", rec.resultaten.length));
+    if (prio.length) delen.push("", `${tr("wc_prio")}:`, ...prio);
+    delen.push("", tr("wc_mail_more"));
+  } else {
+    if (rec.resultaten.length) delen.push("", `${tr("wc_sum_res")}:`, ...rec.resultaten.map(wcResRegel));
+    if (prio.length) delen.push("", `${tr("wc_prio")}:`, ...prio);
+    if (wachten.length) delen.push("", `${tr("wc_sum_wait")}:`, ...wachten.map(wcWachtRegel));
+  }
+  delen.push("", tr("wc_mail_bye"), ik);
+  return delen.join("\n");
+}
+
+/* Een mailto-link die te lang is, opent in Outlook niet of half. Boven de
+   1800 tekens gaat de korte versie mee en kopieer je de rest. */
+const WC_MAILTO_MAX = 1800;
+function wcMail(wk, rec, wachten) {
+  const onderwerp = tr("wc_mail_subj", isoWeekNo(wk));
+  const vol = wcMailTekst(wk, rec, wachten, false);
+  let url = wcMailto("", onderwerp, vol), teLang = false;
+  if (url.length > WC_MAILTO_MAX) {
+    teLang = true;
+    let kort = wcMailTekst(wk, rec, wachten, true);
+    url = wcMailto("", onderwerp, kort);
+    while (url.length > WC_MAILTO_MAX && kort.length > 40) {
+      kort = kort.slice(0, Math.floor(kort.length * 0.85)).trimEnd() + "…";
+      url = wcMailto("", onderwerp, kort);
+    }
+  }
+  return { onderwerp, vol, url, teLang };
+}
+
+function wcStap5(wk, rec) {
+  const wachten = wcWachtRegels(wk);
+  const lijst = (items, leeg) => items.length
+    ? `<ul class="wc-sum">${items.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>`
+    : `<p class="xs mut">${esc(leeg)}</p>`;
+  const kol = (titel, stap, inhoud) => `<div class="wc-kol">
+    <div class="row spread" style="gap:6px;margin-bottom:6px"><h3 class="wc-gt" style="margin:0">${esc(titel)}</h3>
+      <button class="btn sm ghost" data-act="wc-step" data-v="${stap}">${esc(tr("wc_change"))}</button></div>${inhoud}</div>`;
+  const mail = wcMail(wk, rec, wachten);
+  const dicht = rec.afgeslotenOp;
+  return `<div class="wc-sumgrid">
+      ${kol(tr("wc_sum_res"), 1, lijst(rec.resultaten.map((r) => wcResRegel(r).slice(2)), tr("r_nothing")))}
+      ${kol(tr("wc_prio"), 4, lijst(rec.prioriteiten.map(wcPrioTekst), tr("wc_prio_none")))}
+      ${kol(tr("wc_sum_wait"), 3, lijst(wachten.map((w) => wcWachtRegel(w).slice(2)), tr("wc_nowait")))}
+    </div>
+    <section class="wc-mailblok">
+      <h3 class="wc-gt">${esc(tr("wc_mail"))}</h3>
+      <p class="xs mut" style="margin-bottom:8px">${esc(tr("wc_mail_d"))}</p>
+      <p class="sm2" style="margin-bottom:6px"><b>${esc(mail.onderwerp)}</b></p>
+      <textarea class="inp wc-mail" id="wc-mailtekst" readonly rows="10">${esc(mail.vol)}</textarea>
+      ${mail.teLang ? `<p class="xs" style="color:var(--warning);margin-top:6px">${esc(tr("wc_mail_long"))}</p>` : ""}
+      <div class="row wrap" style="gap:6px;margin-top:8px">
+        <a class="btn sm outline" href="${esc(mail.url)}">${ico("send", "", 13)} ${esc(tr("wc_mail_btn"))}</a>
+        <button class="btn sm ghost" data-act="wc-copy" data-tekst="${esc(`${mail.onderwerp}\n\n${mail.vol}`)}">${ico("copy", "", 13)} ${esc(tr("wc_copy"))}</button>
+      </div>
+    </section>
+    <div class="row wrap spread" style="gap:10px;margin-top:16px">
+      <span class="xs ${dicht ? "" : "mut"}" style="${dicht ? "color:var(--success);font-weight:600" : ""}">${dicht
+        ? `${ico("check", "", 12)} ${esc(tr("wc_closed_on", wcStempel(dicht)))}` : ""}</span>
+      <button class="btn" data-act="wc-finish">${ico("check", "", 14)} ${esc(tr(dicht ? "wc_refinish" : "wc_finish"))}</button>
+    </div>`;
+}
+
+/* Het weekreview-concept aanvullen, niet vervangen: wat je daar zelf schreef
+   blijft staan. Bestaat er nog geen, dan eerst het gewone concept uit je
+   gegevens. Wat de afsluiting de vorige keer invoegde, gaat er eerst weer
+   uit, zodat opnieuw afsluiten geen dubbele blokken oplevert. */
+function wcReviewVullen(wk, rec) {
+  const r = DB.reviews[wk] ? { ...DB.reviews[wk] } : buildReview();
+  const oud = r.wcBlok || {};
+  const blok = {
+    achievements: rec.resultaten.length ? `${tr("wc_rv_res")}\n${rec.resultaten.map(wcResRegel).join("\n")}` : "",
+    focus: rec.prioriteiten.length
+      ? `${tr("wc_rv_prio")}\n${rec.prioriteiten.map((p, i) => `${i + 1}. ${wcPrioTekst(p)}`).join("\n")}` : "",
+    risks: rec.wachten.length ? `${tr("wc_rv_wait")}\n${rec.wachten.map(wcWachtRegel).join("\n")}` : "",
+  };
+  Object.keys(blok).forEach((k) => {
+    let s = String(r[k] || "");
+    if (oud[k]) s = s.split(oud[k]).join("");
+    s = s.replace(/\n{3,}/g, "\n\n").trim();
+    // Je keuzes bovenaan; wat op anderen wacht onder de risico's die er al stonden.
+    r[k] = (k === "risks" ? [s, blok[k]] : [blok[k], s]).filter(Boolean).join("\n\n");
+  });
+  r.wcBlok = blok;
+  r.generatedAt = r.generatedAt || new Date().toISOString();
+  DB.reviews[wk] = r;
+}
+
+function wcAfronden(wk) {
+  if (!wk) return;
+  const rec = wcRec(wk, true);
+  rec.wachten = wcWachtRegels(wk);
+  wcReviewVullen(wk, rec);
+  rec.afgeslotenOp = new Date().toISOString();
+  rec.overgeslagen = false;
+  rec.stap = 5;
+  save(); render(); toast(tr("wc_finished", isoWeekNo(wk)));
+}
+
+/* Kopiëren kan geblokkeerd zijn; dan staat de tekst geselecteerd in een
+   venster, om met de hand te kopiëren. */
+function wcKopieer(tekst) {
+  const handmatig = () => {
+    openDialog({ title: tr("wc_copy"), submit: tr("close"),
+      body: `<textarea class="inp wc-mail" id="wc-kopie" rows="10" readonly>${esc(tekst)}</textarea>` });
+    setTimeout(() => { const ta = $("#wc-kopie"); if (ta) { ta.focus(); ta.select(); } }, 40);
+    toast(tr("dl_copy_manual"));
+  };
+  try {
+    const p = navigator.clipboard && navigator.clipboard.writeText(tekst);
+    if (p && typeof p.then === "function") p.then(() => toast(tr("wc_copied"))).catch(handmatig);
+    else handmatig();
+  } catch (e) { handmatig(); }
+}
+
+/* De routine zelf: één scherm per stap, met de stappen bovenaan om terug
+   te springen. */
+function wcView(wk) {
+  const rec = wcRec(wk, true);
+  const stap = clamp(Number(rec.stap) || 1, 1, 5);
+  const [tk, dk, min] = WC_STAPPEN[stap - 1];
+  const inhoud = [wcStap1, wcStap2, wcStap3, wcStap4, wcStap5][stap - 1](wk, rec);
+  // Een eigen naam voor het tabblad hoort niet boven deze routine te staan.
+  RENAMABLE = null;
+  return pageHead(tr("wc_title", isoWeekNo(wk)), tr("wc_sub", wcDatum(`${wk}T12:00`), wcDatum(`${wcZondag(wk)}T12:00`)),
+      `<button class="btn sm ghost" data-act="wc-stop">${esc(tr("wc_stop"))}</button>`) +
+    `<ol class="wc-steps">${WC_STAPPEN.map(([k], i) => {
+      const n = i + 1, cls = n === stap ? " nu" : n < stap ? " af" : "";
+      return `<li><button class="wc-step${cls}" data-act="wc-step" data-v="${n}" ${n === stap ? 'aria-current="step"' : ""}>
+        <span class="wc-step-n">${n < stap ? ico("check", "", 11) : n}</span><span class="wc-step-t">${esc(tr(k))}</span></button></li>`;
+    }).join("")}</ol>` +
+    card(tr(tk), inhoud + `<div class="wc-foot">
+        ${stap > 1 ? `<button class="btn sm outline" data-act="wc-step" data-v="${stap - 1}">${ico("back", "", 13)} ${esc(tr("wc_prev"))}</button>` : "<span></span>"}
+        ${stap < 5 ? `<button class="btn sm" data-act="wc-step" data-v="${stap + 1}">${esc(tr("wc_next"))} →</button>` : ""}
+      </div>`, tr(dk), `<span class="xs mut tab">${esc(tr("wc_step_n", stap, min))}</span>`);
+}
+
+/* De knop op de weekreview: beginnen, verdergaan of teruglezen. */
+function wcKnop() {
+  const wk = wcDoelWeek(), rec = weekClose()[wk];
+  if (rec && rec.afgeslotenOp) return `<button class="btn sm outline" data-act="wc-open" data-v="${wk}">${ico("check", "", 13)} ${esc(tr("wc_view_btn", isoWeekNo(wk)))}</button>`;
+  return `<button class="btn sm outline" data-act="wc-open" data-v="${wk}">${ico("review", "", 13)} ${esc(rec && rec.stap > 1
+    ? tr("wc_resume_btn", rec.stap) : tr("wc_open_btn"))}</button>`;
+}
+
+/* Terugbladeren door eerdere afsluitingen. UI.wcBlad telt vanaf de laatste:
+   0 is de meest recente, hoger is verder terug. */
+function wcArchief() {
+  const alle = weekClose();
+  const weken = Object.keys(alle).filter((k) => alle[k].afgeslotenOp).sort().reverse();
+  if (!weken.length) return card(tr("wc_archive"), empty(tr("wc_archive_none"), tr("wc_archive_none_d")), tr("wc_archive_d"));
+  const i = clamp(UI.wcBlad || 0, 0, weken.length - 1);
+  UI.wcBlad = i;
+  const wk = weken[i], rec = alle[wk];
+  const lijst = (items) => items.length
+    ? `<ul class="wc-sum">${items.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : `<p class="xs mut">—</p>`;
+  const nav = `<div class="row" style="gap:4px">
+    <button class="btn sm ghost" data-act="wc-blad" data-v="1" ${i >= weken.length - 1 ? "disabled" : ""}>‹ ${esc(tr("wc_older"))}</button>
+    <span class="xs tab" style="font-weight:600">${esc(tr("wc_week_n", isoWeekNo(wk)))}</span>
+    <button class="btn sm ghost" data-act="wc-blad" data-v="-1" ${i === 0 ? "disabled" : ""}>${esc(tr("wc_newer"))} ›</button></div>`;
+  return card(tr("wc_archive"), `<p class="xs mut" style="margin-bottom:12px">${esc(`${wcDatum(wk + "T12:00")} – ${wcDatum(wcZondag(wk) + "T12:00")}`)} ·
+      ${esc(tr("wc_closed_on", wcStempel(rec.afgeslotenOp)))}</p>
+    <div class="wc-sumgrid">
+      <div class="wc-kol"><h3 class="wc-gt">${esc(tr("wc_sum_res"))}</h3>${lijst(rec.resultaten.map((r) => wcResRegel(r).slice(2)))}</div>
+      <div class="wc-kol"><h3 class="wc-gt">${esc(tr("wc_prio"))}</h3>${lijst(rec.prioriteiten.map(wcPrioTekst))}</div>
+      <div class="wc-kol"><h3 class="wc-gt">${esc(tr("wc_sum_wait"))}</h3>${lijst((rec.wachten || []).map((w) => wcWachtRegel(w).slice(2)))}</div>
+    </div>
+    <div class="row wrap" style="gap:6px;margin-top:12px">
+      ${DB.reviews[wk] ? `<button class="btn sm outline" data-act="wc-review" data-v="${wk}">${ico("review", "", 13)} ${esc(tr("wc_show_review"))}</button>` : ""}
+      <button class="btn sm ghost" data-act="wc-open" data-v="${wk}">${esc(tr("wc_reopen"))}</button>
+    </div>`, tr("wc_archive_d"), nav);
+}
+
+function wcReviewDialog(wk) {
+  const r = DB.reviews[wk];
+  openDialog({
+    title: `${tr("nav_review")} · ${tr("wc_week_n", isoWeekNo(wk))}`, submit: tr("close"), wide: true,
+    body: r ? RSECT.map(([k, l]) => `<h3 class="wc-gt" style="margin-top:10px">${esc(tr(l))}</h3>
+      <div style="white-space:pre-wrap;line-height:1.6;font-size:13px">${mdLite(r[k] || tr("r_nothing"))}</div>`).join("")
+      : `<p class="sm2 mut">${esc(tr("wc_no_review"))}</p>`,
+    onSubmit: () => {},
+  });
+}
+
+/* Vinkjes, toelichtingen en datums zijn invoer, geen klik. Een toelichting
+   tekent de pagina niet opnieuw: dan zou de klik op "Volgende" die erop
+   volgt op een knop landen die er al niet meer is. */
+document.addEventListener("change", (e) => {
+  const el = e.target.closest && e.target.closest("[data-wc]");
+  if (!el || !UI.wc) return;
+  const rec = wcRec(UI.wc, true);
+  const soort = el.dataset.wc;
+  if (soort === "res") {
+    const key = el.dataset.key;
+    if (el.checked) {
+      if (!rec.resultaten.some((r) => r.key === key))
+        rec.resultaten.push({ key, soort: el.dataset.soort, tekst: el.dataset.tekst, noot: "" });
+    } else rec.resultaten = rec.resultaten.filter((r) => r.key !== key);
+    save(); render();
+    const terug = document.querySelector(`[data-wc="res"][data-key="${CSS.escape(key)}"]`);
+    if (terug) terug.focus();
+  } else if (soort === "noot") {
+    const r = rec.resultaten.find((x) => x.key === el.dataset.key);
+    if (r) { r.noot = el.value.trim(); save(); }
+  } else if (soort === "due") {
+    const v = el.value;
+    if (!v) return;
+    if (el.dataset.k === "action") { const a = DB.actions.find((x) => x.id === el.dataset.id); if (a) a.due = v; }
+    else { const t = DB.tasks.find((x) => x.id === el.dataset.id); if (t) t.dueDate = v; }
+    save(); render(); toast(tr("wc_moved", fmtDate(v)));
+  }
+});
+document.addEventListener("submit", (e) => {
+  const f = e.target.closest && e.target.closest("form[data-wc-form]");
+  if (!f) return;
+  e.preventDefault();
+  if (!UI.wc) return;
+  const rec = wcRec(UI.wc, true);
+  const tekst = String(new FormData(f).get("tekst") || "").trim();
+  if (!tekst) return;
+  const soort = f.dataset.wcForm;
+  if (soort === "res") rec.resultaten.push({ key: `eigen:${uid()}`, soort: "eigen", tekst, noot: "" });
+  else if (soort === "prio") {
+    if (rec.prioriteiten.length >= 3) { toast(tr("wc_prio_full")); return; }
+    rec.prioriteiten.push({ taskId: null, tekst, klaar: false });
+  }
+  save(); render();
+  const weer = document.querySelector(`form[data-wc-form="${soort}"] input`);
+  if (weer) weer.focus();
+});
+
 function viewReview() {
+  if (UI.wc) return wcView(UI.wc);
   const wk = mondayOf(), r = DB.reviews[wk];
   return pageHead(tr("nav_review"),
     `${tr("r_week", fmtDate(wk))}${r?.generatedAt ? " · " + tr("r_drafted") : ""}`,
-    `${r ? `<button class="btn sm outline" data-act="edit-review">${ico("pencil")} ${esc(tr("edit"))}</button>` : ""}
+    `${wcKnop()}
+     ${r ? `<button class="btn sm outline" data-act="edit-review">${ico("pencil")} ${esc(tr("edit"))}</button>` : ""}
      <button class="btn sm" data-act="gen-review">${ico("sparkle")} ${esc(r ? tr("r_rebuild") : tr("r_build"))}</button>`) +
   (r ? `<div class="grid cols2">${RSECT.map(([k, l], i) => `<section class="card" ${i === 4 ? 'style="grid-column:1/-1"' : ""}>
       <div class="card-h"><h2 class="card-t">${esc(tr(l))}</h2></div>
       <div class="card-b"><div style="white-space:pre-wrap;line-height:1.65;font-size:13px">${mdLite(r[k] || tr("r_nothing"))}</div></div>
     </section>`).join("")}</div>`
     : empty(tr("r_none"),
-      tr("r_none_d")));
+      tr("r_none_d"))) +
+  `<div style="margin-top:14px">${wcArchief()}</div>`;
 }
 /* Minimal markdown: **bold** and nothing else. Input is escaped first. */
 const mdLite = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
@@ -17046,6 +17855,95 @@ document.addEventListener("click", (e) => {
       else if (l.status === "completed") l.status = "in_progress";
       save(); render(); break;
     }
+
+    /* ---- weekafsluiting ---- */
+    case "wc-open": {
+      const wk = el.dataset.v || wcDoelWeek();
+      wcRec(wk, true);
+      UI.wc = wk;
+      save(); go("review"); break;
+    }
+    case "wc-stop": UI.wc = null; render(); window.scrollTo(0, 0); toast(tr("wc_stopped")); break;
+    case "wc-step": {
+      const rec = UI.wc && wcRec(UI.wc, true); if (!rec) break;
+      rec.stap = clamp(Number(el.dataset.v) || 1, 1, 5);
+      save(); render(); window.scrollTo(0, 0); break;
+    }
+    case "wc-skip": {
+      const wk = el.dataset.v; if (!wk) break;
+      checkpoint(tr("wc_skip"));
+      wcRec(wk, true).overgeslagen = true;
+      save(); render(); toast(tr("wc_skipped", isoWeekNo(wk)), true); break;
+    }
+    case "wc-later": {
+      const dag = wcNaarVolgendeWeek(UI.wc || mondayOf());
+      if (el.dataset.k === "action") { const a = DB.actions.find((x) => x.id === id); if (!a) break; a.due = dag; }
+      else { const t = task(); if (!t) break; t.dueDate = dag; }
+      save(); render(); toast(tr("wc_moved", fmtDate(dag))); break;
+    }
+    case "wc-wait": wcWachtDialog(task()); break;
+    /* Een taak laten vallen is hem weghalen: er is geen status "vervallen",
+       en afvinken zou hem meetellen als afgerond werk. Een actiepunt heeft
+       die status wel. Alles met een herstelpunt, want het is één klik. */
+    case "wc-drop": {
+      const k = el.dataset.k;
+      checkpoint(tr("wc_dropped"));
+      if (k === "task") {
+        DB.tasks = DB.tasks.filter((x) => x.id !== id);
+        DB.agendaPoints = (DB.agendaPoints || []).filter((p) => !(p.taskId === id && p.status === "open"));
+        // Wat de taak voortbracht, valt mee; anders komt het morgen terug als open punt.
+        (DB.actions || []).forEach((a) => { if (a.taskId === id) { a.taskId = null; a.status = "cancelled"; } });
+        (DB.transcripts || []).forEach((t) => (t.acties || []).forEach((a) => {
+          if (a.taskId === id) { delete a.taskId; a.doneAt = new Date().toISOString(); } }));
+      } else if (k === "action") {
+        const a = DB.actions.find((x) => x.id === id); if (a) a.status = "cancelled";
+      } else if (k === "tr") {
+        const t = (DB.transcripts || []).find((x) => x.id === id);
+        const a = t && (t.acties || []).find((x) => x.id === el.dataset.v);
+        if (a) a.doneAt = new Date().toISOString();
+      }
+      save(); render(); toast(tr("wc_dropped"), true); break;
+    }
+    /* Binnen: waar je op wachtte is er. Een taak kan dan verder, een
+       actiepunt van een ander is klaar. */
+    case "wc-in": {
+      const k = el.dataset.k;
+      checkpoint(tr("wc_in"));
+      if (k === "task") { const t = task(); if (!t) break; t.status = "next"; t.waitingOn = ""; }
+      else if (k === "action") { const a = DB.actions.find((x) => x.id === id); if (a) a.status = "done"; }
+      else if (k === "tr") {
+        const t = (DB.transcripts || []).find((x) => x.id === id);
+        const a = t && (t.acties || []).find((x) => x.id === el.dataset.v);
+        if (a) a.doneAt = new Date().toISOString();
+      }
+      save(); render(); toast(tr("wc_in_done"), true); break;
+    }
+    case "wc-prio-add": {
+      const rec = UI.wc && wcRec(UI.wc, true); const t = task(); if (!rec || !t) break;
+      if (rec.prioriteiten.length >= 3) { toast(tr("wc_prio_full")); break; }
+      if (!rec.prioriteiten.some((p) => p.taskId === t.id)) rec.prioriteiten.push({ taskId: t.id, tekst: t.title, klaar: false });
+      save(); render(); break;
+    }
+    case "wc-prio-del": {
+      const rec = UI.wc && wcRec(UI.wc, true); if (!rec) break;
+      rec.prioriteiten.splice(Number(el.dataset.i), 1);
+      save(); render(); break;
+    }
+    case "wc-prio-ck": {
+      const rec = weekClose()[el.dataset.v];
+      const p = rec && rec.prioriteiten[Number(el.dataset.i)]; if (!p) break;
+      p.klaar = !p.klaar; save(); render(); break;
+    }
+    /* Volgende week gezien vanaf vandaag: 1 als je op vrijdag afsluit, 0 als
+       je de vorige week pas op maandag afsluit. */
+    case "wc-plan":
+      if (typeof planWeekOpen === "function")
+        planWeekOpen(Math.round((parseD(wcVolgendeMa(UI.wc || mondayOf())) - parseD(mondayOf())) / (7 * 864e5)));
+      break;
+    case "wc-copy": wcKopieer(el.dataset.tekst || ""); break;
+    case "wc-finish": wcAfronden(UI.wc); break;
+    case "wc-blad": UI.wcBlad = Math.max(0, (UI.wcBlad || 0) + Number(el.dataset.v)); render(); break;
+    case "wc-review": wcReviewDialog(el.dataset.v); break;
 
     case "gen-review": {
       const wk = mondayOf();
