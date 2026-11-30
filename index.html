@@ -1261,6 +1261,52 @@ a.btn{text-decoration:none}
 .cw-tk{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;margin-top:1px;padding:0 5px;
   border-radius:999px;background:var(--surface);box-shadow:0 0 0 1px var(--border);font-size:10px;font-weight:700}
 .cw-ev.tp-op{outline:2px solid var(--primary);outline-offset:1px;z-index:5}
+/* ---- focusmodus: de balk onder de timerband ------------------------------
+   Zolang een focusblok loopt, ligt hij onder de timerband: even breed, even
+   zwevend, maar licht. De band is wat de klok telt, dit is waar je mee bezig
+   bent - die twee moeten naast elkaar te lezen zijn zonder op elkaar te
+   lijken. De streep links heeft de kleur van het blok, zoals in het rooster. */
+.fbar-host[hidden]{display:none}
+.fbar{position:relative;display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 12px 8px 20px;
+  width:calc(100% - 40px);max-width:1320px;margin:10px auto 0;overflow:hidden;
+  background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:var(--r-block);
+  box-shadow:var(--shadow-md);animation:tbar-in var(--t-slow) var(--ease)}
+.fbar::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--fb-c,var(--primary))}
+.fb-txt{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.fb-title{display:flex;align-items:center;gap:9px;min-width:0;font-size:14px;font-weight:600;
+  letter-spacing:-.012em;line-height:1.3}
+.fb-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fb-chip{flex:0 0 auto;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:650;
+  letter-spacing:.07em;text-transform:uppercase;background:var(--warning-soft);color:var(--warning)}
+.fb-taken{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:0;padding:0;min-width:0}
+.fb-tk{display:flex;align-items:center;gap:6px;min-width:0;max-width:260px;font-size:12.5px;color:var(--ink-2)}
+.fb-tk .tl-ck{width:16px;height:16px}
+.fb-tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* De taak waar de timer nu voor loopt. */
+.fb-tk.cur{color:var(--ink);font-weight:600}
+.fb-tk.cur .fb-tn{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--fb-c,var(--primary)) 55%,transparent)}
+.fb-tk.af .fb-tn{color:var(--ink-3);text-decoration:line-through}
+.fb-meer{font-size:12px;color:var(--ink-3)}
+.fb-rest{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fbar.bijna .fb-rest{color:var(--warning)}
+.fb-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+/* Na het blok: per open taak waar hij heen gaat. */
+.fb-eind{display:grid;gap:4px;list-style:none;margin:2px 0 0;padding:0}
+.fb-eind li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
+.fb-eind .fb-tn{flex:1 1 160px;font-size:12.5px}
+.fb-keus{display:flex;flex-wrap:wrap;gap:4px}
+@media (max-width:700px){
+  .fbar{width:calc(100% - 28px);margin-top:8px;padding:8px 8px 8px 16px;gap:8px;flex-wrap:wrap}
+  .fb-txt{flex:1 1 100%}
+  .fb-rest{margin-right:auto}
+  .fb-tk{max-width:100%}
+  /* De balk zit in de vastgeplakte kop. Op een telefoon mag hij nooit de hele
+     pagina bedekken: wordt hij hoger, dan scrolt hij zelf. */
+  .fbar-host{max-height:45vh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:6px}
+  .fb-eind li{gap:3px 8px}
+  .fb-eind .fb-tn{flex-basis:100%}
+  .fb-keus .btn.sm{height:26px;padding:0 9px;font-size:11.5px}
+}
 .tp-clash svg{color:var(--warning)}
 /* Inplannen in de takenlijst: er altijd, maar pas echt zichtbaar als je erboven hangt. */
 .tl-plan{opacity:.45}
@@ -1639,6 +1685,7 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--surface-2);border:1p
         <button class="btn sm" id="btn-new-task">New task</button>
       </header>
       <div class="tbar" id="timer-bar" role="region" aria-label="Timer" hidden aria-live="off"></div>
+      <div class="fbar-host" id="focus-bar" hidden></div>
     </div>
     <main class="content" id="view"></main>
   </div>
@@ -2387,6 +2434,35 @@ const STR = {
   tp_strip:["To plan","Te plannen"],
   tp_strip_close:["Collapse to the side","Inklappen naar rechts"],
   tp_strip_open:["Show tasks to plan","Taken om in te plannen tonen"],
+  // focusmodus
+  fc_region:["Focus block","Focusblok"],
+  fc_now:["Now: {0}","Nu: {0}"],
+  fc_left:["{0} min left","nog {0} min"],
+  fc_left_h:["{0} h {1} min left","nog {0} u {1} min"],
+  fc_almost:["Almost done","Bijna klaar"],
+  fc_start:["Start focus","Start focus"],
+  fc_start_t:["Start the timer for the first open task","Start de timer voor de eerste open taak"],
+  fc_finish:["Done with block","Klaar met blok"],
+  fc_hide:["Hide for this block","Verbergen voor dit blok"],
+  fc_current:["Timer runs for this task","De timer loopt voor deze taak"],
+  fc_more:["+{0} more","+{0} meer"],
+  fc_n_begin:["Focus block starts: {0}","Focusblok begint: {0}"],
+  fc_n_almost:["5 minutes left: {0}","Nog 5 minuten: {0}"],
+  fc_n_almost_b:["Time to wrap up","Tijd om af te ronden"],
+  fc_all_done:["All done in this block","Alles af in dit blok"],
+  fc_end_t:["Block over: {0}","Blok voorbij: {0}"],
+  fc_end_d:["What happens to what is still open?","Wat doe je met wat nog open staat?"],
+  fc_tomorrow:["To tomorrow","Naar morgen"],
+  fc_next_gap:["Next free slot","Volgend vrij gat"],
+  fc_leave:["Leave it","Laat staan"],
+  fc_all_tomorrow:["All to tomorrow","Alles naar morgen"],
+  fc_moved:["Planned: {0} · {1}","Ingepland: {0} · {1}"],
+  fc_moved_n:["{0} tasks planned","{0} taken ingepland"],
+  fc_auto:["Start the timer automatically at a focus block","Timer automatisch starten bij een focusblok"],
+  fc_auto_d:["When a focus block begins and no timer is running, the timer starts for its first open task.",
+             "Begint een focusblok en loopt er nog geen timer, dan start hij voor de eerste open taak van het blok."],
+  fc_auto_on:["The timer now starts by itself at a focus block","De timer start voortaan zelf bij een focusblok"],
+  fc_auto_off:["The timer only starts when you press Start focus","De timer start alleen nog als je op Start focus drukt"],
   tp_strip_d:["Drag a task onto the grid to block an hour for it","Sleep een taak op het rooster om er een uur voor te blokken"],
   tp_due:["due {0}","deadline {0}"],
   tp_wd:["work day {0}","werkdag {0}"],
@@ -11063,7 +11139,13 @@ function viewSettings() {
           ${pad2(Math.floor(van / 60))}:${pad2(van % 60)}–${pad2(Math.floor(tot / 60) % 24)}:${pad2(tot % 60)}</dd>
       </div>`).join("")}
     </dl>
-    <p class="xs mut" style="margin-top:11px">${esc(tr("s_agenda_note"))}</p>`, tr("s_agenda_d"))}
+    <p class="xs mut" style="margin-top:11px">${esc(tr("s_agenda_note"))}</p>
+    ${viewOn("tasks") ? `<label class="row" style="gap:9px;margin-top:14px;align-items:flex-start;cursor:pointer">
+      <input type="checkbox" role="switch" data-act="focus-auto" ${DB.profile.focusAuto ? "checked" : ""}
+        style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+      <span><span class="sm2" style="display:block">${esc(tr("fc_auto"))}</span>
+        <span class="xs mut">${esc(tr("fc_auto_d"))}</span></span>
+    </label>` : ""}`, tr("s_agenda_d"))}
 
     ${cardF("set-s_tabs", tr("s_tabs"), `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 16px">
       ${switchableViews().map(([v, l, i]) => {
@@ -11325,6 +11407,327 @@ const TB_ICO = {
 };
 const tbIco = (k) => `<svg class="ico" width="14" height="14" viewBox="0 0 24 24"
   fill="currentColor" aria-hidden="true">${TB_ICO[k]}</svg>`;
+
+/* ---- focusmodus ----
+   Een focusblok is een taakblok, of een afspraak met taken eraan, dat nu
+   loopt. Dan ligt er onder de timerband een balk met wat je nu zou moeten
+   doen, hoeveel tijd er nog is en een knop die de timer start. Aan het eind
+   boekt hij de tijd en vraagt hij wat er met de rest gebeurt - anders schuift
+   werk dat niet af kwam stilletjes uit beeld.
+
+   Wat er per blok al gebeurde (gemeld, gestart, bijna-melding, afgesloten)
+   staat in DB.focusLog onder blok + dag, zodat herladen niet opnieuw meldt,
+   en in het geheugen, zodat ook een volle opslag niet twee keer meldt. Een
+   blok dat al voorbij was toen je de app opende, laat hij met rust: daar heb
+   je de balk nooit gezien, dus er valt niets af te sluiten.
+------------------------------------------------------------------------- */
+const FC_VOOR = 5 * 60000;          // "net begonnen" en "bijna klaar": vijf minuten
+const FC_MEM = new Set();           // blok|dag|wat, voor deze sessie
+let FC_HTML = "";                   // de balk zoals hij er nu staat, zonder de resterende tijd
+
+const fcLog = () => (DB.focusLog = DB.focusLog && typeof DB.focusLog === "object" ? DB.focusLog : {});
+const fcKey = (m) => `${m.id}|${String(m.startsAt).slice(0, 10)}`;
+const fcIsBlok = (m) => Boolean(m && !m.cancelled && !isAllDay(m) && (m.taskId || tpLinks(m).length));
+/* De taak van het blok en wat eraan hangt, elk één keer. */
+function fcTaken(m) {
+  const lijst = [tpTaak(m), ...tpLinkTaken(m)].filter(Boolean);
+  return lijst.filter((t, i) => lijst.indexOf(t) === i);
+}
+const fcOpen = (m) => fcTaken(m).filter((t) => t.status !== "done");
+/* Lopen er twee tegelijk, dan telt het laatst begonnen blok: daar ben je
+   naartoe gegaan. Een blok dat je al afsloot of wegklikte telt niet meer;
+   dan komt het andere weer in beeld. */
+function fcNu(nu = Date.now()) {
+  const log = fcLog();
+  return DB.meetings
+    .filter((m) => fcIsBlok(m) && Date.parse(m.startsAt) <= nu && nu < tpEindMs(m))
+    .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
+    .find((m) => { const r = log[fcKey(m)]; return !r || (!r.eind && !r.weg); }) || null;
+}
+/* De timer is van dit blok als Start focus (of de automaat) hem startte. */
+const fcBezig = (m) => Boolean(DB.timer && m && DB.timer.focusBlok === m.id);
+
+/* De regel van dit blok in het logboek. Een week oud mag weg: zo lang loopt
+   geen blok. */
+function fcRij(m) {
+  const log = fcLog(), k = fcKey(m);
+  if (!log[k]) {
+    const grens = addDays(-7);
+    Object.keys(log).forEach((x) => { if (!log[x] || String(log[x].dag || "") < grens) delete log[x]; });
+    log[k] = { id: m.id, dag: String(m.startsAt).slice(0, 10) };
+  }
+  return log[k];
+}
+const fcHeeft = (m, wat) => FC_MEM.has(`${fcKey(m)}|${wat}`) || Boolean((fcLog()[fcKey(m)] || {})[wat]);
+function fcMerk(m, wat) {
+  FC_MEM.add(`${fcKey(m)}|${wat}`);
+  fcRij(m)[wat] = 1;
+}
+
+/* Een browsermelding, alleen als je dat eerder toestond. Op een telefoon kan
+   alleen de service worker melden; lukt geen van beide, dan is de balk genoeg. */
+function fcMeld(titel, tekst, tag) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const opt = { body: tekst || "", tag };
+  try { new Notification(titel, opt); }
+  catch (e) {
+    try { if (navigator.serviceWorker) navigator.serviceWorker.ready.then((r) => r.showNotification(titel, opt)).catch(() => {}); }
+    catch (e2) { /* dan alleen de balk */ }
+  }
+}
+/* Toestemming pas bij de eerste klik op Start focus: een vraag die je bij het
+   openen van de app overvalt, klik je weg. */
+function fcVraagMelding() {
+  if (!("Notification" in window) || Notification.permission !== "default") return;
+  try { const p = Notification.requestPermission(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* oude browser */ }
+}
+
+/* De timer voor een taak van het blok, zoals tpTimer, maar zonder een open
+   venster te sluiten: de automaat kan starten terwijl je iets aan het typen
+   bent. Wat er liep wordt eerst geboekt. */
+function fcTimer(m, t) {
+  const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
+  const c = guessClient({ title: `${t.title} ${p ? p.name : ""}` });
+  if (DB.timer) stopTimer(false);
+  startTimer({ description: t.title, clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c), billable: Boolean(c) });
+  DB.timer.focusBlok = m.id;
+  DB.timer.focusTask = t.id;
+  fcMerk(m, "gestart");
+  save(); paintFocusBar();
+}
+function fcStart(m, auto = false) {
+  if (!m) return;
+  const t = fcOpen(m)[0];
+  if (!auto) fcVraagMelding();
+  if (t) fcTimer(m, t);
+}
+
+/* De timer van dit blok stoppen en boeken, tot het einde van het blok: merk
+   je het pas later (laptop dicht, tabblad sliep), dan telt die tijd niet mee.
+   De rest tussen begin en stop wordt pauze, zoals bij elke stop. */
+function fcBoek(m, tot) {
+  if (!fcBezig(m)) return;
+  const t = DB.timer;
+  if (tot && t.runningSince) {
+    t.accumulatedMs = (t.accumulatedMs || 0) + Math.max(0, tot - Date.parse(t.runningSince));
+    t.runningSince = null;
+  }
+  stopTimer(false);
+}
+
+/* Afvinken in de balk: dezelfde afronding als het vinkje in de lijst. Liep
+   de timer voor deze taak, dan gaat hij door met de volgende. */
+function fcVink(m, taskId) {
+  const t = DB.tasks.find((x) => x.id === taskId);
+  if (!m || !t) return;
+  const af = t.status !== "done";
+  t.status = af ? "done" : "next";
+  t.completedAt = af ? TODAY() : null;
+  const herhaal = taskAfterStatus(t);
+  save();
+  const liep = af && fcBezig(m) && DB.timer.focusTask === t.id;
+  const volgende = fcOpen(m)[0];
+  if (liep && volgende) fcTimer(m, volgende);
+  else if (liep) stopTimer(false);
+  render();
+  if (herhaal) toast(herhaal);
+  if (af && !volgende) toast(tr("fc_all_done"));
+  tpNaAfvinken(t);
+}
+
+/* Klaar met blok, of de tijd is om: boeken, en wat er nog open staat krijgt
+   een plek - tenzij je de balk had weggeklikt en de timer niet liep. */
+function fcAfsluit(m, tot) {
+  const r = fcRij(m);
+  const liep = fcBezig(m);
+  fcBoek(m, tot);
+  if (!r.eind) r.eind = (!r.weg || r.gestart || liep) && fcOpen(m).length ? "open" : "klaar";
+  save();
+}
+const fcEindTaken = (m, r) => fcOpen(m).filter((t) => !(r.laat || []).includes(t.id));
+
+/* Doorschuiven: een eigen taakblok van de geschatte duur, ook als de taak aan
+   een gewone afspraak hing - die afspraak blijft van jou. */
+function fcDoor(m, ids, hoe) {
+  if (!m || !ids.length) return;
+  const r = fcRij(m);
+  if (hoe === "laat") {
+    r.laat = [...(r.laat || []), ...ids];
+  } else {
+    checkpoint(tr("u_meeting"));
+    const vanaf = hoe === "morgen" ? addDays(1, parseD(TODAY())) : TODAY();
+    let ol = false, mis = 0;
+    const gezet = [];
+    ids.forEach((id) => {
+      const t = DB.tasks.find((x) => x.id === id);
+      if (!t) return;
+      const duur = tpDuur(t);
+      const g = tpVolgendGat(duur, vanaf);
+      if (!g) { mis++; return; }
+      if (tpBlokMaak(t, g.dag, g.s, g.s + duur).ol) ol = true;
+      gezet.push([t, g]);
+      r.laat = [...(r.laat || []), id];
+    });
+    if (gezet.length === 1) toast(tr("fc_moved", truncate(gezet[0][0].title, 40), `${fmtDate(gezet[0][1].dag)} ${minKlok(gezet[0][1].s)}`), true);
+    else if (gezet.length) toast(tr("fc_moved_n", gezet.length), true);
+    if (mis && !gezet.length) toast(tr("tp_nogap"));
+    if (ol) olSoon(true);
+  }
+  if (!fcEindTaken(m, r).length) r.eind = "klaar";
+  save(); render();
+}
+
+/* Elke kwartier minuut, bij terugkomen in het tabblad en na het opstarten.
+   Eerst afsluiten wat voorbij is, dan pas beginnen aan wat nu loopt: bij twee
+   blokken achter elkaar is de tijd van het eerste geboekt voordat de timer
+   voor het tweede start. `nu` is er om te kunnen testen. */
+function focusCheck(nu = Date.now()) {
+  if (typeof DB === "undefined" || !DB || !Array.isArray(DB.meetings)) return;
+  if (!viewOn("tasks")) { paintFocusBar(nu); return; }
+  let bewaar = false;
+  const log = fcLog();
+  DB.meetings.forEach((m) => {
+    if (!fcIsBlok(m)) return;
+    const e = tpEindMs(m);
+    if (e > nu) return;
+    const r = log[fcKey(m)];
+    if (fcBezig(m)) { fcAfsluit(m, e); return; }
+    if (!r || !r.toon || r.eind) return;
+    // Van een eerdere dag: daar vraag je je vandaag niets meer over af.
+    if (r.dag < iso(new Date(nu))) { r.eind = "klaar"; bewaar = true; return; }
+    fcAfsluit(m, e);
+  });
+
+  const m = fcNu(nu);
+  if (m) {
+    const r = fcRij(m);
+    if (!r.toon) { r.toon = 1; bewaar = true; }
+    const vers = nu - Date.parse(m.startsAt) <= FC_VOOR;
+    if (!r.eind && !r.weg) {
+      // Midden in een blok geopend: de balk wel, de melding niet meer.
+      if (!fcHeeft(m, "gemeld")) {
+        fcMerk(m, "gemeld"); bewaar = true;
+        if (vers) fcMeld(tr("fc_n_begin", m.title), fcOpen(m).map((t) => t.title).join(" · "), `fc-${m.id}-b`);
+      }
+      if (!fcHeeft(m, "auto")) {
+        fcMerk(m, "auto"); bewaar = true;
+        if (vers && DB.profile && DB.profile.focusAuto && !DB.timer && viewOn("hours") && fcOpen(m).length) fcStart(m, true);
+      }
+    }
+    if (!r.eind && (!r.weg || fcBezig(m)) && tpEindMs(m) - nu <= FC_VOOR && meetingMinutes(m) > 10 &&
+        !fcHeeft(m, "bijna")) {
+      fcMerk(m, "bijna"); bewaar = true;
+      fcMeld(tr("fc_n_almost", m.title), tr("fc_n_almost_b"), `fc-${m.id}-e`);
+    }
+  }
+  if (bewaar) save();
+  fcVerf(nu);
+}
+
+/* Alleen opnieuw tekenen als er iets anders te zien is; anders alleen de
+   resterende tijd bijwerken, zodat een knop waar je op staat niet wegspringt. */
+function fcVerf(nu = Date.now()) {
+  const host = $("#focus-bar");
+  if (!host) return;
+  const html = fcHtml(nu);
+  const kaal = html.replace(/data-fb-rest>[^<]*</g, "data-fb-rest><");
+  if (kaal === FC_HTML && !host.hidden === Boolean(html)) {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    const nieuw = tmp.querySelectorAll("[data-fb-rest]");
+    host.querySelectorAll("[data-fb-rest]").forEach((el, i) => { if (nieuw[i]) el.textContent = nieuw[i].textContent; });
+    return;
+  }
+  paintFocusBar(nu);
+}
+function paintFocusBar(nu = Date.now()) {
+  const host = $("#focus-bar");
+  if (!host) return;
+  const html = fcHtml(nu);
+  FC_HTML = html.replace(/data-fb-rest>[^<]*</g, "data-fb-rest><");
+  host.hidden = !html;
+  host.innerHTML = html;
+}
+
+function fcRest(ms) {
+  const min = Math.max(1, Math.ceil(ms / 60000));
+  return min < 60 ? tr("fc_left", min) : tr("fc_left_h", Math.floor(min / 60), min % 60);
+}
+
+function fcHtml(nu = Date.now()) {
+  if (typeof DB === "undefined" || !DB || !Array.isArray(DB.meetings) || !viewOn("tasks")) return "";
+  const kaarten = [];
+  const uren = viewOn("hours");
+  const m = fcNu(nu);
+  const r = m ? fcLog()[fcKey(m)] || {} : null;
+  if (m && !r.eind && !r.weg) {
+    const taken = fcTaken(m), open = taken.filter((t) => t.status !== "done");
+    const bezig = fcBezig(m);
+    const cur = bezig && open.find((t) => t.id === DB.timer.focusTask) ? DB.timer.focusTask : (open[0] || {}).id;
+    const rest = tpEindMs(m) - nu;
+    const bijna = rest <= FC_VOOR;
+    // Open taken eerst; wat af is mag blijven staan, als bewijs, maar achteraan.
+    const rij = [...open, ...taken.filter((t) => t.status === "done")];
+    const toon = rij.slice(0, 5);
+    const tk = (t) => {
+      const af = t.status === "done";
+      const lab = tr(af ? "tl_reopen" : "tl_mark");
+      return `<li class="fb-tk${af ? " af" : ""}${t.id === cur ? " cur" : ""}"${t.id === cur && bezig ? ` title="${esc(tr("fc_current"))}"` : ""}>
+        <button type="button" class="tl-ck" role="checkbox" aria-checked="${af}" data-act="focus-vink" data-id="${m.id}" data-task="${t.id}"
+          title="${esc(lab)}" aria-label="${esc(`${lab}: ${t.title}`)}">${ico("check", "", 10)}</button>
+        <span class="fb-tn">${esc(t.title)}</span></li>`;
+    };
+    kaarten.push(`<section class="fbar${bijna ? " bijna" : ""}" style="--fb-c:${meetColor(m)}" aria-label="${esc(tr("fc_region"))}">
+      <div class="fb-txt">
+        <div class="fb-title"><span class="fb-t">${esc(tr("fc_now", m.title))}</span>
+          ${bijna ? `<span class="fb-chip">${esc(tr("fc_almost"))}</span>` : ""}</div>
+        <ul class="fb-taken">${toon.map(tk).join("")}${rij.length > toon.length
+          ? `<li class="fb-meer">${esc(tr("fc_more", rij.length - toon.length))}</li>` : ""}</ul>
+      </div>
+      <span class="fb-rest" data-fb-rest>${esc(fcRest(rest))}</span>
+      <span class="fb-acts">
+        ${!uren ? "" : bezig
+          ? `<button type="button" class="btn sm outline" data-act="focus-klaar" data-id="${m.id}">${ico("check", "", 13)} ${esc(tr("fc_finish"))}</button>`
+          : open.length ? `<button type="button" class="btn sm" data-act="focus-start" data-id="${m.id}" title="${esc(tr("fc_start_t"))}">${ico("play", "", 12)} ${esc(tr("fc_start"))}</button>` : ""}
+        <button type="button" class="btn icon sm ghost" data-act="focus-weg" data-id="${m.id}"
+          title="${esc(tr("fc_hide"))}" aria-label="${esc(tr("fc_hide"))}">${ico("close", "", 13)}</button>
+      </span>
+    </section>`);
+  }
+  // Wat er nog af te sluiten is van vandaag: na het blok van nu, dat gaat voor.
+  const vandaag = iso(new Date(nu));
+  Object.values(fcLog()).forEach((e) => {
+    if (!e || e.eind !== "open" || e.dag !== vandaag) return;
+    const b = DB.meetings.find((x) => x.id === e.id);
+    if (!b) return;
+    const over = fcEindTaken(b, e);
+    if (!over.length) return;
+    kaarten.push(`<section class="fbar eind" style="--fb-c:${meetColor(b)}" aria-label="${esc(tr("fc_region"))}">
+      <div class="fb-txt">
+        <div class="fb-title"><span class="fb-t">${esc(tr("fc_end_t", b.title))}</span></div>
+        <span class="xs mut">${esc(tr("fc_end_d"))}</span>
+        <ul class="fb-eind">${over.map((t) => `<li>
+          <span class="fb-tn">${esc(t.title)}</span>
+          <span class="fb-keus">
+            <button type="button" class="btn sm outline" data-act="focus-door" data-v="morgen" data-id="${b.id}" data-task="${t.id}">${esc(tr("fc_tomorrow"))}</button>
+            <button type="button" class="btn sm outline" data-act="focus-door" data-v="gat" data-id="${b.id}" data-task="${t.id}">${esc(tr("fc_next_gap"))}</button>
+            <button type="button" class="btn sm ghost" data-act="focus-door" data-v="laat" data-id="${b.id}" data-task="${t.id}">${esc(tr("fc_leave"))}</button>
+          </span></li>`).join("")}</ul>
+      </div>
+      <span class="fb-acts">
+        ${over.length > 1 ? `<button type="button" class="btn sm" data-act="focus-alles" data-id="${b.id}">${esc(tr("fc_all_tomorrow"))}</button>` : ""}
+        <button type="button" class="btn icon sm ghost" data-act="focus-eind-weg" data-id="${b.id}"
+          title="${esc(tr("close"))}" aria-label="${esc(tr("close"))}">${ico("close", "", 13)}</button>
+      </span>
+    </section>`);
+  });
+  return kaarten.join("");
+}
+
+setInterval(() => { try { focusCheck(); } catch (e) { /* volgende ronde */ } }, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) focusCheck(); });
+// Na het opstarten: het script loopt eerst helemaal af, dus DB is er dan.
+setTimeout(() => focusCheck(), 0);
 
 /* The running timer as a band across the full width, under the top bar:
    everything you want to check without opening the hours page - what, for
@@ -14314,6 +14717,7 @@ function render() {
   view.innerHTML = html;
   if (gewisseld) { void view.offsetWidth; view.classList.add("v-in"); }
   paintTimerBar();
+  paintFocusBar();
   peekVerversen();
   wireView();
 }
@@ -17943,6 +18347,36 @@ document.addEventListener("click", (e) => {
     }
     case "tp-cancel": TP_VOORSTEL = null; render(); break;
     case "tp-timer": tpTimer(DB.meetings.find((x) => x.id === id), el.dataset.task || ""); break;
+    /* focusmodus */
+    case "focus-start": fcStart(DB.meetings.find((x) => x.id === id)); break;
+    case "focus-vink": fcVink(DB.meetings.find((x) => x.id === id), el.dataset.task); break;
+    case "focus-klaar": {
+      const m = DB.meetings.find((x) => x.id === id);
+      if (m) { fcAfsluit(m); render(); }
+      break;
+    }
+    case "focus-weg": {
+      const m = DB.meetings.find((x) => x.id === id);
+      if (m) { fcMerk(m, "weg"); save(); paintFocusBar(); }
+      break;
+    }
+    case "focus-door": fcDoor(DB.meetings.find((x) => x.id === id), [el.dataset.task], el.dataset.v); break;
+    case "focus-alles": {
+      const m = DB.meetings.find((x) => x.id === id);
+      if (m) fcDoor(m, fcEindTaken(m, fcRij(m)).map((t) => t.id), "morgen");
+      break;
+    }
+    case "focus-eind-weg": {
+      const m = DB.meetings.find((x) => x.id === id);
+      if (m) { fcRij(m).eind = "klaar"; save(); paintFocusBar(); }
+      break;
+    }
+    case "focus-auto":
+      DB.profile.focusAuto = !DB.profile.focusAuto;
+      save(); render();
+      toast(tr(DB.profile.focusAuto ? "fc_auto_on" : "fc_auto_off"));
+      focusCheck();
+      break;
     case "tp-unlink": tpOntkoppel(id, el.dataset.task); break;
     case "tp-done": tpAfronden(DB.meetings.find((x) => x.id === id)); break;
     case "tp-move": tpVerplaats(DB.meetings.find((x) => x.id === id)); break;
