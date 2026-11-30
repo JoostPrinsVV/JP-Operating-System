@@ -584,6 +584,32 @@ dialog::backdrop{background:rgba(16,29,79,.42);backdrop-filter:blur(5px) saturat
 .jmp-leeg{padding:26px 14px;text-align:center;font-size:12px;color:var(--ink-2)}
 .jmp-f{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;
   border-top:1px solid var(--border);font-size:11px;color:var(--ink-2)}
+/* ---- overal zoeken ---------------------------------------------------------
+   Een treffer in de tekst zegt pas iets met de zin eromheen. Daarom krijgt een
+   resultaat drie regels: wat het is, waar het staat en het stukje tekst met
+   het zoekwoord gemarkeerd. Het venster wordt iets breder, anders breekt dat
+   stukje na vier woorden af.
+------------------------------------------------------------------------- */
+dialog:has(.zk-h){width:min(640px,calc(100vw - 32px))}
+dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
+.zk-i{align-items:flex-start}
+.zk-i .ico-tile{margin-top:1px}
+.zk-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.zk-tx .jmp-t{flex:0 0 auto}
+.zk-m{font-size:11px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zk-s{font-size:11.5px;line-height:1.5;color:var(--ink-2);display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.zk-i mark,.zk-i .jmp-t mark{background:color-mix(in srgb,var(--signal) 32%,transparent);
+  color:inherit;border-radius:3px;padding:0 1px}
+.jmp-i.on .zk-m,.jmp-i.on .zk-s{color:inherit;opacity:.8}
+.jmp-i.on mark{background:color-mix(in srgb,var(--primary-ink) 28%,transparent)}
+.jmp-g .zk-n{margin-left:6px;font-weight:400;letter-spacing:.05em}
+.zk-more{font-size:12px;color:var(--ink-2);padding-left:45px}
+.jmp-i.on.zk-more{color:var(--primary-ink)}
+/* Waar je vanuit het zoeken landt, licht even op: op een volle pagina zie je
+   anders niet welke regel je zocht. */
+.zk-flits{animation:zk-flits 1.8s var(--ease);border-radius:9px}
+@keyframes zk-flits{0%,45%{box-shadow:0 0 0 3px var(--signal)}100%{box-shadow:0 0 0 3px transparent}}
 
 /* Een projecttegel: de hele kaart is de knop, met een kleurstreep bovenaan
    die zegt in welk domein hij hoort. */
@@ -2145,6 +2171,24 @@ const STR = {
   sy_sug_1:["1 voorstel van Copilot","1 voorstel van Copilot"],
   sy_nws:["{0} nieuwsitems","{0} nieuwsitems"],
   sy_nws_1:["1 nieuwsitem","1 nieuwsitem"],
+  zk_ph:["Search everything or jump to…","Zoek in alles of ga direct naar…"],
+  zk_more:["Show {0} more","Toon nog {0}"],
+  zk_points:["Agenda points","Bespreekpunten"],
+  zk_mail_nolink:["This message has no link to Outlook.","Dit bericht heeft geen link naar Outlook."],
+  zk_t_task:["Task","Taak"], zk_g_task:["Tasks","Taken"],
+  zk_t_project:["Project","Project"], zk_g_project:["Projects","Projecten"],
+  zk_t_goal:["Goal","Doel"], zk_g_goal:["Goals","Doelen"],
+  zk_t_client:["Client","Klant"], zk_g_client:["Clients","Klanten"],
+  zk_t_meeting:["Meeting","Afspraak"], zk_g_meeting:["Meetings","Afspraken"],
+  zk_t_note:["Notes","Notities"], zk_g_note:["Meeting notes","Notities bij afspraken"],
+  zk_t_transcript:["Transcript","Transcriptie"], zk_g_transcript:["Transcripts","Transcripties"],
+  zk_t_article:["Article","Artikel"], zk_g_article:["Articles","Artikelen"],
+  zk_t_news:["News","Nieuws"], zk_g_news:["News","Nieuws"],
+  zk_t_webinar:["Webinar","Webinar"], zk_g_webinar:["Webinars","Webinars"],
+  zk_t_tip:["Tip","Tip"], zk_g_tip:["Tips","Tips"],
+  zk_t_idea:["Idea","Idee"], zk_g_idea:["Ideas","Ideeën"],
+  zk_t_source:["Source","Bron"], zk_g_source:["Sources","Bronnen"],
+  zk_t_mail:["Mail","Mail"], zk_g_mail:["Mail","Mail"],
   sy_cat:["{0} new categories from Outlook","{0} nieuwe categorieën uit Outlook"],
   sy_cat_1:["1 new category from Outlook","1 nieuwe categorie uit Outlook"],
   sy_wbn:["{0} webinars to review","{0} webinars om te beoordelen"],
@@ -14565,6 +14609,294 @@ function importDialog() {
   };
 }
 
+/* ---- overal zoeken ---- */
+/* Zoeken door alles wat de app weet: niet alleen titels, ook de tekst van
+   verslagen, notities, artikelen en nieuws. De index wordt één keer gebouwd
+   als je begint te typen; daarna is elke toetsaanslag alleen nog vergelijken
+   met tekst die al genormaliseerd klaarstaat. */
+
+// Hoofdletters en accenten tellen niet mee: "een" vindt "één", en andersom.
+const zkNorm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/* Soort -> [icoon, kleur, tabblad]. Het tabblad bepaalt of de soort meedoet:
+   wat de navigatie niet bereikt, bereikt zoeken ook niet. */
+const ZK_SOORT = {
+  task: ["tasks", "var(--accent)", "tasks"],
+  project: ["projects", "var(--c2)", "projects"],
+  goal: ["goals", "var(--c3)", "goals"],
+  client: ["building", "var(--c5)", "planning"],
+  meeting: ["meetings", "var(--c1)", "meetings"],
+  note: ["pencil", "var(--c4)", "meetings"],
+  transcript: ["mic", "var(--c2)", "transcripts"],
+  article: ["book", "var(--c4)", "knowledge"],
+  news: ["news", "var(--c1)", "knowledge"],
+  webinar: ["video", "var(--c3)", "knowledge"],
+  tip: ["bulb", "var(--warning)", "tips"],
+  idea: ["ideas", "var(--c5)", "ideas"],
+  source: ["folder", "var(--c4)", "knowledge"],
+  mail: ["send", "var(--c1)", "meetings"],
+};
+// Per groep eerst een handvol; "toon meer" legt er telkens een stapel bij.
+const ZK_PER_GROEP = 5, ZK_STAP = 15, ZK_MAX = 50, ZK_RAND = 60;
+
+/* Eén zoekbaar ding. `velden` zijn [label, tekst]-paren: het label zegt waar
+   in een verslag de treffer stond ("Besluiten"), voor de soorten die dat
+   tonen in plaats van een vaste context. */
+function zkItem(type, id, title, velden, extra = {}) {
+  const f = velden.filter(([, t]) => t && String(t).trim()).map(([l, t]) => [l || "", String(t)]);
+  const titel = String(title || "").trim() || tr("tr_untitled");
+  const titleN = zkNorm(titel);
+  const fN = f.map(([, t]) => zkNorm(t));
+  const dag = extra.date ? String(extra.date).slice(0, 10) : "";
+  return { type, id, title: titel, titleN, f, fN, hay: [titleN, ...fN].join("\n"),
+    dag, ts: dag ? Date.parse(dag) : NaN, ctx: "", ...extra };
+}
+
+function zkBouw() {
+  const uit = [];
+  const mag = (type) => viewOn(ZK_SOORT[type][2]);
+  const dag = (s) => String(s || "").slice(0, 10);
+  const projNaam = new Map(DB.projects.map((p) => [p.id, p.name]));
+
+  if (mag("task")) DB.tasks.forEach((x) => uit.push(zkItem("task", x.id, x.title,
+    [["", x.notes], ["", x.waitingOn]], {
+      date: x.status === "done" ? x.completedAt : (x.dueDate || x.createdAt),
+      ctx: [projNaam.get(x.projectId), x.status === "done" ? lbl(meta(STATUSES, "done")[1]) : ""]
+        .filter(Boolean).join(" · "),
+      open: () => taskDialog(x) })));
+  if (mag("project")) DB.projects.forEach((p) => uit.push(zkItem("project", p.id, p.name,
+    [["", p.description], ["", p.objective], ["", p.risks], ["", p.dependencies], ["", p.owner]], {
+      kleur: pDomainColor(pDomain(p)), ctx: lbl((meta(PSTAT, p.status) || [])[1] || ["", ""]),
+      open: () => open_("project", p.id) })));
+  if (mag("goal")) DB.goals.forEach((g) => uit.push(zkItem("goal", g.id, `${g.code} ${g.title}`,
+    [["", g.description]], { kleur: slotColor(g.slot), open: () => open_("goal", g.id) })));
+  if (mag("client")) DB.clients.forEach((c) => uit.push(zkItem("client", c.id, c.name,
+    [["", c.notes]], { kleur: slotColor(c.slot), open: () => {
+      UI.planFilter = { client: c.id, scope: "all" }; go("planning");
+    } })));
+
+  /* Een afspraak en zijn notities zijn twee resultaten. Wie op een woord uit
+     de notulen zoekt, wil daar landen en niet in het voorbeeld van de
+     afspraak, waar de notities ingekort staan. */
+  if (mag("meeting")) {
+    const acties = new Map(), punten = new Map();
+    const bij = (map, k, v) => { if (!v) return; if (!map.has(k)) map.set(k, []); map.get(k).push(v); };
+    DB.actions.forEach((a) => bij(acties, a.meetingId, a.text));
+    (DB.agendaPoints || []).forEach((p) => bij(punten, p.meetingId, pointText(p)));
+    const naam = (a) => (typeof a === "string" ? a : [a && a.name, a && a.email].filter(Boolean).join(" "));
+    DB.meetings.forEach((m) => {
+      const datum = dag(m.startsAt);
+      uit.push(zkItem("meeting", m.id, m.title, [
+        ["", m.agenda], ["", m.location], ["", (m.categories || []).join(", ")],
+        ["", (m.attendees || []).map(naam).join(", ")]], {
+          date: datum, ctx: isAllDay(m) ? tr("m_wk_allday") : fmtTime(m.startsAt),
+          open: () => meetingPeek(m.id) }));
+      const a = acties.get(m.id) || [], p = punten.get(m.id) || [];
+      if (m.notes || m.decisions || a.length || p.length) uit.push(zkItem("note", `n-${m.id}`, m.title, [
+        [tr("m_notes"), m.notes], [tr("m_decisions"), m.decisions],
+        [tr("m_actions"), a.join("\n")], [tr("zk_points"), p.join("\n")]],
+        { date: datum, ctxVeld: true, open: () => open_("meeting", m.id) }));
+    });
+  }
+  if (mag("transcript")) {
+    const kop = (k) => { const r = TR_SECTIES.find(([kk]) => kk === k); return r ? lbl(r[1]) : k; };
+    (DB.transcripts || []).forEach((t) => {
+      const s = t.secties || {};
+      uit.push(zkItem("transcript", t.id, t.title, [
+        ...Object.keys(s).map((k) => [kop(k), s[k]]),
+        [tr("m_actions"), (t.acties || []).map((a) => (a.person ? `${a.person}: ${a.text}` : a.text)).join("\n")]],
+        { date: t.day, ctxVeld: true, open: () => trOpen(t.id) }));
+    });
+  }
+  if (mag("article")) {
+    const bron = new Map(DB.sources.map((s) => [s.id, s.name]));
+    DB.articles.forEach((a) => uit.push(zkItem("article", a.id, a.title,
+      [["", a.takeaway], ["", a.note], ["", a.url]],
+      { date: a.addedAt, ctx: bron.get(a.sourceId) || "", open: () => articleDialog(a) })));
+  }
+  if (mag("news")) (DB.news || []).forEach((n) => uit.push(zkItem("news", n.id, n.title,
+    [["", n.what], ["", n.why], ["", n.source], ["", n.mail]],
+    { date: n.firstSeen, ctx: n.source || "", open: () => zkNieuws(n) })));
+  if (mag("webinar")) (DB.webinars || []).forEach((w) => uit.push(zkItem("webinar", w.id, w.title,
+    [["", w.what], ["", w.kind], ["", w.source], ["", w.location], ["", w.when]],
+    { date: w.startsAt || w.day, ctx: w.source || "", open: () => zkWebinar(w) })));
+  if (mag("tip")) (DB.tips || []).forEach((t) => uit.push(zkItem("tip", t.id, t.title,
+    [["", t.body], ["", t.why], ["", t.notes], ["", t.audience]],
+    { date: t.plannedFor || dag(t.sentAt), ctx: t.tool || "", open: () => tipDialog(t) })));
+  if (mag("idea")) (DB.ideas || []).forEach((i) => uit.push(zkItem("idea", i.id, i.title,
+    [["", i.body], ["", i.source], ["", i.rationale]],
+    { date: i.createdAt, open: () => zkIdee(i) })));
+  if (mag("source")) (DB.sources || []).forEach((s) => uit.push(zkItem("source", s.id, s.name,
+    [["", s.what], ["", s.why], ["", s.tag], ["", s.url]], { open: () => sourceDialog(s) })));
+  // Mail staat alleen in het geheugen, dus alleen als de agendamap al gelezen is.
+  if (mag("mail") && MAIL && Array.isArray(MAIL.messages)) MAIL.messages.forEach((m) => {
+    const van = m.from || {};
+    uit.push(zkItem("mail", m.id, m.subject, [["", m.preview], ["", [van.name, van.email].filter(Boolean).join(" ")]],
+      { date: dag(m.date), ctx: van.name || van.email || "", open: () => zkMail(m) }));
+  });
+  return uit;
+}
+
+/* Rangorde: eerst wat het zoekwoord in de titel heeft, dan wat recent is,
+   dan wat het vaakst raak is. Recent gaat in grove blokken (week, maand,
+   kwartaal, jaar); per dag zou één dag verschil alles beslissen en telde het
+   aantal treffers nooit mee. Een afspraak van volgende week is ook recent. */
+function zkZoek(index, woorden) {
+  const nu = Date.now();
+  const blok = (ts) => {
+    if (Number.isNaN(ts)) return 2;   // zonder datum: een project of doel is gewoon van nu
+    const d = Math.abs(nu - ts) / 864e5;
+    return d <= 7 ? 5 : d <= 31 ? 4 : d <= 92 ? 3 : d <= 365 ? 1 : 0;
+  };
+  const hits = [];
+  for (const it of index) {
+    // Alle woorden moeten erin staan, maar niet per se in hetzelfde veld.
+    if (!woorden.every((w) => it.hay.includes(w))) continue;
+    let titel = 0, n = 0;
+    for (const w of woorden) {
+      if (it.titleN.includes(w)) titel++;
+      for (let p = it.hay.indexOf(w); p !== -1 && n < 99; p = it.hay.indexOf(w, p + w.length)) n++;
+    }
+    hits.push({ it, titel: titel === woorden.length ? 2 : titel ? 1 : 0, blok: blok(it.ts), n,
+      afstand: Number.isNaN(it.ts) ? Infinity : Math.abs(nu - it.ts) });
+  }
+  return hits.sort((a, b) => b.titel - a.titel || b.blok - a.blok || b.n - a.n || a.afstand - b.afstand);
+}
+
+/* Van genormaliseerde tekst terug naar de echte, per teken. Zo wordt een "é"
+   die als e plus accentteken in de tekst stond toch in zijn geheel gemarkeerd,
+   en verschuift de markering niet. */
+function zkMap(raw) {
+  const map = [];
+  let n = "";
+  for (let i = 0; i < raw.length;) {
+    const ch = String.fromCodePoint(raw.codePointAt(i));
+    const k = zkNorm(ch);
+    for (let j = 0; j < k.length; j++) map.push(i);
+    n += k; i += ch.length;
+  }
+  return { n, map };
+}
+
+// Elk zoekwoord in <mark>; al het andere gaat door esc(), ook tussen de markeringen.
+function zkMark(raw, woorden) {
+  const { n, map } = zkMap(raw);
+  const eind = (b) => (b < map.length ? map[b] : raw.length);
+  const stukken = [];
+  woorden.forEach((w) => {
+    for (let p = n.indexOf(w); p !== -1; p = n.indexOf(w, p + w.length)) stukken.push([map[p], eind(p + w.length)]);
+  });
+  stukken.sort((a, b) => a[0] - b[0]);
+  let html = "", tot = 0;
+  stukken.forEach(([s, e]) => {
+    if (e <= tot) return;
+    const van = Math.max(s, tot);
+    html += `${esc(raw.slice(tot, van))}<mark>${esc(raw.slice(van, e))}</mark>`;
+    tot = e;
+  });
+  return html + esc(raw.slice(tot));
+}
+
+/* Het stukje tekst rond de eerste treffer, zo'n zestig tekens aan elke kant,
+   afgerond op hele woorden. Was alleen de titel raak, dan het begin van de
+   tekst: dan zie je toch waar het over gaat. */
+function zkFragment(it, woorden) {
+  for (let i = 0; i < it.f.length; i++) {
+    const norm = it.fN[i], raw = it.f[i][1];
+    let a = -1, b = -1;
+    if (norm.length === raw.length) {
+      woorden.forEach((w) => { const p = norm.indexOf(w); if (p !== -1 && (a === -1 || p < a)) { a = p; b = p + w.length; } });
+    } else {
+      // Niet één op één (losse accenttekens): opnieuw zoeken in de per teken opgebouwde versie.
+      const m = zkMap(raw);
+      woorden.forEach((w) => {
+        const p = m.n.indexOf(w);
+        if (p !== -1 && (a === -1 || m.map[p] < a)) {
+          a = m.map[p]; b = p + w.length < m.map.length ? m.map[p + w.length] : raw.length;
+        }
+      });
+    }
+    if (a === -1) continue;
+    let s = Math.max(0, a - ZK_RAND), e = Math.min(raw.length, b + ZK_RAND);
+    // Niet midden in een woord beginnen of ophouden.
+    if (s > 0) { const sp = raw.slice(s, a).search(/\s/); if (sp !== -1) s += sp + 1; }
+    if (e < raw.length) { const m2 = /\s\S*$/.exec(raw.slice(b, e)); if (m2) e = b + m2.index; }
+    const stuk = raw.slice(s, e).replace(/\s+/g, " ").trim();
+    return { html: `${s > 0 ? "… " : ""}${zkMark(stuk, woorden)}${e < raw.length ? " …" : ""}`, veld: it.f[i][0] };
+  }
+  const begin = it.f.length ? it.f[0][1].replace(/\s+/g, " ").trim() : "";
+  return { html: begin ? esc(truncate(begin, ZK_RAND * 2)) : "", veld: "" };
+}
+
+/* Na het openen van een pagina: naar de regel scrollen en hem even laten
+   oplichten. Staat hij er niet - een kaart die alleen open items toont, een
+   webinar dat al voorbij is - dan het venster van het ding zelf. */
+function zkToon(vind, anders) {
+  setTimeout(() => {
+    const el = vind();
+    if (!el) { if (anders) anders(); return; }
+    el.scrollIntoView({ block: "center" });
+    el.classList.remove("zk-flits"); void el.offsetWidth; el.classList.add("zk-flits");
+    setTimeout(() => el.classList.remove("zk-flits"), 1900);
+  }, 40);
+}
+const zkMetTitel = (sel, titel) => [...document.querySelectorAll(`#view ${sel}`)]
+  .find((e) => e.textContent.trim() === String(titel || "").trim()) || null;
+
+/* Een nieuwsitem dat je al bewaarde, is nu een artikel: dat opent. De rest
+   staat in de nieuwsanalyse op Kennis, in het laagje waar het nu ligt. */
+function zkNieuws(n) {
+  const art = n.articleId && DB.articles.find((a) => a.id === n.articleId);
+  if (art) { articleDialog(art); return; }
+  UI.knowFilter.view = "round";
+  UI.nwsDicht = false;
+  UI.nwsView = !nwsDezeWeek(n) ? "past" : n.status === "ignored" ? "read" : "open";
+  go("knowledge");
+  zkToon(() => zkMetTitel(".src-n", n.title)?.closest("li"));
+}
+
+function zkWebinar(w) {
+  const m = wbnMeetingOf(w);
+  const anders = () => (m ? meetingPeek(m.id) : wbnDialog(w));
+  if (wbnVoorbij(w)) { anders(); return; }
+  const lopend = ["sent", "wait", "picked", "local"].includes(wbnStatus(w));
+  UI.knowFilter.view = "round";
+  UI.wbnAf = w.status !== "open" && !lopend;
+  if (foldDicht("wbn")) { UI.fold = UI.fold || {}; UI.fold.wbn = "open"; }
+  go("knowledge");
+  zkToon(() => zkMetTitel(".sug-txt", w.title)?.closest("li"), anders);
+}
+
+function zkIdee(i) {
+  UI.ideaFilter = "all";
+  go("ideas");
+  zkToon(() => zkMetTitel("article h3", i.title)?.closest("article"), () => classifyDialog(i));
+}
+
+function zkMail(m) {
+  if (!m.webLink) { toast(tr("zk_mail_nolink")); return; }
+  window.open(m.webLink, "_blank", "noopener,noreferrer");
+}
+
+/* Spring naar de week van een verslag en zet zijn dag open. Een functie en
+   niet alleen een knop, zodat zoeken op precies dezelfde plek uitkomt. */
+function trOpen(id) {
+  const doel = (DB.transcripts || []).find((x) => x.id === id);
+  if (doel) {
+    UI.trWeek = Math.min(0, trWeekVan(doel.day));
+    if (UI.trDagDicht) delete UI.trDagDicht[doel.day];
+  }
+  UI.trOpen = { [id]: true }; UI.trSel = id; UI.trFilter = "all";
+  // Vanuit het voorbeeld van een afspraak: dat venster gaat eerst dicht.
+  if (dlg.open) dlg.close();
+  UI.detail = null;
+  go("transcripts");
+  setTimeout(() => {
+    const el2 = document.getElementById(`tr-${id}`);
+    if (el2) el2.scrollIntoView({ block: "center" });
+  }, 30);
+}
+
 function jumpDialog() {
   /* Search only reaches what the rail reaches, otherwise switching a tab off
      leaves a back door straight into it. */
@@ -14595,11 +14927,18 @@ function jumpDialog() {
           hint: p ? p.name : "", act: () => taskDialog(x) };
       })),
   ];
+  /* Met een zoekwoord doen alleen de vaste bestemmingen nog op naam mee; de
+     rest komt uit de index, met de tekst eromheen. */
+  const vast = rows.filter((r) => r.kind === tr("k_goto") || r.kind === tr("k_action"));
+  vast.forEach((r) => { r.n = zkNorm(r.label); });
   onSubmitFn = null; onDeleteFn = null;
   if (dlg.open) dlg.close();
-  dlg.innerHTML = `<div class="jmp-h">
+  // Wat het vorige venster achterliet, hoort niet bij de zoekbalk.
+  dlg.classList.remove("wide");
+  delete dlg.dataset.peek;
+  dlg.innerHTML = `<div class="jmp-h zk-h">
       ${ico("search", "ico mut", 17)}
-      <input id="jq" placeholder="${esc(tr("search_ph"))}" autocomplete="off" spellcheck="false">
+      <input id="jq" placeholder="${esc(tr("zk_ph"))}" autocomplete="off" spellcheck="false">
       <button type="button" class="dlg-x" id="jx" aria-label="${esc(tr("search_close"))}"
         style="position:static;width:28px;height:28px">${ico("close", "", 15)}</button>
     </div>
@@ -14612,43 +14951,98 @@ function jumpDialog() {
   dlg.showModal();
   $("#jx").onclick = () => dlg.close();
   const q = $("#jq"), ul = $("#jl");
-  let idx = 0, shown = rows;
-  /* Gegroepeerd op soort, met het kopje alleen waar de soort wisselt. Zo lees
-     je de lijst als drie korte lijstjes in plaats van als veertig regels. */
+  // De index komt pas bij de eerste letter: wie alleen even ergens heen springt, wacht er niet op.
+  let index = null, woorden = [], groepen = [], sel = [], idx = 0, meer = {}, wacht = null;
+
+  const tegel = (kleur, icoon) => `<span class="ico-tile" style="--it:${kleur};width:26px;height:26px;border-radius:8px">${ico(icoon || "tasks", "", 13)}</span>`;
+  const rijHtml = (r, i) => `<li><button type="button" data-i="${i}" class="jmp-i ${i === idx ? "on" : ""}">
+      ${tegel(r.kleur, r.icon)}
+      <span class="jmp-t">${esc(r.label)}</span>
+      ${r.hint ? `<span class="jmp-n">${esc(r.hint)}</span>` : ""}
+    </button></li>`;
+  const hitHtml = (h, i) => {
+    const it = h.it, [icoon, kleur] = ZK_SOORT[it.type];
+    // Het fragment pas maken als de regel getoond wordt, en dan maar één keer.
+    if (!h.frag) h.frag = zkFragment(it, woorden);
+    const soort = tr(`zk_t_${it.type}`), ctx = it.ctxVeld ? h.frag.veld : it.ctx;
+    // "Notities · Notities" zegt niets extra: dan alleen de soort.
+    const waar = [soort, ctx !== soort ? ctx : "", it.dag ? fmtDate(it.dag) : ""].filter(Boolean).join(" · ");
+    return `<li><button type="button" data-i="${i}" class="jmp-i zk-i ${i === idx ? "on" : ""}">
+      ${tegel(it.kleur || kleur, icoon)}
+      <span class="zk-tx">
+        <span class="jmp-t">${zkMark(it.title, woorden)}</span>
+        <span class="zk-m">${esc(waar)}</span>
+        ${h.frag.html ? `<span class="zk-s">${h.frag.html}</span>` : ""}
+      </span>
+    </button></li>`;
+  };
+
+  /* Gegroepeerd op soort, met een teller per groep. Zonder zoekwoord is het de
+     oude lijst om ergens heen te springen; met zoekwoord staan de groepen in
+     de volgorde van hun beste treffer. */
   const paint = () => {
-    let vorige = "";
-    const lijst = shown.slice(0, 40);
-    ul.innerHTML = lijst.map((r, i) => {
-      const kop = r.kind !== vorige ? `<li class="jmp-g">${esc(r.kind)}</li>` : "";
-      vorige = r.kind;
-      return `${kop}<li><button type="button" data-i="${i}" class="jmp-i ${i === idx ? "on" : ""}">
-        <span class="ico-tile" style="--it:${r.kleur};width:26px;height:26px;border-radius:8px">${ico(r.icon || "tasks", "", 13)}</span>
-        <span class="jmp-t">${esc(r.label)}</span>
-        ${r.hint ? `<span class="jmp-n">${esc(r.hint)}</span>` : ""}
-      </button></li>`;
-    }).join("")
-      || `<li class="jmp-leeg">${esc(tr("nothing_matches"))}</li>`;
+    sel = [];
+    let html = "";
+    groepen.forEach((g) => {
+      html += `<li class="jmp-g">${esc(g.label)}${g.hits ? `<span class="zk-n">${g.hits.length}</span>` : ""}</li>`;
+      if (g.rows) { g.rows.forEach((r) => { html += rijHtml(r, sel.length); sel.push({ act: r.act }); }); return; }
+      const limiet = Math.min(ZK_MAX, (groepen.length === 1 ? ZK_MAX : ZK_PER_GROEP) + (meer[g.key] || 0));
+      g.hits.slice(0, limiet).forEach((h) => { html += hitHtml(h, sel.length); sel.push({ act: h.it.open }); });
+      const rest = Math.min(g.hits.length, ZK_MAX) - limiet;
+      if (rest > 0) {
+        html += `<li><button type="button" data-i="${sel.length}" class="jmp-i zk-more ${sel.length === idx ? "on" : ""}">
+          ${esc(tr("zk_more", Math.min(rest, ZK_STAP)))}</button></li>`;
+        sel.push({ meer: g.key });
+      }
+    });
+    ul.innerHTML = html || `<li class="jmp-leeg">${esc(tr("nothing_matches"))}</li>`;
     const actief = ul.querySelector(".jmp-i.on");
     if (actief) actief.scrollIntoView({ block: "nearest" });
   };
   const filter = () => {
-    const s = q.value.trim().toLowerCase();
-    shown = s ? rows.filter((r) => r.label.toLowerCase().includes(s)) : rows;
-    idx = 0; paint();
+    clearTimeout(wacht); wacht = null;
+    woorden = [...new Set(zkNorm(q.value).split(/\s+/).filter(Boolean))];
+    idx = 0; meer = {}; groepen = [];
+    if (!woorden.length) {
+      // Het kopje alleen waar de soort wisselt: drie korte lijstjes in plaats van veertig regels.
+      rows.slice(0, 40).forEach((r) => {
+        const laatste = groepen[groepen.length - 1];
+        if (laatste && laatste.label === r.kind) laatste.rows.push(r);
+        else groepen.push({ label: r.kind, rows: [r] });
+      });
+    } else {
+      if (!index) index = zkBouw();
+      const naar = vast.filter((r) => woorden.every((w) => r.n.includes(w)));
+      if (naar.length) groepen.push({ label: tr("k_goto"), rows: naar });
+      const per = new Map();
+      zkZoek(index, woorden).forEach((h) => {
+        if (!per.has(h.it.type)) per.set(h.it.type, []);
+        per.get(h.it.type).push(h);
+      });
+      per.forEach((hits, key) => groepen.push({ key, label: tr(`zk_g_${key}`), hits }));
+    }
+    paint();
   };
-  paint();
-  q.oninput = filter;
+  const kies = (i) => {
+    const s = sel[i];
+    if (!s) return;
+    if (s.meer) { meer[s.meer] = (meer[s.meer] || 0) + ZK_STAP; idx = i; paint(); q.focus(); return; }
+    dlg.close(); s.act();
+  };
+  filter();
+  q.oninput = () => { clearTimeout(wacht); wacht = setTimeout(filter, 120); };
   q.onkeydown = (e) => {
-    if (e.key === "ArrowDown") { idx = Math.min(shown.length - 1, idx + 1); paint(); e.preventDefault(); }
+    if (e.key === "ArrowDown") { idx = Math.min(sel.length - 1, idx + 1); paint(); e.preventDefault(); }
     else if (e.key === "ArrowUp") { idx = Math.max(0, idx - 1); paint(); e.preventDefault(); }
-    else if (e.key === "Enter") { e.preventDefault(); const r = shown[idx]; if (r) { dlg.close(); r.act(); } }
+    // Enter vlak na het typen: eerst de zoekopdracht afmaken, anders open je wat er nog van daarnet stond.
+    else if (e.key === "Enter") { e.preventDefault(); if (wacht) filter(); kies(idx); }
     // Belt and braces: <dialog> closes on Escape natively, but only if the
     // event is not swallowed somewhere above us.
     else if (e.key === "Escape") { e.preventDefault(); dlg.close(); }
   };
   ul.onclick = (e) => {
     const b = e.target.closest("button[data-i]");
-    if (b) { dlg.close(); shown[Number(b.dataset.i)]?.act(); }
+    if (b) kies(Number(b.dataset.i));
   };
   setTimeout(() => q.focus(), 30);
 }
@@ -14905,24 +15299,8 @@ document.addEventListener("click", (e) => {
       else UI.trDagDicht[el.dataset.v] = true;
       render(); break;
     }
-    case "tr-open": {
-      /* Spring naar de week van dat verslag en zet zijn dag open. */
-      const doel = (DB.transcripts || []).find((x) => x.id === id);
-      if (doel) {
-        UI.trWeek = Math.min(0, trWeekVan(doel.day));
-        if (UI.trDagDicht) delete UI.trDagDicht[doel.day];
-      }
-      UI.trOpen = { [id]: true }; UI.trSel = id; UI.trFilter = "all";
-      // Vanuit het voorbeeld van een afspraak: dat venster gaat eerst dicht.
-      if (dlg.open) dlg.close();
-      UI.detail = null;
-      go("transcripts");
-      setTimeout(() => {
-        const el2 = document.getElementById(`tr-${id}`);
-        if (el2) el2.scrollIntoView({ block: "center" });
-      }, 30);
-      break;
-    }
+    // Spring naar de week van dat verslag en zet zijn dag open; zie trOpen.
+    case "tr-open": trOpen(id); break;
     /* Een actie uit een verslag wordt pas een taak als jij hem doorzet. Het
        venster gaat open met de tekst erin; pas na opslaan telt hij als gestuurd,
        zodat annuleren hem niet stilletjes afvinkt. */
