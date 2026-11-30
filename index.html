@@ -1167,9 +1167,8 @@ a.btn{text-decoration:none}
    min-height 100% rekt hem daarna op tot die van het rooster. */
 .tp-side{display:flex;flex-direction:column;gap:6px;padding:10px;
   border-radius:12px;background:var(--surface-2);height:0;min-height:100%;overflow:auto;overscroll-behavior:contain}
-/* Plan mijn week blijft onderaan in beeld, ook als je door de taken scrolt. */
-.tp-side>.btn:last-child{position:sticky;bottom:-10px;flex:none;
-  box-shadow:0 -8px 0 var(--surface-2),0 0 0 1px var(--border)}
+/* Plan mijn week staat bovenaan, en blijft daar ook als je door de taken scrolt. */
+.tp-pw{position:sticky;top:-10px;z-index:1;justify-content:center;box-shadow:0 -10px 0 var(--surface-2)}
 .tp-side>*{flex:none}
 @media (max-width:900px){
   .tp-lay{grid-template-columns:minmax(0,1fr)}
@@ -6873,10 +6872,10 @@ function tpWeek(monday, gridHtml) {
       <div class="tp-h"><span class="tp-ht">${esc(tr("tp_strip"))} <span class="tab">${lijst.length}</span></span>
         <button type="button" class="btn icon sm ghost tp-dicht" data-act="card-fold" data-v="tp-strook" aria-expanded="true"
           title="${esc(tr("tp_strip_close"))}" aria-label="${esc(tr("tp_strip_close"))}">${ico("chevright", "", 13)}</button></div>
+      <button type="button" class="btn sm tp-pw" data-act="tp-plan-week" data-v="${monday}"
+        title="${esc(tr("tp_plan_week_t"))}">${ico("sparkle", "", 13)} ${esc(tr("tp_plan_week"))}</button>
       <p class="xs mut" style="margin:0">${esc(tr("tp_strip_d"))}</p>
       ${lijst.map(item).join("")}
-      <button type="button" class="btn sm outline" data-act="tp-plan-week" data-v="${monday}"
-        title="${esc(tr("tp_plan_week_t"))}">${ico("sparkle", "", 13)} ${esc(tr("tp_plan_week"))}</button>
     </aside>` : "";
   if (!bar && !strook) return gridHtml;
   return `${bar}<div class="tp-lay${strook ? "" : " solo"}"><div class="tp-main">${gridHtml}</div>${strook}</div>`;
