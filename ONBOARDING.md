@@ -242,8 +242,12 @@ stappen erbij. Geef ze precies deze namen.
 
 1. **Office 365 Outlook → Send an HTTP request.** Noem de stap `Antwoorden`.
    - **URI**, via `fx`:
-     `concat('https://graph.microsoft.com/v1.0/me/messages?$select=conversationId,from,receivedDateTime&$top=999&$orderby=receivedDateTime%20desc&$filter=receivedDateTime%20ge%20', formatDateTime(addDays(utcNow(), -35), 'yyyy-MM-ddTHH:mm:ssZ'))`
+     `concat('https://graph.microsoft.com/v1.0/me/messages?$select=conversationId,from,receivedDateTime,subject&$top=999&$orderby=receivedDateTime%20desc&$filter=receivedDateTime%20ge%20', formatDateTime(addDays(utcNow(), -35), 'yyyy-MM-ddTHH:mm:ssZ'))`
    - **Method:** `GET`
+
+   > **Had je deze stap al?** Voeg dan in de URI `,subject` toe achter
+   > `receivedDateTime`, zoals hierboven. Aan het onderwerp herkent de app een
+   > afwezigheidsbericht; zonder onderwerp telt dat nog als antwoord.
 2. **OneDrive voor Bedrijven → Bestand maken.**
    - **Mappad:** `/AI operating system/Agenda`
    - **Bestandsnaam**, via `fx`:
@@ -281,6 +285,11 @@ Wat de app ermee doet:
   een mail aan jezelf telt niet.
 - Stuurde je zelf al een herinnering in hetzelfde gesprek, dan telt vanaf die
   herinnering.
+- Een afwezigheidsbericht, een leesbevestiging of een melding dat de bezorging
+  vertraagd is, telt niet als antwoord. Komt er een melding dat de mail niet
+  is aangekomen, dan blijft hij staan met *niet bezorgd* erbij.
+- Antwoordt iemand met een nieuwe mail in plaats van op Beantwoorden te
+  klikken, dan ziet de app dat niet. Klik dan zelf op *Antwoord binnen*.
 - Wat in je map staat, staat er altijd op. Kwam er inmiddels antwoord, dan
   staat er *antwoord binnen* bij, zodat je hem uit de map kunt halen.
 - Per mail: openen in Outlook (om een herinnering te sturen), een taak maken,

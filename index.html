@@ -3168,6 +3168,9 @@ const STR = {
   wa_days_1:["1 working day","1 werkdag"],
   wa_folder:["in your folder","in je map"],
   wa_replied:["reply received","antwoord binnen"],
+  wa_bounced:["not delivered","niet bezorgd"],
+  wa_bounced_d:["A notice came back saying this email did not arrive. Check the address.",
+                "Er kwam een melding terug dat deze mail niet is aangekomen. Controleer het adres."],
   wa_nosubject:["(no subject)","(geen onderwerp)"],
   wa_open:["Open in Outlook to send a reminder","Openen in Outlook om een herinnering te sturen"],
   wa_task:["Make a task","Maak taak"],
@@ -16918,6 +16921,20 @@ const WA_VRAAG = /\?|\b(kun|kan|kunnen|zou|zouden|wil|wilt|willen) (je|jij|u|jul
 const WA_GEEN = /^\s*(bedankt|dank (je|u)|dankjewel|dank voor|top[,!. ]|ter info|ter kennisname|fyi|thanks|thank you|prima[,!. ]|helder[,!. ])/i;
 const WA_AUTO = /^\s*(automatisch antwoord|automatic reply|out of office|afwezig)\b/i;
 
+/* Niet alles wat in een gesprek terugkomt, is een antwoord. Een
+   afwezigheidsbericht of leesbevestiging zegt niets over je vraag, en een
+   onbestelbaar-melding betekent juist dat er nooit antwoord kan komen. Zonder
+   onderwerp (een antwoordenbestand van vóór die kolom) is een onbestelbaar-
+   melding nog wel aan de afzender te herkennen; dan telt hij alleen niet. */
+const WA_SYSTEEM = /^(postmaster|mailer-daemon|mail-daemon|microsoftexchange[0-9a-f]*)@/i;
+const WA_ONBESTELBAAR = /^\s*(onbestelbaar|niet bezorgd|bezorging mislukt|undeliverable|undelivered|delivery (has )?failed|mail delivery failed|delivery status notification \(failure\)|returned mail|unzustellbar)\b/i;
+const WA_GEEN_ANTWOORD = /^\s*((automatisch antwoord|automatic reply|auto[- ]?reply|out of office|afwezig|abwesend|réponse automatique)\b|(gelezen|niet gelezen|read|not read|bezorging vertraagd|delayed|delivery delayed)\s*:)/i;
+function waSoort(van, onderwerp) {
+  if (WA_ONBESTELBAAR.test(onderwerp)) return "onbestelbaar";
+  if (WA_SYSTEEM.test(van) || WA_GEEN_ANTWOORD.test(onderwerp)) return "automatisch";
+  return "antwoord";
+}
+
 async function waRead(dir) {
   try {
     const lees = async (re) => {
@@ -16929,7 +16946,7 @@ async function waRead(dir) {
     const ant = await lees(/^antwoorden-.*\.json$/i);
     const wacht = await lees(/^wachtend-.*\.json$/i);
     if (!ant && !wacht) { WA = null; return null; }
-    const replies = new Map();
+    const replies = new Map(), bounces = new Map();
     /* Graph geeft hooguit 999 berichten, de nieuwste eerst. Is de lijst vol,
        dan weet de app van alles vóór het oudste bericht niet of er antwoord
        kwam; die verzonden mail laat hij dan liever weg dan dat hij hem
@@ -16942,8 +16959,12 @@ async function waRead(dir) {
       const gesprek = x.conversationId || x.thread;
       const ms = Date.parse(x.receivedDateTime || x.date || "");
       if (!gesprek || isNaN(ms)) return;
-      if (!replies.has(gesprek)) replies.set(gesprek, []);
-      replies.get(gesprek).push({ van: addrOf(x.from).email, ms });
+      const van = addrOf(x.from).email;
+      const soort = waSoort(van, String(x.subject || ""));
+      if (soort === "automatisch") return;
+      const doel = soort === "onbestelbaar" ? bounces : replies;
+      if (!doel.has(gesprek)) doel.set(gesprek, []);
+      doel.get(gesprek).push({ van, ms });
     });
     const waiting = (wacht ? wacht.lijst : []).map((x) => ({
       id: x.id || "",
@@ -16955,7 +16976,7 @@ async function waRead(dir) {
       preview: htmlToText(String(x.bodyPreview || x.preview || "")).replace(/\s+/g, " ").trim(),
       webLink: x.webLink || owaLink(x.id),
     })).filter((x) => x.id && !isNaN(x.ms));
-    WA = { replies, waiting, vanaf, heeftAntwoorden: Boolean(ant),
+    WA = { replies, bounces, waiting, vanaf, heeftAntwoorden: Boolean(ant),
       file: ant ? ant.f.name : wacht.f.name, at: (ant || wacht).f.lastModified };
     return WA;
   } catch (e) { WA = null; return null; }
@@ -16987,6 +17008,9 @@ function waLijst(nu = Date.now()) {
   });
   const antwoordNa = (gesprek, ms) => (WA.replies.get(gesprek) || [])
     .some((r) => r.ms > ms + 60000 && r.van && !ikBen(r.van));
+  // Kwam er een onbestelbaar-melding, dan blijft hij staan, met een waarschuwing erbij.
+  const nietBezorgd = (gesprek, ms) => Boolean(gesprek) && ((WA.bounces && WA.bounces.get(gesprek)) || [])
+    .some((r) => r.ms >= ms);
 
   const uit = [];
   const gezien = new Set();
@@ -17002,7 +17026,7 @@ function waLijst(nu = Date.now()) {
     if (m.thread && antwoordNa(m.thread, ms)) return;
     gezien.add(m.thread || m.id);
     uit.push({ id: m.id, thread: m.thread, subject: m.subject, preview: m.preview, ms, aan,
-      webLink: m.webLink, map: false });
+      webLink: m.webLink, map: false, nietBezorgd: nietBezorgd(m.thread, ms) });
   });
   /* Je eigen map: altijd, behalve wat je wegklikte. Kwam er inmiddels
      antwoord, dan staat dat erbij - dan kan hij uit de map. */
@@ -17011,7 +17035,8 @@ function waLijst(nu = Date.now()) {
     const eigen = ikBen(x.from.email) || !x.from.email;
     const aan = eigen ? x.to.filter((p) => !ikBen(p.email)) : [x.from];
     uit.push({ id: x.id, thread: x.thread, subject: x.subject, preview: x.preview, ms: x.ms, aan,
-      webLink: x.webLink, map: true, binnen: Boolean(x.thread && antwoordNa(x.thread, x.ms)) });
+      webLink: x.webLink, map: true, binnen: Boolean(x.thread && antwoordNa(x.thread, x.ms)),
+      nietBezorgd: nietBezorgd(x.thread, x.ms) });
   });
   return uit.map((x) => ({ ...x, dagen: waWerkdagen(x.ms, nu) })).sort((a, b) => a.ms - b.ms);
 }
@@ -17036,7 +17061,8 @@ function waRij(x, { compact = false } = {}) {
       <span class="wa-m">${naam}${x.aan.length > 1 ? ` +${x.aan.length - 1}` : ""}
         <span class="sep">·</span> ${esc(tr(x.dagen === 1 ? "wa_days_1" : "wa_days", x.dagen))}
         ${x.map ? `<span class="tchip">${esc(tr("wa_folder"))}</span>` : ""}
-        ${x.binnen ? `<span class="tchip ok">${esc(tr("wa_replied"))}</span>` : ""}</span>
+        ${x.binnen ? `<span class="tchip ok">${esc(tr("wa_replied"))}</span>` : ""}
+        ${x.nietBezorgd ? `<span class="tchip warn" title="${esc(tr("wa_bounced_d"))}">${esc(tr("wa_bounced"))}</span>` : ""}</span>
       ${!compact && x.preview ? `<span class="wa-p">${esc(x.preview)}</span>` : ""}
     </div>
     <span class="wa-a">
