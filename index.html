@@ -1292,9 +1292,12 @@ a.btn{text-decoration:none}
 .db-rij{display:grid;gap:14px;align-items:stretch;margin-bottom:24px}
 .db-rij>*{min-width:0;margin:0 !important}
 /* Een lijst in een dashboardblok die langer is dan vijf regels, scrolt binnen
-   het blok. Een halve zesde regel en de schaduw onderaan laten zien dat er
-   nog meer is; de schaduw schuift mee en verdwijnt als je aan het eind bent. */
-.db-scroll{max-height:calc(5.5 * var(--db-regel,52px));overflow-y:auto;overscroll-behavior:contain;
+   het blok. Tot en met vijf regels staat hij er gewoon helemaal, zonder
+   scrollbalk: een vaste hoogte sneed er anders net een stukje af als een taak
+   een regel met project en doel had. Scrolt hij wel, dan laten een halve
+   regel en de schaduw onderaan zien dat er meer is; de schaduw schuift mee en
+   verdwijnt als je aan het eind bent. */
+.db-scroll.vol{overflow-y:auto;overscroll-behavior:contain;
   margin-right:-6px;padding-right:6px;
   background:
     linear-gradient(var(--surface) 40%, transparent) top / 100% 18px no-repeat local,
@@ -1308,8 +1311,8 @@ a.btn{text-decoration:none}
    (contain: size), en vult hij daarna de ruimte die er is. */
 .card:has(> .card-b > .db-scroll.vol){display:flex;flex-direction:column}
 .card:has(> .card-b > .db-scroll.vol) > .card-b{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
-.db-scroll.vol{flex:1 1 auto;max-height:none;min-height:0;contain:size;
-  contain-intrinsic-width:0px;contain-intrinsic-height:calc(5.5 * var(--db-regel,52px))}
+.db-scroll.vol{flex:1 1 auto;min-height:0;contain:size;
+  contain-intrinsic-width:0px;contain-intrinsic-height:calc(5.5 * var(--db-regel,58px))}
 .db-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 /* De titel blijft heel; is er te weinig plek, dan wordt de samenvatting ingekort. */
 .db-mini .card-t{flex:0 0 auto;white-space:nowrap}
@@ -5307,8 +5310,8 @@ function viewDashboard() {
         /* Alle taken van vandaag, in een lijst die binnen het blok scrolt
            zodra hij hoger wordt dan vijf regels. Dan blijft de rij even hoog
            en hoef je niet naar Taken om de rest te zien. */
-        (todayAll.length ? `<div class="db-scroll${todayAll.length > DB_MAX ? " vol" : ""}" tabindex="0"
-            aria-label="${esc(tr("todays_focus"))}">${todayAll.map((x) => taskRow(x)).join("")}</div>`
+        (todayAll.length ? `<div class="db-scroll${todayAll.length > DB_MAX
+            ? ` vol" tabindex="0" aria-label="${esc(tr("todays_focus"))}` : ""}">${todayAll.map((x) => taskRow(x)).join("")}</div>`
           : empty(tr("no_due_today"), tr("no_due_today_d"))),
         tr("focus_sub"),
         `<button class="btn sm ghost" data-nav="tasks">${esc(tr("all_tasks"))}</button>`));
