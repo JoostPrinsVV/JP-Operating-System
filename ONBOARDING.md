@@ -334,7 +334,7 @@ Geef die toestemming: zonder schrijfrecht blijft alles in de app.
   "eventId": "",
   "receipt": "bevestiging-k3x9q2m1ab7z-mwxhegsw.json",
   "event": {
-    "subject": "Sparren met Henri",
+    "subject": "Sparren met Sam",
     "body": { "contentType": "HTML", "content": "<p>…</p>" },
     "start": { "dateTime": "2026-12-01T13:00:00", "timeZone": "UTC" },
     "end": { "dateTime": "2026-12-01T14:00:00", "timeZone": "UTC" },
@@ -488,7 +488,7 @@ zonder inleiding of afsluiting:
 
 TAAK: <één zin, wat er concreet moet gebeuren>
 Waarom: <waarom dit nog open lijkt te staan, met datum>
-Bron: <van wie en wanneer, bijvoorbeeld: mail Henri Visser, 12-09>
+Bron: <van wie en wanneer, bijvoorbeeld: mail Sam de Vries, 12-09>
 
 Maximaal 15 punten, de meest waarschijnlijke eerst. Zijn er geen punten,
 schrijf dan alleen: GEEN.

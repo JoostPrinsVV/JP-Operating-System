@@ -1837,8 +1837,8 @@ const STR = {
             "Kreeg je een transcript los toegestuurd? Laat Copilot het samenvatten met de kopjes Samenvatting, Besluiten en Acties, en plak het resultaat hier. Acties zonder naam zijn voor jou."],
   tr_add_meeting:["Meeting","Afspraak"],
   tr_add_text:["Summary from Copilot","Samenvatting van Copilot"],
-  tr_add_ph:["Summary: …\nDecisions: …\nActions:\n- Henri: send the outline\n- check the quote",
-             "Samenvatting: …\nBesluiten: …\nActies:\n- Henri: opzet aanleveren\n- offerte nalopen"],
+  tr_add_ph:["Summary: …\nDecisions: …\nActions:\n- Sam: send the outline\n- check the quote",
+             "Samenvatting: …\nBesluiten: …\nActies:\n- Sam: opzet aanleveren\n- offerte nalopen"],
   tr_add_prompt:["Copy the Copilot prompt","Copilot-prompt kopiëren"],
   tr_add_prompt_ok:["Prompt copied — paste it into Copilot together with the transcript",
                     "Prompt gekopieerd — plak hem in Copilot, samen met het transcript"],
@@ -2632,8 +2632,8 @@ const STR = {
   qa_btn:["Quick add (N)","Snel toevoegen (N)"], qa_title:["Quick add","Snel toevoegen"],
   qa_ph:["e.g. AI policy memo friday 2h #pilot !","bijv. Memo AI-beleid vrijdag 2u #pilot !"],
   qa_empty:["Type one line; what is recognised shows up here.","Typ één regel; wat herkend wordt, verschijnt hier."],
-  qa_help:["friday|tomorrow|3 dec|next week|in 3 days|at 14:00|2h · 30m|#project|! high · !! critical|waiting on Henri",
-           "vrijdag|morgen|3 dec|volgende week|over 3 dagen|om 14:00|2u · 30m|#project|! hoog · !! kritiek|wacht op Henri"],
+  qa_help:["friday|tomorrow|3 dec|next week|in 3 days|at 14:00|2h · 30m|#project|! high · !! critical|waiting on Sam",
+           "vrijdag|morgen|3 dec|volgende week|over 3 dagen|om 14:00|2u · 30m|#project|! hoog · !! kritiek|wacht op Sam"],
   qa_k_title:["Task","Taak"], qa_k_due:["Deadline","Deadline"], qa_k_time:["Block","Blok"],
   qa_k_est:["Estimate","Schatting"], qa_k_proj:["Project","Project"], qa_k_prio:["Priority","Prioriteit"],
   qa_k_wait:["Waiting on","Wacht op"], qa_k_status:["Status","Status"],
@@ -4377,10 +4377,7 @@ const SOURCES = [
    "Bepaalt wat er volgende maand in de goedgekeurde omgeving beschikbaar is."],
   ["DataSnipper · Resources", "https://www.datasnipper.com/resources", "week", "tool", "Leverancier",
    "Blogs, releases en webinars, sterk gericht op agentic automation voor audit.",
-   "Leveranciersmarketing, dus kritisch lezen — maar wel de snelste blik op wat jullie al betalen en nog niet benutten."],
-  ["Engyon · release notes", "", "week", "tool", "Leverancier",
-   "Geen openbare nieuwspagina; loopt via het klantportaal of je contactpersoon.",
-   "Vraag om opname in de release-mailing. Als keyuser wil je de roadmap eerder kennen dan de auditteams."],
+   "Leveranciersmarketing, dus kritisch lezen — maar wel de snelste blik op wat er in de tool bijkomt."],
   ["Anthropic · news", "https://www.anthropic.com/news", "week", "tool", "Modellen",
    "Modelreleases, veiligheidsonderzoek en zakelijke functionaliteit.",
    "Relevant voor de afweging Claude naast Copilot; hier staat wat een nieuw model feitelijk beter doet."],
@@ -5119,7 +5116,7 @@ const STATUS_DOT = {
 };
 function statusHint(t) {
   if (t.status === "done") return "";                 // de doorhaling zegt het al
-  // "Wacht op Henri" zegt meer dan "Wachten", dus dan niet allebei.
+  // "Wacht op Sam" zegt meer dan "Wachten", dus dan niet allebei.
   if (t.status === "waiting" && String(t.waitingOn || "").trim()) return "";
   const m = meta(STATUSES, t.status);
   if (!m) return "";
@@ -8559,7 +8556,7 @@ const plakRegels = (tekst) => String(tekst || "").split(/\n\s*\n/).map((alinea) 
     if (!acc) return r;
     return /^[-*•]/.test(r) ? `${acc}\n${r}` : `${acc} ${r}`;
   }, "")).filter(Boolean).join("\n\n");
-/* "Henri van der Ee: opzet aanleveren" - naam vóór de dubbele punt, en wat
+/* "Sam van den Berg: opzet aanleveren" - naam vóór de dubbele punt, en wat
    erachter staat is de taak. Staat er geen naam, dan hoort hij bij jou. */
 function trAction(regel) {
   const r = String(regel).replace(/^\s*[-*•]\s*/, "").trim();
@@ -9349,7 +9346,7 @@ function isMij(naam) {
   const n = briefNorm(naam);
   if (!n || n === briefNorm(tr("tr_me"))) return true;
   if (DB.profile.name && n === briefNorm(DB.profile.name)) return true;
-  /* In een verslag staat vaak alleen je voornaam ("Joost: plant de kick-off").
+  /* In een verslag staat vaak alleen je voornaam ("Sam: plant de kick-off", als jij Sam heet).
      Eén los woord dat je eigen voornaam is, ben jij. */
   if (DB.profile.name && !n.includes(" ") && n === briefNorm(DB.profile.name).split(" ")[0]) return true;
   const me = (MAIL && MAIL.me) || "";
@@ -9850,7 +9847,7 @@ const peopleDB = () => {
 const ppNorm = (s) => String(s || "").toLowerCase().normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
-/* Outlook schrijft sommige namen als "Prins, Joost". Beide volgordes tellen. */
+/* Outlook schrijft sommige namen als "Jansen, Sam". Beide volgordes tellen. */
 function ppVarianten(naam) {
   const s = String(naam || "").trim();
   const uit = [ppNorm(s)];
@@ -9990,8 +9987,8 @@ function ppLos(id, naam = "") {
 
 /* Wie wordt er met deze naam bedoeld? Eerst de volledige naam; dan een
    voornaam of deel van de naam. Passen er meer, dan beslist de afspraak
-   waar de naam vandaan komt - in een overleg met één Henri is "Henri" die
-   Henri, ook als je "Henri" elders aan een ander hebt gekoppeld. Daarna pas
+   waar de naam vandaan komt - in een overleg met één Sam is "Sam" die
+   Sam, ook als je "Sam" elders aan een ander hebt gekoppeld. Daarna pas
    telt die eerder bevestigde koppeling. Blijven er meer over, dan is het aan
    jou: liever vragen dan een verkeerde koppeling. */
 function ppResolve(naam, m = null) {
@@ -10176,7 +10173,7 @@ function ppKiesDialog(naam, kand) {
   });
 }
 
-/* Initialen zonder tussenvoegsels: Henri van der Ee is HE, niet HV. */
+/* Initialen zonder tussenvoegsels: Sam van den Berg is SB, niet SV. */
 function ppInit(naam) {
   const w = String(naam || "").split(/\s+/).filter((x) => x && !/^(van|der|den|de|het|ter|ten|te|op|in|'t|la|le|du)$/i.test(x));
   return ((w[0] || "?").charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : "")).toUpperCase();
@@ -15295,7 +15292,7 @@ function quickParse(tekst, nu = new Date(), projecten = DB.projects || []) {
   });
 
   /* Wacht op: de naam is het woord erna, met een lidwoord (de accountant) en
-     een achternaam met hoofdletter (Henri Visser). Een tweede woord zonder
+     een achternaam met hoofdletter (Sam de Vries). Een tweede woord zonder
      hoofdletter hoort weer bij de titel. */
   pak(`${L}(?:wacht(?:en)?\\s+op|waiting\\s+(?:on|for)|wait\\s+for)\\s+(?:(de|het|the|een|an?)\\s+)?@?(\\p{L}[\\p{L}'’\\-]*)(?:\\s+@?(\\p{L}[\\p{L}'’\\-]*))?`, (m) => {
     const tweede = m[3] && /^\p{Lu}/u.test(m[3]);
@@ -15303,10 +15300,10 @@ function quickParse(tekst, nu = new Date(), projecten = DB.projects || []) {
     r.status = "waiting";
     return m[3] && !tweede ? m[3] : undefined;
   });
-  // @Henri: het apenstaartje gaat weg, de naam blijft. Een mailadres laat hij staan.
+  // @Sam: het apenstaartje gaat weg, de naam blijft. Een mailadres laat hij staan.
   rest = rest.replace(/(?<![\p{L}\d.@])@(?=\p{L})/gu, "");
 
-  // Een twijfelachtige korte dagnaam als laatste woord: "Review do", "Bel Henri zo".
+  // Een twijfelachtige korte dagnaam als laatste woord: "Review do", "Bel Sam zo".
   if (!r.dueDate) pak(`(?<=\\S\\s+)(${qaAlt(QA_TWIJFEL)})\\s*$`, (m) => datum(weekdag(wd(m[1]))));
 
   /* Een tijd zonder dag is vandaag, of morgen als dat moment al voorbij is.
