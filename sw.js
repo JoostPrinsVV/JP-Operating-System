@@ -46,6 +46,20 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+/* De melding van de timer heeft knoppen (Pauzeren, Hervatten, Stoppen). Een
+   klik daarop geeft de service worker door aan de app, die de timer bijhoudt.
+   Een klik op de melding zelf brengt de app naar voren, of opent hem. */
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const actie = e.action;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((lijst) => {
+    const app = lijst[0];
+    if (actie && app) { app.postMessage({ type: "timer", action: actie }); return; }
+    if (app) return app.focus();
+    return self.clients.openWindow("./");
+  }));
+});
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;

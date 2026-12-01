@@ -3235,6 +3235,21 @@ const STR = {
   db_m_flow:["{0} done this week","{0} afgerond deze week"],
   db_m_count:["{0}","{0}"],
   wa_tile_d:["Mail without a reply","Mail zonder reactie"],
+  pip_title:["Timer","Timer"],
+  pip_open:["Floating timer, stays on top of other programs","Zwevende timer, blijft boven andere programma's"],
+  pip_failed:["The floating timer could not open in this browser.","De zwevende timer kon in deze browser niet openen."],
+  tn_started:["Timer running","Timer loopt"],
+  tn_paused:["Timer paused","Timer gepauzeerd"],
+  s_timer:["Timer","Timer"],
+  s_timer_d:["What happens when you start the timer for your hours.","Wat er gebeurt als je de timer voor je uren start."],
+  s_timer_notify:["Notification when the timer starts","Melding bij het starten van de timer"],
+  s_timer_notify_d:["A Windows notification with Pause and Stop, so you can control the timer from there too.",
+                    "Een melding van Windows met Pauzeren en Stoppen, zodat je de timer ook daar bedient."],
+  s_timer_pip:["Floating timer when the timer starts","Zwevende timer bij het starten"],
+  s_timer_pip_d:["A small window with the clock, Pause and Stop that stays on top of Outlook, Word and the rest. Drag it wherever you like.",
+                 "Een klein venster met de klok, Pauzeren en Stoppen dat boven Outlook, Word en de rest blijft hangen. Sleep het waar je wilt."],
+  s_timer_pip_na:["Not available in this browser; it works in Chrome and Edge on a computer.",
+                  "Niet beschikbaar in deze browser; het werkt in Chrome en Edge op een computer."],
   tt_n_1:["Time spent, from 1 entry","Bestede tijd, uit 1 boeking"],
   tt_n:["Time spent, from {0} entries","Bestede tijd, uit {0} boekingen"],
   tt_of:["{0} of {1}","{0} van {1}"],
@@ -11409,6 +11424,16 @@ function viewSettings() {
         <span class="xs mut">${esc(tr("fc_auto_d"))}</span></span>
     </label>` : ""}`, tr("s_agenda_d"))}
 
+    ${viewOn("hours") ? cardF("set-s_timer", tr("s_timer"), [
+      ["notify", DB.profile.timerNotify !== false, "s_timer_notify", "s_timer_notify_d", true],
+      ["pip", DB.profile.timerPip !== false, "s_timer_pip", PIP_OK ? "s_timer_pip_d" : "s_timer_pip_na", PIP_OK],
+    ].map(([v, aan, t, d, kan]) => `<label class="row" style="gap:9px;margin-bottom:12px;align-items:flex-start;cursor:${kan ? "pointer" : "default"}">
+      <input type="checkbox" role="switch" data-act="timer-pref" data-v="${v}" ${aan && kan ? "checked" : ""} ${kan ? "" : "disabled"}
+        style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+      <span><span class="sm2" style="display:block">${esc(tr(t))}</span>
+        <span class="xs mut">${esc(tr(d))}</span></span>
+    </label>`).join(""), tr("s_timer_d")) : ""}
+
     ${cardF("set-s_tabs", tr("s_tabs"), `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 16px">
       ${switchableViews().map(([v, l, i]) => {
         const on = viewOn(v);
@@ -11643,6 +11668,10 @@ function startTimer({ description, clientId, engagement, billable, taskId, proje
     taskId: taskId || null, projectId: projectId || null,
   };
   save(); render(); toast(tr("h_started"));
+  /* Melding en zwevend venster. Het venster lukt alleen na een klik; start
+     de focusmodus de timer zelf, dan blijft het stil bij de melding. */
+  timerMeld("running");
+  if (DB.profile.timerPip !== false) pipOpen(true);
 }
 function stopTimer(discard) {
   if (!DB.timer) return;
@@ -11651,6 +11680,7 @@ function stopTimer(discard) {
   if (discard) checkpoint(tr("h_timer"));
   const t = DB.timer, mins = timerMinutes();
   DB.timer = null;
+  timerMeldWeg();
 
   if (discard) { save(); render(); toast(tr("h_discarded"), true); return; }
   if (mins < 1) { save(); render(); toast(tr("h_toosmall")); return; }
@@ -12030,6 +12060,7 @@ setTimeout(() => focusCheck(), 0);
 function paintTimerBar() {
   const host = $("#timer-bar");
   if (!host) return;
+  pipPaint();
   if (!DB.timer || !viewOn("hours")) { host.hidden = true; host.innerHTML = ""; return; }
 
   const t = DB.timer, c = clientOf(t.clientId);
@@ -12066,10 +12097,143 @@ function paintTimerBar() {
       ${paused ? ctl("timer-resume", "play", tr("h_resume"))
                : ctl("timer-pause", "pause", tr("h_pause_btn"))}
       ${ctl("timer-stop", "stop", tr("h_stop"), "stop")}
+      ${PIP_OK ? `<button class="tb-btn bin" data-act="timer-pip" aria-label="${esc(tr("pip_open"))}"
+        title="${esc(tr("pip_open"))}">${ico("expand", "ico", 15)}</button>` : ""}
       <button class="tb-btn bin" data-act="timer-discard" aria-label="${esc(tr("h_discard"))}"
         title="${esc(tr("h_discard"))}">${ico("trash", "ico", 15)}</button>
     </span>`;
 }
+/* ---- zwevende timer ------------------------------------------------------
+   Een klein venster dat boven al je programma's blijft hangen, ook als je in
+   Outlook of Word werkt: wat er loopt, de klok, en Pauzeren en Stoppen. Je
+   zet het zelf waar je wilt, onderin je scherm bijvoorbeeld.
+
+   Het is een "document picture-in-picture"-venster: Chrome en Edge op een
+   computer kennen dat, op een telefoon of in andere browsers ontbreekt de
+   knop gewoon. Openen mag een browser alleen na een klik, dus het gaat open
+   als je zelf de timer start (of op de knop in de timerbalk drukt), niet als
+   de focusmodus hem automatisch start. Het venster telt zelf de seconden:
+   het staat in beeld, dus de browser remt het niet af zoals een tabblad op
+   de achtergrond.
+------------------------------------------------------------------------- */
+const PIP_OK = typeof window !== "undefined" && "documentPictureInPicture" in window;
+let PIP = null;
+
+async function pipOpen(stil = false) {
+  if (!PIP_OK || !DB.timer) return;
+  if (PIP && !PIP.closed) { pipPaint(); return; }
+  try {
+    PIP = await window.documentPictureInPicture.requestWindow({ width: 360, height: 128 });
+  } catch (e) {
+    PIP = null;
+    if (!stil) toast(tr("pip_failed"));
+    return;
+  }
+  // De kleuren van de timerbalk, uit de app zelf: zo volgt het venster ook donkere modus.
+  const css = getComputedStyle(document.documentElement);
+  const kleur = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
+  const font = (f) => new URL(`fonts/${f}`, location.href).href;
+  PIP.document.title = tr("pip_title");
+  PIP.document.head.innerHTML = `<meta charset="utf-8"><style>
+    @font-face{font-family:"Plex";src:url("${font("IBMPlexSans-Regular.woff2")}") format("woff2");font-weight:400}
+    @font-face{font-family:"Plex";src:url("${font("IBMPlexSans-Bold.woff2")}") format("woff2");font-weight:700}
+    html,body{margin:0;height:100%}
+    body{font-family:"Plex",system-ui,sans-serif;background:${kleur("--navy", "#13254b")};color:${kleur("--navy-ink", "#fff")};
+      display:flex;align-items:center;gap:12px;padding:10px 14px;box-sizing:border-box;user-select:none}
+    .d{width:10px;height:10px;border-radius:50%;flex:none;background:${kleur("--vv-rood", "#e6332a")}}
+    body.p .d{background:${kleur("--navy-muted", "#9aa6c3")}}
+    .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .n{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .m{font-size:11px;color:${kleur("--navy-muted", "#9aa6c3")};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .k{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+    .b{display:flex;gap:6px;flex:none}
+    button{font:inherit;font-size:12px;font-weight:700;border:0;border-radius:9px;padding:8px 11px;cursor:pointer;
+      background:rgba(255,255,255,.12);color:inherit}
+    button:hover{background:rgba(255,255,255,.2)}
+    button.s{background:#fff;color:${kleur("--navy", "#13254b")}}
+    @media (max-width:300px){.t .m{display:none}.k{font-size:18px}}
+  </style>`;
+  PIP.document.body.innerHTML = `<span class="d"></span>
+    <span class="t"><span class="n"></span><span class="m"></span><span class="k"></span></span>
+    <span class="b"><button type="button" data-a="pz"></button><button type="button" class="s" data-a="stop"></button></span>`;
+  PIP.document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-a]");
+    if (b) {
+      if (b.dataset.a === "pz") (timerPaused() ? resumeTimer : pauseTimer)();
+      else if (b.dataset.a === "stop") stopTimer(false);
+      return;
+    }
+    // Ergens anders in het venster: terug naar de app.
+    try { window.focus(); } catch (err) { /* mag niet altijd */ }
+  });
+  PIP.addEventListener("pagehide", () => { PIP = null; });
+  pipPaint();
+  PIP.setInterval(pipTick, 1000);
+}
+
+/* Alles opnieuw: na starten, pauzeren of een andere omschrijving. Is de timer
+   gestopt, dan gaat het venster dicht. */
+function pipPaint() {
+  if (!PIP || PIP.closed) { PIP = null; return; }
+  if (!DB.timer || !viewOn("hours")) { PIP.close(); PIP = null; return; }
+  const d = PIP.document, t = DB.timer, c = clientOf(t.clientId);
+  d.body.classList.toggle("p", timerPaused());
+  d.querySelector(".n").textContent = t.description || (c ? c.name : tr("h_running"));
+  d.querySelector(".m").textContent = [c ? c.name : tr("h_noclient"),
+    timerPaused() ? tr("h_paused") : tr("h_today_total", fmtH(todayMinutesLive()))].join(" · ");
+  const pz = d.querySelector('[data-a="pz"]');
+  pz.textContent = timerPaused() ? tr("h_resume") : tr("h_pause_btn");
+  d.querySelector('[data-a="stop"]').textContent = tr("h_stop");
+  pipTick();
+}
+function pipTick() {
+  if (!PIP || PIP.closed || !DB.timer) return;
+  PIP.document.querySelector(".k").textContent = fmtHMS(timerMs());
+}
+
+/* ---- melding bij het starten ----------------------------------------------
+   Een melding van Windows met Pauzeren en Stoppen erin, zodat je de timer
+   ook vanuit de meldingen kunt bedienen. Knoppen in een melding kan alleen de
+   service worker; die geeft een klik door aan de app (zie sw.js). Toestemming
+   wordt gevraagd bij de eerste start, want dan druk je zelf op een knop. */
+function timerMeld(staat) {
+  if (DB.profile.timerNotify === false || !DB.timer) return;
+  if (!("Notification" in window) || !navigator.serviceWorker) return;
+  const toon = () => {
+    if (Notification.permission !== "granted") return;
+    const t = DB.timer, c = clientOf(t.clientId);
+    const gepauzeerd = staat === "paused";
+    navigator.serviceWorker.ready.then((r) => r.showNotification(
+      gepauzeerd ? tr("tn_paused") : tr("tn_started"), {
+        body: [t.description || tr("h_running"), c ? c.name : ""].filter(Boolean).join(" · "),
+        tag: "joost-os-timer", renotify: false, silent: true,
+        icon: new URL("icon-192.png", location.href).href,
+        actions: [gepauzeerd ? { action: "resume", title: tr("h_resume") } : { action: "pause", title: tr("h_pause_btn") },
+          { action: "stop", title: tr("h_stop") }],
+      })).catch(() => {});
+  };
+  if (Notification.permission === "default") {
+    try { const p = Notification.requestPermission(); if (p && p.then) p.then(toon).catch(() => {}); } catch (e) { /* oude browser */ }
+  } else toon();
+}
+// Na het stoppen hoort er geen melding met knoppen meer te staan.
+function timerMeldWeg() {
+  if (!navigator.serviceWorker) return;
+  navigator.serviceWorker.ready.then((r) => r.getNotifications({ tag: "joost-os-timer" }))
+    .then((lijst) => lijst.forEach((n) => n.close())).catch(() => {});
+}
+/* Een klik op een knop in de melding komt via de service worker binnen. De
+   melding toont daarna de nieuwe stand, zodat hij blijft kloppen. */
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    const d = e.data || {};
+    if (d.type !== "timer" || !DB.timer) return;
+    if (d.action === "pause") { pauseTimer(); timerMeld("paused"); }
+    else if (d.action === "resume") { resumeTimer(); timerMeld("running"); }
+    else if (d.action === "stop") stopTimer(false);
+  });
+}
+
 function startTick() {
   if (tickHandle) clearInterval(tickHandle);
   tickHandle = setInterval(() => {
@@ -19641,6 +19805,17 @@ document.addEventListener("click", (e) => {
     case "timer-resume": resumeTimer(); break;
     case "timer-stop": stopTimer(false); break;
     case "timer-discard": stopTimer(true); break;
+    case "timer-pip": pipOpen(); break;
+    case "timer-pref": {
+      const k = el.dataset.v === "pip" ? "timerPip" : "timerNotify";
+      DB.profile[k] = DB.profile[k] === false;
+      save(); render();
+      // Aanzetten is een klik: het moment om toestemming voor meldingen te vragen.
+      if (k === "timerNotify" && DB.profile[k] && "Notification" in window && Notification.permission === "default") {
+        try { const p = Notification.requestPermission(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* oude browser */ }
+      }
+      break;
+    }
     case "add-entry": entryDialog(null); break;
     case "book-meeting": bookMeeting(id); break;
     case "edit-entry": entryDialog(DB.timeEntries.find((x) => x.id === id)); break;
