@@ -1302,6 +1302,14 @@ a.btn{text-decoration:none}
     radial-gradient(farthest-side at 50% 0, color-mix(in srgb,var(--ink) 14%,transparent), transparent) top / 100% 7px no-repeat scroll,
     radial-gradient(farthest-side at 50% 100%, color-mix(in srgb,var(--ink) 14%,transparent), transparent) bottom / 100% 7px no-repeat scroll}
 .db-scroll:focus-visible{outline-offset:0}
+/* Is een buurblok in de rij hoger, dan groeit de lijst mee tot de onderkant
+   van zijn blok, in plaats van halverwege op te houden. Daarvoor telt de
+   lijst bij het bepalen van de rijhoogte als vijf en een halve regel
+   (contain: size), en vult hij daarna de ruimte die er is. */
+.card:has(> .card-b > .db-scroll.vol){display:flex;flex-direction:column}
+.card:has(> .card-b > .db-scroll.vol) > .card-b{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.db-scroll.vol{flex:1 1 auto;max-height:none;min-height:0;contain:size;
+  contain-intrinsic-width:0px;contain-intrinsic-height:calc(5.5 * var(--db-regel,52px))}
 .db-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 /* De titel blijft heel; is er te weinig plek, dan wordt de samenvatting ingekort. */
 .db-mini .card-t{flex:0 0 auto;white-space:nowrap}
@@ -5299,7 +5307,8 @@ function viewDashboard() {
         /* Alle taken van vandaag, in een lijst die binnen het blok scrolt
            zodra hij hoger wordt dan vijf regels. Dan blijft de rij even hoog
            en hoef je niet naar Taken om de rest te zien. */
-        (todayAll.length ? `<div class="db-scroll" tabindex="0" aria-label="${esc(tr("todays_focus"))}">${todayAll.map((x) => taskRow(x)).join("")}</div>`
+        (todayAll.length ? `<div class="db-scroll${todayAll.length > DB_MAX ? " vol" : ""}" tabindex="0"
+            aria-label="${esc(tr("todays_focus"))}">${todayAll.map((x) => taskRow(x)).join("")}</div>`
           : empty(tr("no_due_today"), tr("no_due_today_d"))),
         tr("focus_sub"),
         `<button class="btn sm ghost" data-nav="tasks">${esc(tr("all_tasks"))}</button>`));
