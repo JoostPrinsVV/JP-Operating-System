@@ -3236,6 +3236,10 @@ const STR = {
   db_m_count:["{0}","{0}"],
   wa_tile_d:["Mail without a reply","Mail zonder reactie"],
   pip_title:["Timer","Timer"],
+  pip_min:["Make small","Klein maken"],
+  pip_max:["Make large","Groot maken"],
+  pip_closed:["Floating timer closed, the timer keeps running","Zwevende timer gesloten, de timer loopt door"],
+  pip_back:["Bring back","Terughalen"],
   pip_open:["Floating timer, stays on top of other programs","Zwevende timer, blijft boven andere programma's"],
   pip_failed:["The floating timer could not open in this browser.","De zwevende timer kon in deze browser niet openen."],
   tn_started:["Timer running","Timer loopt"],
@@ -12118,12 +12122,31 @@ function paintTimerBar() {
 ------------------------------------------------------------------------- */
 const PIP_OK = typeof window !== "undefined" && "documentPictureInPicture" in window;
 let PIP = null;
+let PIP_SLUIT = false;               // de app sluit het venster zelf (timer gestopt): geen Terughalen
+let PIP_GROOT = null;                // de maat van het grote venster, om na Klein weer naar terug te gaan
+
+/* Klein maken en weer groot. Het venster krimpt echt, zodat het nauwelijks
+   ruimte inneemt; mag dat niet (een oudere browser), dan wordt alleen de
+   inhoud klein. */
+function pipKlein(klein) {
+  if (!PIP || PIP.closed) return;
+  const b = PIP.document.body;
+  try {
+    if (klein) {
+      PIP_GROOT = { w: PIP.innerWidth, h: PIP.innerHeight };
+      PIP.resizeBy(170 - PIP.innerWidth, 48 - PIP.innerHeight);
+    } else if (PIP_GROOT) {
+      PIP.resizeBy(PIP_GROOT.w - PIP.innerWidth, PIP_GROOT.h - PIP.innerHeight);
+    }
+  } catch (e) { /* dan alleen de inhoud */ }
+  b.classList.toggle("klein", klein);
+}
 
 async function pipOpen(stil = false) {
   if (!PIP_OK || !DB.timer) return;
   if (PIP && !PIP.closed) { pipPaint(); return; }
   try {
-    PIP = await window.documentPictureInPicture.requestWindow({ width: 360, height: 128 });
+    PIP = await window.documentPictureInPicture.requestWindow({ width: 400, height: 128 });
   } catch (e) {
     PIP = null;
     if (!stil) toast(tr("pip_failed"));
@@ -12151,22 +12174,40 @@ async function pipOpen(stil = false) {
       background:rgba(255,255,255,.12);color:inherit}
     button:hover{background:rgba(255,255,255,.2)}
     button.s{background:#fff;color:${kleur("--navy", "#13254b")}}
+    button.i{width:30px;height:30px;padding:0;font-size:16px;line-height:1;border-radius:8px;flex:none}
+    .mx{display:none}
+    /* Klein: alleen de stip, de klok en een plus om hem weer groot te maken. */
+    body.klein{gap:9px;padding:6px 8px 6px 12px}
+    body.klein .n,body.klein .m,body.klein .b{display:none}
+    body.klein .k{font-size:17px}
+    body.klein .mx{display:block}
     @media (max-width:300px){.t .m{display:none}.k{font-size:18px}}
   </style>`;
   PIP.document.body.innerHTML = `<span class="d"></span>
     <span class="t"><span class="n"></span><span class="m"></span><span class="k"></span></span>
-    <span class="b"><button type="button" data-a="pz"></button><button type="button" class="s" data-a="stop"></button></span>`;
+    <span class="b"><button type="button" data-a="pz"></button><button type="button" class="s" data-a="stop"></button>
+      <button type="button" class="i" data-a="min" title="${esc(tr("pip_min"))}" aria-label="${esc(tr("pip_min"))}">–</button></span>
+    <button type="button" class="i mx" data-a="max" title="${esc(tr("pip_max"))}" aria-label="${esc(tr("pip_max"))}">+</button>`;
   PIP.document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("[data-a]");
     if (b) {
       if (b.dataset.a === "pz") (timerPaused() ? resumeTimer : pauseTimer)();
       else if (b.dataset.a === "stop") stopTimer(false);
+      else if (b.dataset.a === "min") pipKlein(true);
+      else if (b.dataset.a === "max") pipKlein(false);
       return;
     }
     // Ergens anders in het venster: terug naar de app.
     try { window.focus(); } catch (err) { /* mag niet altijd */ }
   });
-  PIP.addEventListener("pagehide", () => { PIP = null; });
+  /* Dicht via de knop van de browser terwijl de timer nog loopt: dan een
+     melding met Terughalen. Die knop is een klik, dus mag het venster weer
+     open. Gaat hij dicht omdat de timer stopt, dan niet. */
+  PIP.addEventListener("pagehide", () => {
+    PIP = null;
+    if (PIP_SLUIT) { PIP_SLUIT = false; return; }
+    if (DB.timer) tpToast(tr("pip_closed"), tr("pip_back"), () => pipOpen());
+  });
   pipPaint();
   PIP.setInterval(pipTick, 1000);
 }
@@ -12175,7 +12216,7 @@ async function pipOpen(stil = false) {
    gestopt, dan gaat het venster dicht. */
 function pipPaint() {
   if (!PIP || PIP.closed) { PIP = null; return; }
-  if (!DB.timer || !viewOn("hours")) { PIP.close(); PIP = null; return; }
+  if (!DB.timer || !viewOn("hours")) { PIP_SLUIT = true; PIP.close(); PIP = null; return; }
   const d = PIP.document, t = DB.timer, c = clientOf(t.clientId);
   d.body.classList.toggle("p", timerPaused());
   d.querySelector(".n").textContent = t.description || (c ? c.name : tr("h_running"));
