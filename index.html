@@ -1275,6 +1275,20 @@ a.btn{text-decoration:none}
 .qa-f{align-items:center}
 .qa-f .qa-knop{margin-left:auto;display:flex;gap:6px}
 @media (max-width:520px){.qa-f .qa-keys{display:none}.qa-f .qa-knop{width:100%;justify-content:flex-end}}
+/* Wacht op antwoord: onderwerp, wie en hoe lang, met de knoppen ernaast. */
+/* contain: lange onderwerpen staan op één regel en mogen de kolom niet
+   breder duwen dan het scherm; ze worden afgekapt. */
+.wa-l{list-style:none;margin:0;padding:0;contain:inline-size}
+.wa-r{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-top:1px solid var(--border)}
+.wa-r:first-child{border-top:0;padding-top:2px}
+.wa-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wa-t{font-size:13px;font-weight:600;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wa-t a{color:inherit;text-decoration:none}
+.wa-t a:hover{text-decoration:underline}
+.wa-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:11.5px;color:var(--ink-2)}
+.wa-m .tchip{font-size:10.5px;padding:1px 7px}
+.wa-p{font-size:11.5px;color:var(--ink-3);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.wa-a{display:flex;gap:2px;flex:0 0 auto}
 .tl-blok{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;background:none;cursor:pointer;
   font:inherit;color:var(--primary);font-weight:600}
 .tl-blok:hover{text-decoration:underline}
@@ -3143,6 +3157,29 @@ const STR = {
   db_planning:["My planning","Mijn planning"],
   db_news:["AI news round","AI-nieuwsronde"],
   db_sources:["AI news sources","AI-nieuwsbronnen"],
+  db_mailwait:["Awaiting reply","Wacht op antwoord"],
+  wa_title:["Awaiting reply","Wacht op antwoord"],
+  wa_sub:["Mail you sent that asks for an answer","Mail die je stuurde en waar een antwoord op hoort te komen"],
+  wa_sub_n:["{0} mails without a reply yet","{0} mails nog zonder antwoord"],
+  wa_empty:["Nothing is waiting for a reply.","Er wacht niets op antwoord."],
+  wa_nodata:["No reply data yet. Add the two steps from the guide (part 3, Awaiting reply) to your mail flow; after the next round your unanswered mail appears here.",
+             "Nog geen antwoordgegevens. Zet de stappen uit de handleiding (Deel 3, Wacht op antwoord) in je mailstroom; na de volgende ronde staat je onbeantwoorde mail hier."],
+  wa_days:["{0} working days","{0} werkdagen"],
+  wa_days_1:["1 working day","1 werkdag"],
+  wa_folder:["in your folder","in je map"],
+  wa_replied:["reply received","antwoord binnen"],
+  wa_nosubject:["(no subject)","(geen onderwerp)"],
+  wa_open:["Open in Outlook to send a reminder","Openen in Outlook om een herinnering te sturen"],
+  wa_task:["Make a task","Maak taak"],
+  wa_task_title:["Reply from {0}: {1}","Antwoord van {0}: {1}"],
+  wa_in:["Reply received","Antwoord binnen"],
+  wa_none:["No reply needed","Geen antwoord nodig"],
+  wa_gone_in:["Marked as answered","Gemarkeerd als beantwoord"],
+  wa_gone_nvt:["Removed from the list","Van de lijst gehaald"],
+  wa_all:["Show all ({0})","Toon alle ({0})"],
+  wa_less:["Show fewer","Toon minder"],
+  pp_src_mail:["Mail of {0}, no reply yet","Mail van {0}, nog geen antwoord"],
+  wc_g_mail:["Mail without a reply","Mail zonder antwoord"],
   db_tips:["AI tips","AI-tips"],
   db_goals:["Goal progress","Voortgang doelen"],
   db_meetings:["Today's calendar","Agenda vandaag"],
@@ -5064,6 +5101,7 @@ const DASH_DEFAULT = [
   { key: "alert",    col: "top" },
   { key: "focus",    col: "left" },
   { key: "deadlines",col: "left" },
+  { key: "mailwait", col: "left" },
   { key: "flow",     col: "left" },
   { key: "projects", col: "left" },
   { key: "planning", col: "right" },
@@ -5213,6 +5251,7 @@ function viewDashboard() {
   B.planning = planningCard();
   B.news = newsCard();
   B.sources = sourcesCard();
+  B.mailwait = waCard();
   B.tips = tipsCard();
 
   B.goals =
@@ -9949,6 +9988,15 @@ function ppOpenIndex() {
     else voorMij(a.text, m, item);
   });
 
+  /* Mail die op hun antwoord wacht. Het adres is de sleutel van het
+     register; iemand die nooit in je agenda stond, krijgt een pagina op naam. */
+  (waLijst() || []).forEach((x) => x.aan.forEach((p) => {
+    const item = { key: `wm:${x.id}`, soort: "mail", text: x.subject || tr("wa_nosubject"), act: "wa-open",
+      id: x.id, dag: iso(new Date(x.ms)) };
+    if (p.email && reg.byId.has(p.email)) zet(p.email, "theirs", item);
+    else if (p.name && !p.name.includes("@")) voorHen(p.name, null, item);
+  }));
+
   // Bespreekpunten voor een overleg dat nog komt. Hangt er een taak aan,
   // dan staat die er al als taak.
   (DB.agendaPoints || []).filter((p) => p.status === "open" && !p.taskId).forEach((pt) => {
@@ -10102,6 +10150,7 @@ function ppItem(it) {
   const bron = it.soort === "task" ? tr("pp_src_task")
     : it.soort === "tr" ? tr("pp_src_tr", it.bron, fmtDate(it.dag))
     : it.soort === "point" ? tr("pp_src_point", it.bron, fmtDate(it.dag))
+    : it.soort === "mail" ? tr("pp_src_mail", fmtDate(it.dag))
     : tr("pp_src_act", it.bron);
   const laat = it.due && overdue(it.due);
   return `<li class="pp-it">
@@ -10766,7 +10815,13 @@ function wcStap3(wk) {
   const groep = (k, items) => items.length ? `<section style="margin-bottom:16px">
     <h3 class="wc-gt">${esc(tr(k))} <span class="mut">${items.length}</span></h3>
     <ul class="wc-rows">${items.map(rij).join("")}</ul></section>` : "";
-  return (groep("wc_g_wait", taken) + groep("wc_g_others", anderen)) || empty(tr("wc_nowait"));
+  /* Mail zonder antwoord, met dezelfde knoppen als op het dashboard: daar
+     open je de mail om na te gaan, dat is de herinnering. */
+  const mails = waLijst() || [];
+  const mailGroep = mails.length ? `<section style="margin-bottom:16px">
+    <h3 class="wc-gt">${esc(tr("wc_g_mail"))} <span class="mut">${mails.length}</span></h3>
+    <ul class="wa-l">${mails.map((x) => waRij(x)).join("")}</ul></section>` : "";
+  return (groep("wc_g_wait", taken) + groep("wc_g_others", anderen) + mailGroep) || empty(tr("wc_nowait"));
 }
 
 /* ---- stap 4: vooruitkijken ---- */
@@ -16828,6 +16883,206 @@ function mailScore(msg, ctx) {
   return { score, reasons, after: !isNaN(t) && t > ctx.start };
 }
 
+/* ---- wacht op antwoord ---------------------------------------------------
+   Mail die je verstuurde en waar nooit meer iets op kwam, valt stil uit
+   beeld. De mailstroom levert je verzonden mail al (met het gesprek waar hij
+   bij hoort); daarnaast schrijft hij twee kleine bestanden weg:
+   - antwoorden-*.json: van álle mail van de laatste weken, uit alle mappen,
+     alleen het gesprek, de afzender en de datum. Het Postvak IN-deel van de
+     gewone export is daar niet goed genoeg voor: antwoorden belanden in
+     submappen, en daar kijkt die niet.
+   - wachtend-*.json: wat er in je map "01 Wachtend op antwoord" staat.
+
+   Een verzonden mail wacht op antwoord als er daarna niemand anders in dat
+   gesprek iets stuurde, hij een paar werkdagen oud is, en hij om een antwoord
+   vraagt. Dat laatste is een schatting op je eigen tekst: een vraagteken of
+   een verzoek ja, een bedankje of "ter info" nee. Wat in je map staat, heb je
+   er zelf in gezet; dat telt altijd. Wat je wegklikt, onthoudt de app - tot
+   je in hetzelfde gesprek opnieuw iets stuurt.
+
+   Net als de rest van de mail alleen in het geheugen; in de opslag komt
+   alleen wat jij wegklikte.
+------------------------------------------------------------------------- */
+let WA = null;                       // { replies: Map(gesprek -> [{ van, ms }]), waiting: [...], file }
+const WA_DAGEN = 3;                  // zo veel werkdagen wacht je redelijkerwijs
+const WA_VENSTER = 35;               // ouder dan dit telt niet meer als "nog verwacht"
+const waDB = () => {
+  const w = (DB.mailWait = DB.mailWait || {});
+  w.done = w.done || {};
+  return w;
+};
+
+/* Een verzoek of een vraag, in jouw tekst. Woordgrenzen, zodat "graag" niet
+   in "Graagedaan" telt. */
+const WA_VRAAG = /\?|\b(kun|kan|kunnen|zou|zouden|wil|wilt|willen) (je|jij|u|jullie)\b|\b(graag|laat (je|u|jullie)? ?(even )?weten|hoor (graag|het)|ontvang (graag|ik)|verzoek|vraag|reactie|akkoord|bevestig|terugkoppeling|feedback|let me know|could you|can you|would you|please)\b/i;
+const WA_GEEN = /^\s*(bedankt|dank (je|u)|dankjewel|dank voor|top[,!. ]|ter info|ter kennisname|fyi|thanks|thank you|prima[,!. ]|helder[,!. ])/i;
+const WA_AUTO = /^\s*(automatisch antwoord|automatic reply|out of office|afwezig)\b/i;
+
+async function waRead(dir) {
+  try {
+    const lees = async (re) => {
+      const f = await agendaNewestFile(dir, re);
+      if (!f) return null;
+      const raw = JSON.parse(String(await f.text()).replace(/^﻿/, ""));
+      return { f, lijst: Array.isArray(raw) ? raw : (raw && (raw.value || raw.messages)) || [] };
+    };
+    const ant = await lees(/^antwoorden-.*\.json$/i);
+    const wacht = await lees(/^wachtend-.*\.json$/i);
+    if (!ant && !wacht) { WA = null; return null; }
+    const replies = new Map();
+    /* Graph geeft hooguit 999 berichten, de nieuwste eerst. Is de lijst vol,
+       dan weet de app van alles vóór het oudste bericht niet of er antwoord
+       kwam; die verzonden mail laat hij dan liever weg dan dat hij hem
+       onterecht als onbeantwoord toont. */
+    let vanaf = 0;
+    if (ant && ant.lijst.length >= 999) {
+      vanaf = Math.min(...ant.lijst.map((x) => Date.parse(x.receivedDateTime || x.date || "")).filter(Number.isFinite));
+    }
+    (ant ? ant.lijst : []).forEach((x) => {
+      const gesprek = x.conversationId || x.thread;
+      const ms = Date.parse(x.receivedDateTime || x.date || "");
+      if (!gesprek || isNaN(ms)) return;
+      if (!replies.has(gesprek)) replies.set(gesprek, []);
+      replies.get(gesprek).push({ van: addrOf(x.from).email, ms });
+    });
+    const waiting = (wacht ? wacht.lijst : []).map((x) => ({
+      id: x.id || "",
+      subject: String(x.subject || ""),
+      thread: x.conversationId || x.thread || "",
+      from: addrOf(x.from),
+      to: addrList(x.toRecipients || x.to),
+      ms: Date.parse(x.sentDateTime || x.receivedDateTime || x.date || ""),
+      preview: htmlToText(String(x.bodyPreview || x.preview || "")).replace(/\s+/g, " ").trim(),
+      webLink: x.webLink || owaLink(x.id),
+    })).filter((x) => x.id && !isNaN(x.ms));
+    WA = { replies, waiting, vanaf, heeftAntwoorden: Boolean(ant),
+      file: ant ? ant.f.name : wacht.f.name, at: (ant || wacht).f.lastModified };
+    return WA;
+  } catch (e) { WA = null; return null; }
+}
+
+/* Werkdagen tussen twee momenten: een mail van vrijdagmiddag is maandag nog
+   niet "drie dagen oud". */
+function waWerkdagen(vanMs, totMs) {
+  let n = 0;
+  const d = new Date(vanMs); d.setHours(12, 0, 0, 0);
+  const eind = new Date(totMs); eind.setHours(12, 0, 0, 0);
+  while (d < eind) { d.setDate(d.getDate() + 1); if (d.getDay() % 6 !== 0) n++; }
+  return n;
+}
+
+/* De mails die op antwoord wachten, de oudste eerst. Zonder antwoordbestand
+   geeft hij null: dan weet de app het niet, en dat is iets anders dan niets. */
+function waLijst(nu = Date.now()) {
+  if (!WA) return null;
+  const me = String((MAIL && MAIL.me) || "").toLowerCase();
+  const ikBen = (email) => Boolean(email) && (email === me || ppIsMe("", email));
+  const done = waDB().done;
+  // Nieuwste eigen bericht per gesprek: wie zelf al naging, wacht vanaf dat moment.
+  const laatsteEigen = new Map();
+  (MAIL ? MAIL.messages : []).filter((m) => m.folder === "sent").forEach((m) => {
+    const ms = Date.parse(m.date);
+    const k = m.thread || m.id;
+    if (!isNaN(ms) && (!laatsteEigen.has(k) || laatsteEigen.get(k).ms < ms)) laatsteEigen.set(k, { m, ms });
+  });
+  const antwoordNa = (gesprek, ms) => (WA.replies.get(gesprek) || [])
+    .some((r) => r.ms > ms + 60000 && r.van && !ikBen(r.van));
+
+  const uit = [];
+  const gezien = new Set();
+  // Zonder antwoordbestand (alleen de map) is van verzonden mail niets te zeggen.
+  if (WA.heeftAntwoorden) laatsteEigen.forEach(({ m, ms }) => {
+    if (nu - ms > WA_VENSTER * 864e5 || done[m.id] || (WA.vanaf && ms < WA.vanaf)) return;
+    if (waWerkdagen(ms, nu) < WA_DAGEN) return;
+    // Een uitnodiging beantwoordt Outlook zelf, met accepteren of afwijzen.
+    if (isResponse(m) || isInvite(m) || WA_AUTO.test(m.subject) || WA_GEEN.test(m.preview)) return;
+    const aan = m.people.slice(1).filter((p) => p.email && !ikBen(p.email));
+    if (!aan.length) return;                                  // aan jezelf
+    if (!WA_VRAAG.test(`${m.subject} ${m.preview}`)) return;
+    if (m.thread && antwoordNa(m.thread, ms)) return;
+    gezien.add(m.thread || m.id);
+    uit.push({ id: m.id, thread: m.thread, subject: m.subject, preview: m.preview, ms, aan,
+      webLink: m.webLink, map: false });
+  });
+  /* Je eigen map: altijd, behalve wat je wegklikte. Kwam er inmiddels
+     antwoord, dan staat dat erbij - dan kan hij uit de map. */
+  WA.waiting.forEach((x) => {
+    if (done[x.id] || gezien.has(x.thread)) return;
+    const eigen = ikBen(x.from.email) || !x.from.email;
+    const aan = eigen ? x.to.filter((p) => !ikBen(p.email)) : [x.from];
+    uit.push({ id: x.id, thread: x.thread, subject: x.subject, preview: x.preview, ms: x.ms, aan,
+      webLink: x.webLink, map: true, binnen: Boolean(x.thread && antwoordNa(x.thread, x.ms)) });
+  });
+  return uit.map((x) => ({ ...x, dagen: waWerkdagen(x.ms, nu) })).sort((a, b) => a.ms - b.ms);
+}
+
+/* De export kent vaak alleen het adres; de naam daarbij is dan uit het adres
+   geraden ("Hvanderee"). Staat iemand in je agenda, dan weet Personen hoe hij
+   echt heet. */
+const waNaam = (p) => {
+  if (!p) return "";
+  const r = p.email && typeof ppRegister === "function" ? ppRegister().byId.get(p.email) : null;
+  return (r && r.name) || p.name || p.email;
+};
+const waWie = (x) => (x.aan[0] ? waNaam(x.aan[0]) : "—") + (x.aan.length > 1 ? ` +${x.aan.length - 1}` : "");
+
+function waRij(x, { compact = false } = {}) {
+  const p = x.aan[0];
+  const naam = p ? ppLink(waNaam(p), { mail: p.email }) : "—";
+  return `<li class="wa-r">
+    <div class="wa-b">
+      <span class="wa-t">${x.webLink ? `<a href="${esc(x.webLink)}" target="_blank" rel="noopener noreferrer">${esc(x.subject || tr("wa_nosubject"))}</a>`
+        : esc(x.subject || tr("wa_nosubject"))}</span>
+      <span class="wa-m">${naam}${x.aan.length > 1 ? ` +${x.aan.length - 1}` : ""}
+        <span class="sep">·</span> ${esc(tr(x.dagen === 1 ? "wa_days_1" : "wa_days", x.dagen))}
+        ${x.map ? `<span class="tchip">${esc(tr("wa_folder"))}</span>` : ""}
+        ${x.binnen ? `<span class="tchip ok">${esc(tr("wa_replied"))}</span>` : ""}</span>
+      ${!compact && x.preview ? `<span class="wa-p">${esc(x.preview)}</span>` : ""}
+    </div>
+    <span class="wa-a">
+      ${x.webLink ? `<a class="btn icon sm ghost" href="${esc(x.webLink)}" target="_blank" rel="noopener noreferrer"
+        title="${esc(tr("wa_open"))}" aria-label="${esc(tr("wa_open"))}">${ico("send", "", 13)}</a>` : ""}
+      <button type="button" class="btn icon sm ghost" data-act="wa-task" data-id="${esc(x.id)}"
+        title="${esc(tr("wa_task"))}" aria-label="${esc(tr("wa_task"))}">${ico("plus", "", 13)}</button>
+      <button type="button" class="btn icon sm ghost" data-act="wa-done" data-id="${esc(x.id)}" data-v="binnen"
+        title="${esc(tr("wa_in"))}" aria-label="${esc(tr("wa_in"))}">${ico("check", "", 13)}</button>
+      <button type="button" class="btn icon sm ghost" data-act="wa-done" data-id="${esc(x.id)}" data-v="nvt"
+        title="${esc(tr("wa_none"))}" aria-label="${esc(tr("wa_none"))}">${ico("close", "", 12)}</button>
+    </span>
+  </li>`;
+}
+
+/* Op het dashboard: de oudste eerst, want die zijn het makkelijkst vergeten. */
+const WA_KORT = 6;
+function waCard() {
+  if (!AGENDA_DIR && !WA) return "";
+  const lijst = waLijst();
+  const knop = lijst && lijst.length > WA_KORT
+    ? `<button class="btn sm ghost" data-act="wa-all">${esc(UI.waAll ? tr("wa_less") : tr("wa_all", lijst.length))}</button>` : "";
+  if (!lijst) return card(tr("wa_title"), `<p class="xs mut" style="line-height:1.6">${esc(tr("wa_nodata"))}</p>`, tr("wa_sub"));
+  const toon = UI.waAll ? lijst : lijst.slice(0, WA_KORT);
+  return card(tr("wa_title"), lijst.length
+    ? `<ul class="wa-l">${toon.map((x) => waRij(x)).join("")}</ul>`
+    : `<p class="sm2 row" style="gap:7px;color:var(--success)">${ico("check", "", 15)}${esc(tr("wa_empty"))}</p>`,
+    lijst.length ? tr("wa_sub_n", lijst.length) : tr("wa_sub"), knop);
+}
+
+/* Een taak die het wachten vasthoudt: status wacht, met de ontvanger erbij. */
+function waTaak(id) {
+  const x = (waLijst() || []).find((y) => y.id === id);
+  if (!x) return;
+  const wie = x.aan[0] ? waNaam(x.aan[0]) : "";
+  taskDialog(null, { title: tr("wa_task_title", wie, x.subject || tr("wa_nosubject")), status: "waiting", waitingOn: wie,
+    onSaved: () => { waDB().done[x.id] = "taak"; save(); } });
+}
+
+function waWeg(id, hoe) {
+  checkpoint(tr("wa_title"));
+  waDB().done[id] = hoe || "binnen";
+  save(); render();
+  toast(tr(hoe === "nvt" ? "wa_gone_nvt" : "wa_gone_in"), true);
+}
+
 /* De berichten die bij één vergadering horen, per gesprek samengevouwen. */
 function mailFor(m, max = 8) {
   if (!MAIL || !MAIL.messages.length) return null;
@@ -17047,6 +17302,7 @@ async function agendaRead(loud) {
     const ctR = await catRead(AGENDA_DIR);
     // Mail en briefing eerst: dan staan ze klaar zodra de pagina opnieuw tekent.
     await mailRead(AGENDA_DIR);
+    await waRead(AGENDA_DIR);
     await briefRead(AGENDA_DIR);
     const trR = await trRead(AGENDA_DIR);
     const sgR = await sugRead(AGENDA_DIR);
@@ -18765,6 +19021,15 @@ document.addEventListener("click", (e) => {
       focusCheck();
       break;
     case "tp-unlink": tpOntkoppel(id, el.dataset.task); break;
+    case "wa-done": waWeg(id, el.dataset.v); break;
+    case "wa-task": waTaak(id); break;
+    case "wa-all": UI.waAll = !UI.waAll; render(); break;
+    // Vanaf een persoonspagina: de mail zelf openen, daar stuur je de herinnering.
+    case "wa-open": {
+      const x = (waLijst() || []).find((y) => y.id === id);
+      if (x && x.webLink) window.open(x.webLink, "_blank", "noopener");
+      break;
+    }
     case "tp-done": tpAfronden(DB.meetings.find((x) => x.id === id)); break;
     case "tp-move": tpVerplaats(DB.meetings.find((x) => x.id === id)); break;
     case "agenda-auto":

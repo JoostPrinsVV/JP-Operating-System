@@ -125,6 +125,8 @@ beveiligde omgeving van Visser & Visser.
 | `*.ics` | Agenda |
 | `categorieen-*.json` | Agenda: je lijst met categorieën uit Outlook |
 | `mail-*.json` | Mail |
+| `antwoorden-*.json` | Mail: van alle mail van de laatste weken alleen gesprek, afzender en datum, voor *Wacht op antwoord* |
+| `wachtend-*.json` | Mail: wat er in je map *01 Wachtend op antwoord* staat |
 | `briefing-*.json` | Copilot-briefing per afspraak |
 | `transcript-*.json` | Copilot-samenvatting van vergaderverslagen |
 | `taken-*.json` | Copilot-analyse van mogelijk vergeten taken |
@@ -226,6 +228,66 @@ Wat de app met de lijst doet:
   blijven.
 - Outlook heeft 25 kleuren en de app 14. Elke kleur komt op de dichtstbijzijnde
   terecht.
+
+## Wacht op antwoord
+
+De app laat op het dashboard de mail zien die je verstuurde en waar nog geen
+antwoord op kwam. Je verzonden mail zit al in de mailexport. Om te weten of er
+antwoord kwam, heeft de app ook de mail nodig die je kreeg, uit álle mappen:
+antwoorden belanden vaak in een submap, en daar kijkt de gewone export niet.
+Daarnaast neemt hij mee wat je zelf in de map **01 Wachtend op antwoord** zet.
+
+Zet in de **mailstroom**, ná de stap die `mail-….json` wegschrijft, vijf
+stappen erbij. Geef ze precies deze namen.
+
+1. **Office 365 Outlook → Send an HTTP request.** Noem de stap `Antwoorden`.
+   - **URI**, via `fx`:
+     `concat('https://graph.microsoft.com/v1.0/me/messages?$select=conversationId,from,receivedDateTime&$top=999&$orderby=receivedDateTime%20desc&$filter=receivedDateTime%20ge%20', formatDateTime(addDays(utcNow(), -35), 'yyyy-MM-ddTHH:mm:ssZ'))`
+   - **Method:** `GET`
+2. **OneDrive voor Bedrijven → Bestand maken.**
+   - **Mappad:** `/AI operating system/Agenda`
+   - **Bestandsnaam**, via `fx`:
+     `concat('antwoorden-', formatDateTime(utcNow(), 'yyyy-MM-dd-HH'), '.json')`
+   - **Bestandsinhoud**, via `fx`: `body('Antwoorden')`
+3. **Office 365 Outlook → Send an HTTP request.** Noem de stap `WachtMap`.
+   - **URI**, via `fx`:
+     `concat('https://graph.microsoft.com/v1.0/me/mailFolders/inbox/childFolders?$select=id,displayName&$filter=', encodeUriComponent('displayName eq ''01 Wachtend op antwoord'''))`
+   - **Method:** `GET`
+4. **Office 365 Outlook → Send an HTTP request.** Noem de stap `Wachtend`.
+   - **URI**, via `fx`:
+     `concat('https://graph.microsoft.com/v1.0/me/mailFolders/', first(body('WachtMap')?['value'])?['id'], '/messages?$select=id,subject,from,toRecipients,sentDateTime,receivedDateTime,conversationId,webLink,bodyPreview&$top=200')`
+   - **Method:** `GET`
+5. **OneDrive voor Bedrijven → Bestand maken.**
+   - **Mappad:** `/AI operating system/Agenda`
+   - **Bestandsnaam**, via `fx`:
+     `concat('wachtend-', formatDateTime(utcNow(), 'yyyy-MM-dd-HH'), '.json')`
+   - **Bestandsinhoud**, via `fx`: `body('Wachtend')`
+
+Test de stroom één keer en klik in de app op **Vernieuwen**. Op het dashboard
+staat dan het blok **Wacht op antwoord** (staat het er niet, zet het aan via
+**Dashboard bewerken**).
+
+> **Heet je map anders, of staat hij niet direct onder Postvak IN?** Pas dan in
+> stap 3 de naam aan. Staat hij elders, vervang `inbox/childFolders` dan door
+> `mailFolders` en zoek hem op naam. Gebruik je de map niet, laat stap 3 tot en
+> met 5 dan weg: de app werkt ook zonder.
+
+Wat de app ermee doet:
+
+- Een verzonden mail komt op de lijst als er daarna niemand anders in dat
+  gesprek iets stuurde, hij minstens drie werkdagen oud is, en hij om een
+  antwoord vraagt: een vraagteken, of woorden als *kun je*, *zou je*, *graag*,
+  *laat je weten*. Een bedankje, *ter info*, een reactie op een uitnodiging of
+  een mail aan jezelf telt niet.
+- Stuurde je zelf al een herinnering in hetzelfde gesprek, dan telt vanaf die
+  herinnering.
+- Wat in je map staat, staat er altijd op. Kwam er inmiddels antwoord, dan
+  staat er *antwoord binnen* bij, zodat je hem uit de map kunt halen.
+- Per mail: openen in Outlook (om een herinnering te sturen), een taak maken,
+  *Antwoord binnen* of *Geen antwoord nodig*. Wat je wegklikt komt niet terug,
+  tot je in hetzelfde gesprek opnieuw iets stuurt.
+- Je ziet dezelfde mails bij de persoon op **Personen**, onder *Wacht op hen*,
+  en in stap 3 van de **weekafsluiting**.
 
 ## Afspraken naar Outlook
 
