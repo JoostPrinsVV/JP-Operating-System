@@ -1291,6 +1291,17 @@ a.btn{text-decoration:none}
 .db-lab{margin:0 0 9px}
 .db-rij{display:grid;gap:14px;align-items:stretch;margin-bottom:24px}
 .db-rij>*{min-width:0;margin:0 !important}
+/* Een lijst in een dashboardblok die langer is dan vijf regels, scrolt binnen
+   het blok. Een halve zesde regel en de schaduw onderaan laten zien dat er
+   nog meer is; de schaduw schuift mee en verdwijnt als je aan het eind bent. */
+.db-scroll{max-height:calc(5.5 * var(--db-regel,52px));overflow-y:auto;overscroll-behavior:contain;
+  margin-right:-6px;padding-right:6px;
+  background:
+    linear-gradient(var(--surface) 40%, transparent) top / 100% 18px no-repeat local,
+    linear-gradient(transparent, var(--surface) 60%) bottom / 100% 18px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, color-mix(in srgb,var(--ink) 14%,transparent), transparent) top / 100% 7px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb,var(--ink) 14%,transparent), transparent) bottom / 100% 7px no-repeat scroll}
+.db-scroll:focus-visible{outline-offset:0}
 .db-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 /* De titel blijft heel; is er te weinig plek, dan wordt de samenvatting ingekort. */
 .db-mini .card-t{flex:0 0 auto;white-space:nowrap}
@@ -3228,7 +3239,8 @@ const STR = {
   wa_none:["No reply needed","Geen antwoord nodig"],
   wa_gone_in:["Marked as answered","Gemarkeerd als beantwoord"],
   wa_gone_nvt:["Removed from the list","Van de lijst gehaald"],
-  wa_all:["Show all ({0})","Toon alle ({0})"],
+  wa_more_1:["1 more email","Nog 1 mail"],
+  wa_more_n:["{0} more emails","Nog {0} mails"],
   wa_less:["Show fewer","Toon minder"],
   pp_src_mail:["Mail of {0}, no reply yet","Mail van {0}, nog geen antwoord"],
   wc_g_mail:["Mail without a reply","Mail zonder antwoord"],
@@ -5208,7 +5220,6 @@ function viewDashboard() {
   const todayAll = DB.tasks.filter((t) => t.status !== "done" &&
     ((t.dueDate && t.dueDate <= TODAY()) || t.status === "in_progress"))
     .sort((a, b) => scoreTask(b) - scoreTask(a));
-  const today = todayAll.slice(0, DB_MAX);
   /* Alleen wat nog komt: wat al te laat is, staat bovenaan bij Focus en
      hoeft hier niet nog eens. */
   const dlAll = DB.tasks.filter((t) => t.status !== "done" && t.dueDate && t.dueDate > TODAY() && t.dueDate <= addDays(14))
@@ -5285,7 +5296,10 @@ function viewDashboard() {
   B.focus =
       (!viewOn("tasks") ? "" : card(tr("todays_focus"),
         wcPrioBlok() +
-        (today.length ? `<div>${today.map((x) => taskRow(x)).join("")}</div>${nogMeer(todayAll.length - today.length, "focus-tasks", "today")}`
+        /* Alle taken van vandaag, in een lijst die binnen het blok scrolt
+           zodra hij hoger wordt dan vijf regels. Dan blijft de rij even hoog
+           en hoef je niet naar Taken om de rest te zien. */
+        (todayAll.length ? `<div class="db-scroll" tabindex="0" aria-label="${esc(tr("todays_focus"))}">${todayAll.map((x) => taskRow(x)).join("")}</div>`
           : empty(tr("no_due_today"), tr("no_due_today_d"))),
         tr("focus_sub"),
         `<button class="btn sm ghost" data-nav="tasks">${esc(tr("all_tasks"))}</button>`));
@@ -17188,18 +17202,22 @@ function waRij(x, { compact = false } = {}) {
 }
 
 /* Op het dashboard: de oudste eerst, want die zijn het makkelijkst vergeten. */
-const WA_KORT = 5;
+const WA_KORT = 3;                   // zo veel mails dicht; de rest klap je open
 function waCard() {
   if (!AGENDA_DIR && !WA) return "";
   const lijst = waLijst();
-  const knop = lijst && lijst.length > WA_KORT
-    ? `<button class="btn sm ghost" data-act="wa-all">${esc(UI.waAll ? tr("wa_less") : tr("wa_all", lijst.length))}</button>` : "";
   if (!lijst) return card(tr("wa_title"), `<p class="xs mut" style="line-height:1.6">${esc(tr("wa_nodata"))}</p>`, tr("wa_sub"));
+  /* Drie mails, en onder de lijst een knop voor de rest: daar kijk je als je
+     bij de derde bent, en niet rechtsboven in de kop. */
   const toon = UI.waAll ? lijst : lijst.slice(0, WA_KORT);
+  const rest = lijst.length - WA_KORT;
+  const knop = rest > 0 ? `<button class="btn sm ghost" data-act="wa-all" aria-expanded="${Boolean(UI.waAll)}"
+      style="margin-top:6px;padding-left:0">${ico(UI.waAll ? "chevup" : "chevdown", "", 12)}
+      ${esc(UI.waAll ? tr("wa_less") : tr(rest === 1 ? "wa_more_1" : "wa_more_n", rest))}</button>` : "";
   return card(tr("wa_title"), lijst.length
-    ? `<ul class="wa-l">${toon.map((x) => waRij(x)).join("")}</ul>`
+    ? `<ul class="wa-l">${toon.map((x) => waRij(x)).join("")}</ul>${knop}`
     : `<p class="sm2 row" style="gap:7px;color:var(--success)">${ico("check", "", 15)}${esc(tr("wa_empty"))}</p>`,
-    lijst.length ? tr("wa_sub_n", lijst.length) : tr("wa_sub"), knop);
+    lijst.length ? tr("wa_sub_n", lijst.length) : tr("wa_sub"));
 }
 
 /* Een taak die het wachten vasthoudt: status wacht, met de ontvanger erbij. */
