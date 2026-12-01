@@ -1275,6 +1275,32 @@ a.btn{text-decoration:none}
 .qa-f{align-items:center}
 .qa-f .qa-knop{margin-left:auto;display:flex;gap:6px}
 @media (max-width:520px){.qa-f .qa-keys{display:none}.qa-f .qa-knop{width:100%;justify-content:flex-end}}
+/* ---- dashboard in rijen ------------------------------------------------
+   Blokken in een rij zijn even hoog; de kopjes Vandaag, Opvolgen en Verder
+   maken de rijen herkenbaar. Op het dashboard hebben alle kaarten hetzelfde
+   streepje: een kleur per kaart betekende niets en trok wel de aandacht. */
+.db .pilaar{--pil:var(--accent) !important}
+.db-tiles{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:22px}
+.db-lab{margin:0 0 9px}
+.db-rij{display:grid;gap:14px;align-items:stretch;margin-bottom:24px}
+.db-rij>*{min-width:0;margin:0 !important}
+.db-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+/* De titel blijft heel; is er te weinig plek, dan wordt de samenvatting ingekort. */
+.db-mini .card-t{flex:0 0 auto;white-space:nowrap}
+.db-mini-s{display:flex;align-items:center;gap:7px;min-width:0}
+.db-mini-s .xs{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db-mini-s svg{flex:none}
+.db-mini{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;
+  font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0;
+  transition:border-color var(--t-fast) var(--ease)}
+.db-mini:hover{border-color:var(--ink-3)}
+.db-mini.open{border-color:var(--accent)}
+.db-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
+.db-open>*{min-width:0;margin:0 !important}
+@media (max-width:900px){
+  .db-rij,.db-open{grid-template-columns:minmax(0,1fr) !important}
+  .db-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 /* Wacht op antwoord: onderwerp, wie en hoe lang, met de knoppen ernaast. */
 /* contain: lange onderwerpen staan op één regel en mogen de kolom niet
    breder duwen dan het scherm; ze worden afgekapt. */
@@ -1377,6 +1403,8 @@ a.btn{text-decoration:none}
 .dash-ed{display:grid;grid-template-columns:186px 1fr;gap:14px;align-items:start}
 .dash-mini{display:grid;gap:10px}
 .dash-split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* Een rij van het dashboard: de blokjes naast elkaar, zoals op de pagina. */
+.dash-zone.dash-rij{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));min-height:48px}
 .dash-zone-t{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
   color:var(--ink-2);margin-bottom:4px}
 .dash-zone{border:1.5px dashed var(--border);border-radius:10px;padding:7px;min-height:66px;
@@ -3158,6 +3186,20 @@ const STR = {
   db_news:["AI news round","AI-nieuwsronde"],
   db_sources:["AI news sources","AI-nieuwsbronnen"],
   db_mailwait:["Awaiting reply","Wacht op antwoord"],
+  db_waiting:["Waiting on colleagues","Wachten op collega's"],
+  db_waiting_d:["Tasks that are with someone else","Taken die bij een ander liggen"],
+  db_waiting_none:["Nothing is with someone else.","Er ligt niets bij een ander."],
+  db_more_1:["1 more","Nog 1"],
+  db_more_n:["{0} more","Nog {0}"],
+  db_m_sources:["{0} of {1} done","{0} van {1} gedaan"],
+  db_m_week:["week {0}","week {0}"],
+  db_m_goals:["{0}% on average","gemiddeld {0}%"],
+  db_m_tips:["{0} planned","{0} gepland"],
+  db_m_projects:["{0} running","{0} lopend"],
+  db_m_kpis:["{0} KPIs","{0} KPI's"],
+  db_m_flow:["{0} done this week","{0} afgerond deze week"],
+  db_m_count:["{0}","{0}"],
+  wa_tile_d:["Mail without a reply","Mail zonder reactie"],
   wa_title:["Awaiting reply","Wacht op antwoord"],
   wa_sub:["Mail you sent that asks for an answer","Mail die je stuurde en waar een antwoord op hoort te komen"],
   wa_sub_n:["{0} mails without a reply yet","{0} mails nog zonder antwoord"],
@@ -5097,34 +5139,47 @@ const opts = (list, sel) => list.map(([v, l]) =>
    list of {key, col}, so ordering is the order of the list and moving a block
    between columns is one field - no grid maths, and it survives a backup.
 ------------------------------------------------------------------------- */
+/* Rijen in plaats van twee kolommen. Twee kolommen groeiden los van elkaar,
+   waardoor elk blok op een willekeurige hoogte begon en het oog geen lijn
+   vond. In een rij zijn de blokken even hoog: Vandaag (agenda en focus),
+   Opvolgen (wat nog moet komen of bij een ander ligt) en Verder (de rest,
+   ingeklapt tot je het opent). */
 const DASH_DEFAULT = [
   { key: "backup",   col: "top" },
   { key: "tiles",    col: "top" },
-  { key: "filters",  col: "top" },
-  { key: "alert",    col: "top" },
-  { key: "focus",    col: "left" },
-  { key: "deadlines",col: "left" },
-  { key: "mailwait", col: "left" },
-  { key: "flow",     col: "left" },
-  { key: "projects", col: "left" },
-  { key: "planning", col: "right" },
-  { key: "news",     col: "right" },
-  { key: "sources",  col: "right" },
-  { key: "tips",     col: "right" },
-  { key: "goals",    col: "right" },
-  { key: "meetings", col: "right" },
-  { key: "kpis",     col: "right" },
+  { key: "meetings", col: "today" },
+  { key: "focus",    col: "today" },
+  { key: "deadlines",col: "follow" },
+  { key: "mailwait", col: "follow" },
+  { key: "waiting",  col: "follow" },
+  { key: "news",     col: "more" },
+  { key: "planning", col: "more" },
+  { key: "goals",    col: "more" },
+  { key: "tips",     col: "more" },
+  { key: "sources",  col: "more" },
+  { key: "projects", col: "more" },
+  { key: "kpis",     col: "more" },
+  { key: "flow",     col: "more" },
+  // De tegel Te laat zegt hetzelfde; wie de balk toch wil, zet hem terug.
+  { key: "alert",    col: "off" },
 ];
-const DASH_COLS = [["top", ["Full width","Volle breedte"]], ["left", ["Left","Links"]],
-  ["right", ["Right","Rechts"]], ["off", ["Hidden","Verborgen"]]];
+const DASH_COLS = [["top", ["At the top","Bovenaan"]], ["today", ["Today","Vandaag"]],
+  ["follow", ["Follow up","Opvolgen"]], ["more", ["More","Verder"]], ["off", ["Hidden","Verborgen"]]];
 
 /* A stored layout is merged with the default so a block added in a later
    version shows up instead of silently going missing. */
 function dashLayout() {
   const saved = Array.isArray(DB.profile.dashboard) ? DB.profile.dashboard : [];
   const known = new Set(DASH_DEFAULT.map((b) => b.key));
+  /* Een indeling uit de tijd van links en rechts past niet op rijen. Wat je
+     toen verborg, blijft verborgen; de rest krijgt zijn plek in de nieuwe
+     standaardindeling. */
+  if (saved.some((b) => b && (b.col === "left" || b.col === "right"))) {
+    const uit = new Set(saved.filter((b) => b && b.col === "off").map((b) => b.key));
+    return DASH_DEFAULT.map((b) => ({ key: b.key, col: uit.has(b.key) ? "off" : b.col }));
+  }
   const out = saved.filter((b) => b && known.has(b.key))
-    .map((b) => ({ key: b.key, col: DASH_COLS.some(([c]) => c === b.col) ? b.col : "left" }));
+    .map((b) => ({ key: b.key, col: DASH_COLS.some(([c]) => c === b.col) ? b.col : "more" }));
   /* Een nieuw blok komt direct na het blok dat er in de standaardindeling
      vóór staat, in dezelfde kolom: zo belanden de nieuwsbronnen onder de
      nieuwsronde, en niet onderaan een kolom waar je ze niet zoekt. */
@@ -5139,15 +5194,26 @@ function dashLayout() {
   return out;
 }
 const dashBlockLabel = (key) => tr(`db_${key}`);
+const DB_MAX = 5;                    // regels per blok, zodat een rij even hoog blijft
 
 function viewDashboard() {
   const w = workload(), ye = yearElapsed(), tf = UI.taskFilter;
   const first = (DB.profile.name || "").split(" ")[0];
-  const today = DB.tasks.filter((t) => t.status !== "done" &&
+  /* Hooguit vijf regels per blok: zo blijven de blokken in een rij even hoog,
+     hoe vol je dag ook is. De rest zit achter "Nog …". */
+  const todayAll = DB.tasks.filter((t) => t.status !== "done" &&
     ((t.dueDate && t.dueDate <= TODAY()) || t.status === "in_progress"))
-    .sort((a, b) => scoreTask(b) - scoreTask(a)).slice(0, 8);
-  const deadlines = DB.tasks.filter((t) => t.status !== "done" && t.dueDate && t.dueDate <= addDays(14))
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 8);
+    .sort((a, b) => scoreTask(b) - scoreTask(a));
+  const today = todayAll.slice(0, DB_MAX);
+  /* Alleen wat nog komt: wat al te laat is, staat bovenaan bij Focus en
+     hoeft hier niet nog eens. */
+  const dlAll = DB.tasks.filter((t) => t.status !== "done" && t.dueDate && t.dueDate > TODAY() && t.dueDate <= addDays(14))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const deadlines = dlAll.slice(0, DB_MAX);
+  const wachtAll = DB.tasks.filter((t) => t.status === "waiting")
+    .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
+  const nogMeer = (n, act, v) => n > 0 ? `<button class="btn sm ghost" data-act="${act}" data-v="${v}"
+    style="margin-top:6px;padding-left:0">${ico("chevdown", "", 12)} ${esc(tr(n === 1 ? "db_more_1" : "db_more_n", n))}</button>` : "";
   /* De hele dag op volgorde: hele-dag-afspraken bovenaan, de rest op tijd.
      Ongesorteerd stond je agenda in de volgorde waarin hij ooit is ingelezen. */
   const meetingsToday = DB.meetings.filter((m) => String(m.startsAt).slice(0, 10) === TODAY())
@@ -5178,28 +5244,23 @@ function viewDashboard() {
         </div>
       </div></div>` : "");
 
-  // Every tile and quick filter here counts tasks, so they go with that tab.
+  /* Vier tegels die ook filteren; de losse regel met snelfilters zei bijna
+     hetzelfde en is opgegaan in deze rij. Eén kleur voor alles, behalve wat
+     te laat is: rood moet iets betekenen. De derde tegel is je mail die op
+     antwoord wacht als de app die kent, en anders wat bij een ander ligt. */
+  const waN = waLijst();
   B.tiles =
-  (!viewOn("tasks") ? "" : `<div class="tiles" style="margin-bottom:14px">
-    ${tile(tr("due_today"), w.dueToday, "", "", "clock",
-      w.overdue ? "var(--primary)" : "var(--c1)",
+  (!viewOn("tasks") ? "" : `<div class="tiles db-tiles">
+    ${tile(tr("f_late"), w.overdue, "", "", "alert", w.overdue ? "var(--signal)" : "var(--primary)",
+      { act: "focus-tasks", v: "overdue", on: tf.focus === "overdue" })}
+    ${tile(tr("due_today"), w.dueToday, "", "", "clock", "var(--primary)",
       { act: "focus-tasks", v: "today", on: tf.focus === "today" })}
-    ${tile(tr("in_progress"), w.inProgress, "", "", "tasks", "var(--c4)",
-      { act: "focus-tasks", v: "in_progress", on: tf.focus === "in_progress" })}
+    ${waN ? tile(tr("wa_title"), waN.length, "", tr("wa_tile_d"), "send", "var(--primary)")
+      : tile(tr("f_waiting"), w.waiting, "", "", "users", "var(--primary)",
+        { act: "focus-tasks", v: "waiting", on: tf.focus === "waiting" })}
     ${tile(tr("committed7"), num(w.hours7, 1), "h", "", "timer",
-      w.hours7 > DB.profile.capacity ? "var(--warning)" : "var(--c3)",
+      w.hours7 > DB.profile.capacity ? "var(--warning)" : "var(--primary)",
       { act: "focus-tasks", v: "week", on: tf.focus === "week" })}
-    ${tile(tr("inbox"), w.inbox, "", "", "ideas", "var(--c5)",
-      { act: "focus-tasks", v: "inbox", on: tf.focus === "inbox" })}
-  </div>`);
-
-  B.filters =
-  (!viewOn("tasks") ? "" : `<div class="row wrap" style="gap:6px;margin-bottom:16px">
-    <span class="xs mut">${esc(tr("quick_filter"))}</span>
-    ${[["overdue", `${tr("f_late")} (${w.overdue})`], ["waiting", `${tr("f_waiting")} (${w.waiting})`],
-       ["done7", `${tr("f_done7")} (${w.done7})`]].map(([v, l]) =>
-      `<button class="btn sm ${tf.focus === v ? "" : "outline"}" data-act="focus-tasks" data-v="${v}"
-        aria-pressed="${tf.focus === v}">${esc(l)}</button>`).join("")}
   </div>`);
 
   B.alert =
@@ -5220,7 +5281,7 @@ function viewDashboard() {
   B.focus =
       (!viewOn("tasks") ? "" : card(tr("todays_focus"),
         wcPrioBlok() +
-        (today.length ? `<div>${today.map((x) => taskRow(x)).join("")}</div>`
+        (today.length ? `<div>${today.map((x) => taskRow(x)).join("")}</div>${nogMeer(todayAll.length - today.length, "focus-tasks", "today")}`
           : empty(tr("no_due_today"), tr("no_due_today_d"))),
         tr("focus_sub"),
         `<button class="btn sm ghost" data-nav="tasks">${esc(tr("all_tasks"))}</button>`));
@@ -5235,7 +5296,17 @@ function viewDashboard() {
             <span class="xs tab" style="width:74px;flex:0 0 auto;${od ? "color:var(--primary);font-weight:500" : "color:var(--ink-2)"}">${esc(fmtDate(x.dueDate))}</span>
             <button class="tsk-t trunc" data-act="edit-task" data-id="${x.id}" style="flex:1">${esc(x.title)}</button>
           </li>`;
-        }).join("")}</ul>` : empty(tr("no_dl")), tr("next14")));
+        }).join("")}</ul>${nogMeer(dlAll.length - deadlines.length, "focus-tasks", "week")}` : empty(tr("no_dl")), tr("next14")));
+
+  /* Wat bij een ander ligt: taken met status Wacht op, de langst verlopen
+     eerst. De naam is klikbaar naar Personen. */
+  B.waiting =
+      (!viewOn("tasks") ? "" : card(tr("db_waiting"),
+        wachtAll.length ? `<ul class="divide">${wachtAll.slice(0, DB_MAX).map((x) => `<li class="row" style="padding:7px 0;gap:10px">
+            <button class="tsk-t trunc" data-act="edit-task" data-id="${x.id}" style="flex:1">${esc(x.title)}</button>
+            ${x.waitingOn ? `<span class="xs mut trunc" style="max-width:40%">${typeof ppLink === "function" ? ppLink(x.waitingOn) : esc(x.waitingOn)}</span>` : ""}
+          </li>`).join("")}</ul>${nogMeer(wachtAll.length - DB_MAX, "focus-tasks", "waiting")}`
+          : empty(tr("db_waiting_none")), tr("db_waiting_d")));
 
   B.projects =
       (!viewOn("projects") ? "" : card(tr("open_projects"),
@@ -5332,8 +5403,56 @@ function viewDashboard() {
   /* Assembled from your layout rather than written out in a fixed order. An
      empty block contributes nothing, so a hidden module leaves no gap. */
   const layout = dashLayout();
-  const pick = (c) => layout.filter((b) => b.col === c).map((b) => B[b.key] || "").filter(Boolean);
-  const top = pick("top"), left = pick("left"), right = pick("right");
+  const pick = (c) => layout.filter((b) => b.col === c).map((b) => ({ key: b.key, html: B[b.key] || "" }))
+    .filter((x) => x.html);
+  const top = pick("top").map((x) => x.html);
+
+  /* Een rij: blokken naast elkaar en even hoog. Focus krijgt meer breedte,
+     want daar staat de meeste tekst; meer dan drie naast elkaar wordt te
+     smal, dan loopt de rij door op een tweede regel. */
+  const rij = (zone, items) => {
+    if (!items.length) return "";
+    const kol = items.length <= 3
+      ? items.map((x) => (x.key === "focus" ? "minmax(0,1.7fr)" : "minmax(0,1fr)")).join(" ")
+      : "repeat(3,minmax(0,1fr))";
+    return `<p class="eyebrow-mono db-lab">${esc(lbl(DASH_COLS.find(([c]) => c === zone)[1]))}</p>
+      <div class="db-rij" style="grid-template-columns:${kol}">${items.map((x) => x.html).join("")}</div>`;
+  };
+
+  /* Verder: wat je niet elke dag nodig hebt, ingeklapt tot één regel met
+     een samenvatting. Open je er een, dan komt hij onder de rij te staan op
+     volle grootte; de regel blijft staan om hem weer dicht te doen. */
+  const verder = pick("more");
+  verder.forEach((x) => { FOLD_DEFAULT[`db-${x.key}`] = true; });
+  const kort = {
+    news: () => { const n = (DB.news || []).filter((x) => nwsDezeWeek(x) && x.status === "open").length;
+      return n ? tr("nws_open_n", n) : tr("nws_open_0"); },
+    sources: () => { const wk = sourcesFor("week"), af = roundDone(); return tr("db_m_sources", wk.filter((s) => af.includes(s.id)).length, wk.length); },
+    planning: () => tr("db_m_week", isoWeekNo(mondayOf())),
+    goals: () => DB.goals.length ? tr("db_m_goals", Math.round(DB.goals.reduce((s, g) => s + goalProgress(g.id), 0) / DB.goals.length)) : "",
+    tips: () => tr("db_m_tips", (DB.tips || []).filter((t) => t.plannedFor && t.plannedFor >= TODAY()).length),
+    projects: () => tr("db_m_projects", open.length),
+    kpis: () => tr("db_m_kpis", DB.kpis.length),
+    flow: () => tr("db_m_flow", w.done7),
+    meetings: () => tr("db_m_count", meetingsToday.length),
+    focus: () => tr("db_m_count", todayAll.length),
+    deadlines: () => tr("db_m_count", dlAll.length),
+    waiting: () => tr("db_m_count", wachtAll.length),
+    mailwait: () => tr("db_m_count", (waN || []).length),
+  };
+  const verderHtml = verder.length ? `<p class="eyebrow-mono db-lab">${esc(lbl(DASH_COLS.find(([c]) => c === "more")[1]))}</p>
+    <div class="db-minis">${verder.map((x) => {
+      const dicht = foldDicht(`db-${x.key}`);
+      let s = ""; try { s = kort[x.key] ? kort[x.key]() : ""; } catch (e) { s = ""; }
+      return `<button type="button" class="card db-mini${dicht ? "" : " open"}" data-act="card-fold" data-v="db-${x.key}"
+          aria-expanded="${!dicht}">
+        <span class="card-t">${esc(dashBlockLabel(x.key))}</span>
+        <span class="db-mini-s"><span class="xs mut">${esc(s)}</span>${ico(dicht ? "chevdown" : "chevup", "mut", 13)}</span>
+      </button>`;
+    }).join("")}</div>
+    ${verder.some((x) => !foldDicht(`db-${x.key}`)) ? `<div class="db-open">${verder.filter((x) => !foldDicht(`db-${x.key}`)).map((x) => x.html).join("")}</div>` : ""}` : "";
+
+  const rijen = rij("today", pick("today")) + rij("follow", pick("follow")) + verderHtml;
 
   return pageHead(first ? `${tr("hello")}, ${first}` : tr("nav_dashboard"),
     dateLine,
@@ -5344,14 +5463,9 @@ function viewDashboard() {
      <button class="btn sm ghost" data-act="dash-setup">${ico("dashboard")} ${esc(tr("db_setup"))}</button>
      ${viewOn("review") ? `<button class="btn sm outline" data-nav="review">${ico("review")} ${esc(tr("nav_review"))}</button>` : ""}`) +
     agendaStaleBanner() + weekCloseBanner() +
-    top.join("") +
-    (left.length || right.length
-      ? `<div class="grid split">
-          <div class="grid">${left.join("")}</div>
-          <div class="grid">${right.join("")}</div>
-        </div>`
-      : (top.length ? "" : empty(tr("db_empty"), tr("db_empty_d"),
-          `<button class="btn sm" data-act="dash-setup" style="margin-top:10px">${ico("dashboard")} ${esc(tr("db_setup"))}</button>`)));
+    `<div class="db">${top.join("")}${rijen}</div>` +
+    (rijen || top.length ? "" : empty(tr("db_empty"), tr("db_empty_d"),
+      `<button class="btn sm" data-act="dash-setup" style="margin-top:10px">${ico("dashboard")} ${esc(tr("db_setup"))}</button>`));
 }
 
 /* Created against completed, eight weeks back. Not a chart - two numbers and
@@ -5392,7 +5506,7 @@ function flowCard() {
    schuift door naar het volgende vlak - want een muis is niet voor iedereen
    het makkelijkste gereedschap, en op een aanraakscherm werkt slepen hier niet.
 ------------------------------------------------------------------------- */
-const DASH_ZONES = ["top", "left", "right"];
+const DASH_ZONES = ["top", "today", "follow", "more"];
 let DASH_DRAG = null, DASH_DROPPED_AT = 0;
 
 function dashSetupDialog() {
@@ -5407,20 +5521,10 @@ function dashSetupDialog() {
             style="margin-top:9px;padding-left:0">${ico("back", "", 12)} ${esc(tr("db_reset"))}</button>
         </aside>
         <div class="dash-mini">
-          <div>
-            <p class="dash-zone-t">${esc(lbl(DASH_COLS[0][1]))}</p>
-            <div class="dash-zone" data-col="top"></div>
-          </div>
-          <div class="dash-split">
-            <div>
-              <p class="dash-zone-t">${esc(lbl(DASH_COLS[1][1]))}</p>
-              <div class="dash-zone" data-col="left"></div>
-            </div>
-            <div>
-              <p class="dash-zone-t">${esc(lbl(DASH_COLS[2][1]))}</p>
-              <div class="dash-zone" data-col="right"></div>
-            </div>
-          </div>
+          ${DASH_ZONES.map((z) => `<div>
+            <p class="dash-zone-t">${esc(lbl(DASH_COLS.find(([c]) => c === z)[1]))}</p>
+            <div class="dash-zone dash-rij" data-col="${z}"></div>
+          </div>`).join("")}
         </div>
       </div>`,
     onSubmit: () => {},
@@ -5486,7 +5590,8 @@ function paintDashSetup() {
       // Invoegen vóór het blokje waar je muis bovenin zit, anders achteraan.
       const na = [...z.querySelectorAll(".dash-chip:not(.drag)")].find((c) => {
         const r = c.getBoundingClientRect();
-        return e.clientY < r.top + r.height / 2;
+        // Blokjes staan nu naast elkaar: boven de regel telt, en op de regel links van het midden.
+        return e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2);
       });
       if (na) z.insertBefore(DASH_DRAG, na); else z.appendChild(DASH_DRAG);
     });
@@ -17079,7 +17184,7 @@ function waRij(x, { compact = false } = {}) {
 }
 
 /* Op het dashboard: de oudste eerst, want die zijn het makkelijkst vergeten. */
-const WA_KORT = 6;
+const WA_KORT = 5;
 function waCard() {
   if (!AGENDA_DIR && !WA) return "";
   const lijst = waLijst();
