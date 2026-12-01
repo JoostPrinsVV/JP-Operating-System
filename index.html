@@ -1282,6 +1282,8 @@ a.btn{text-decoration:none}
 .qa-f{align-items:center}
 .qa-f .qa-knop{margin-left:auto;display:flex;gap:6px}
 @media (max-width:520px){.qa-f .qa-keys{display:none}.qa-f .qa-knop{width:100%;justify-content:flex-end}}
+/* Bestede tijd in het taakvenster: een rustige regel met de timerknop ernaast. */
+.tt-box{padding:9px 12px;border-radius:10px;background:var(--surface-2);margin:2px 0 4px}
 /* ---- dashboard in rijen ------------------------------------------------
    Blokken in een rij zijn even hoog; de kopjes Vandaag, Opvolgen en Verder
    maken de rijen herkenbaar. Op het dashboard hebben alle kaarten hetzelfde
@@ -3233,6 +3235,15 @@ const STR = {
   db_m_flow:["{0} done this week","{0} afgerond deze week"],
   db_m_count:["{0}","{0}"],
   wa_tile_d:["Mail without a reply","Mail zonder reactie"],
+  tt_n_1:["Time spent, from 1 entry","Bestede tijd, uit 1 boeking"],
+  tt_n:["Time spent, from {0} entries","Bestede tijd, uit {0} boekingen"],
+  tt_of:["{0} of {1}","{0} van {1}"],
+  tt_spent:["{0} spent, in {1} entries","{0} besteed, in {1} boekingen"],
+  tt_spent_est:["{0} spent in {1} entries, estimated {2}","{0} besteed in {1} boekingen, geschat {2}"],
+  tt_none:["No time booked on this task yet","Nog geen tijd geboekt op deze taak"],
+  tt_running:["Timer running","Timer loopt"],
+  tt_task:["Task","Taak"],
+  tt_notask:["No task","Geen taak"],
   wa_title:["Awaiting reply","Wacht op antwoord"],
   wa_sub:["Mail you sent that asks for an answer","Mail die je stuurde en waar een antwoord op hoort te komen"],
   wa_sub_n:["{0} mails without a reply yet","{0} mails nog zonder antwoord"],
@@ -6071,6 +6082,15 @@ function taskRow(t, opts = {}) {
     t.status === "waiting" && t.waitingOn ? esc(`${tr("waiting_on")} ${t.waitingOn}`) : "",
     t.status === "in_progress" ? esc(lbl(STATUSES.find((s) => s[0] === "in_progress")[1])) : "",
     (() => {
+      /* Bestede tijd, naast de schatting als die er is; oranje als je erover
+         zit. Alleen wanneer er al tijd op staat. */
+      const tt = taakTijd(t.id);
+      if (!tt.min) return "";
+      const est = Number(t.estimate) || 0, over = est && tt.min > est;
+      return `<span title="${esc(tr(tt.n === 1 ? "tt_n_1" : "tt_n", tt.n))}"${over ? ' style="color:var(--warning);font-weight:600"' : ""}>${ico("timer", "", 10)} ${
+        esc(est ? tr("tt_of", fmtH(tt.min), fmtH(est)) : fmtH(tt.min))}</span>`;
+    })(),
+    (() => {
       /* Het eerstvolgende blok of de afspraak waar de taak aan hangt; klikken
          opent het voorbeeld van die afspraak. */
       const blok = done ? null : tpBlokken(t.id).sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)))[0];
@@ -7056,11 +7076,18 @@ function tpTimer(m, taskId = "") {
   // Bij een afspraak met meerdere taken zegt de knop zelf voor welke.
   const t = taskId ? DB.tasks.find((x) => x.id === taskId) : tpTaak(m);
   if (!t) return;
+  if (dlg.open) dlg.close();
+  taakTimer(t);
+}
+/* De timer voor een taak, vanaf een blok of vanuit het taakvenster. De klant
+   wordt geraden uit de taak en het project; de taak zelf gaat mee, zodat de
+   boeking eraan vast zit. */
+function taakTimer(t) {
   const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
   const c = guessClient({ title: `${t.title} ${p ? p.name : ""}` });
-  if (dlg.open) dlg.close();
   if (DB.timer) stopTimer(false);
-  startTimer({ description: t.title, clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c), billable: Boolean(c) });
+  startTimer({ description: t.title, clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c), billable: Boolean(c),
+    taskId: t.id, projectId: t.projectId || null });
 }
 function tpAfronden(m) {
   const t = tpTaak(m);
@@ -11580,12 +11607,40 @@ function startTimerFromForm() {
   startTimer({ description: desc, clientId, engagement, billable });
 }
 
-function startTimer({ description, clientId, engagement, billable }) {
+/* Tijd die aan een taak is besteed: de boekingen die eraan vast zitten, plus
+   de timer als die nu voor deze taak loopt. Eén keer per tekenronde op een
+   rij gezet, want elke taakregel vraagt erom. */
+let TT_IDX = null, TT_SIG = "";
+function taakTijd(taskId) {
+  // Komt er een boeking bij of gaat er een af, dan telt hij opnieuw.
+  const lijst = DB.timeEntries || [];
+  const sig = `${lijst.length}:${(lijst[lijst.length - 1] || {}).id || ""}`;
+  if (TT_IDX && TT_SIG !== sig) TT_IDX = null;
+  if (!TT_IDX) {
+    TT_SIG = sig;
+    TT_IDX = new Map();
+    (DB.timeEntries || []).forEach((e) => {
+      if (!e.taskId) return;
+      const r = TT_IDX.get(e.taskId) || { min: 0, n: 0 };
+      r.min += Number(e.minutes) || 0; r.n++;
+      TT_IDX.set(e.taskId, r);
+    });
+    queueMicrotask(() => { TT_IDX = null; });
+  }
+  const r = TT_IDX.get(taskId) || { min: 0, n: 0 };
+  const loopt = Boolean(DB.timer && (DB.timer.taskId === taskId || DB.timer.focusTask === taskId));
+  return { min: r.min + (loopt ? timerMinutes() : 0), n: r.n, loopt };
+}
+
+/* Met een taak erbij weet de boeking straks waar de tijd heen ging: zo zie je
+   bij de taak hoeveel je eraan besteedde, ook als de titel later verandert. */
+function startTimer({ description, clientId, engagement, billable, taskId, projectId }) {
   const now = new Date().toISOString();
   DB.timer = {
     startedAt: now, runningSince: now, accumulatedMs: 0,
     description: description || "", clientId: clientId || null,
     engagement: engagement || "intern", billable: billable !== false,
+    taskId: taskId || null, projectId: projectId || null,
   };
   save(); render(); toast(tr("h_started"));
 }
@@ -11611,6 +11666,7 @@ function stopTimer(discard) {
     engagement: t.engagement, description: t.description, minutes: mins,
     startedAt: t.startedAt, endedAt, pauseMinutes: Math.max(0, spanMin - mins),
     billable: t.billable, createdAt: new Date().toISOString(),
+    taskId: t.taskId || t.focusTask || null, projectId: t.projectId || null,
   });
   save(); render(); toast(tr("h_stopped", fmtH(mins)));
 }
@@ -11727,7 +11783,8 @@ function fcTimer(m, t) {
   const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
   const c = guessClient({ title: `${t.title} ${p ? p.name : ""}` });
   if (DB.timer) stopTimer(false);
-  startTimer({ description: t.title, clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c), billable: Boolean(c) });
+  startTimer({ description: t.title, clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c), billable: Boolean(c),
+    taskId: t.id, projectId: t.projectId || null });
   DB.timer.focusBlok = m.id;
   DB.timer.focusTask = t.id;
   fcMerk(m, "gestart");
@@ -12167,7 +12224,11 @@ function viewHours() {
           <span class="ent-dot" style="background:${c ? slotColor(c.slot) : "var(--axis)"}"></span>
           <span class="ent-t">
             <span class="ent-d">${esc(e.description || engLabel(e.engagement))}</span>
-            <span class="ent-c">${span ? `<span class="tab">${esc(span)}</span> · ` : ""}${esc(c ? c.name : tr("h_noclient"))} · ${esc(engLabel(e.engagement))}</span>
+            <span class="ent-c">${span ? `<span class="tab">${esc(span)}</span> · ` : ""}${esc(c ? c.name : tr("h_noclient"))} · ${esc(engLabel(e.engagement))}${(() => {
+              // De taak alleen noemen als hij iets toevoegt aan de omschrijving.
+              const tk = e.taskId && DB.tasks.find((x) => x.id === e.taskId);
+              return tk && tk.title !== e.description ? ` · ${ico("tasks", "", 10)} ${esc(truncate(tk.title, 40))}` : (tk ? ` · ${ico("tasks", "", 10)}` : "");
+            })()}</span>
           </span>
           ${e.billable ? `<span class="badge success">${esc(tr("h_billable"))}</span>`
             : `<span class="badge neutral">${esc(tr("h_nonbillable"))}</span>`}
@@ -15524,6 +15585,16 @@ function taskDialog(task, defaults = {}) {
         ${field(tr("rp_field"), `<select class="inp" name="repeat">${opts(REPEATS, t.repeat || "")}</select>`)}
       </div>
       <p class="xs mut" style="margin-top:-4px">${esc(tr("rp_hint"))}</p>` +
+      // Bestede tijd en de timer, alleen bij een taak die al bestaat.
+      (task && viewOn("hours") ? (() => {
+        const tt = taakTijd(task.id), est = Number(task.estimate) || 0;
+        return `<div class="row wrap tt-box" style="gap:8px 12px">
+          <span class="sm2">${ico("timer", "", 13)} ${esc(tt.min
+            ? tr(est ? "tt_spent_est" : "tt_spent", fmtH(tt.min), tt.n, fmtH(est)) : tr("tt_none"))}</span>
+          ${tt.loopt ? `<span class="badge info">${esc(tr("tt_running"))}</span>`
+            : `<button type="button" class="btn sm outline" data-act="task-timer" data-id="${task.id}">${ico("timer", "", 12)} ${esc(tr("tp_timer"))}</button>`}
+        </div>`;
+      })() : "") +
       workDayPicker(t) +
       field(tr("dl_notes"), `<textarea class="inp" name="notes" rows="3" placeholder="Context, links, next step…">${esc(t.notes)}</textarea>`),
     onSubmit: (f) => {
@@ -16419,6 +16490,15 @@ function bulkPlanDialog(pre = {}) {
 }
 
 /* Manual entry: you forget the timer, and the week still has to be right. */
+/* De taken om een boeking aan te koppelen: de open taken, de snelst
+   verlopende eerst, plus de taak waar hij al aan hangt (ook als die af is). */
+function taakOpties(sel) {
+  const lijst = DB.tasks.filter((t) => t.status !== "done" || t.id === sel)
+    .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
+  return `<option value="">${esc(tr("tt_notask"))}</option>` + lijst.map((t) =>
+    `<option value="${t.id}" ${t.id === sel ? "selected" : ""}>${esc(truncate(t.title, 60))}</option>`).join("");
+}
+
 function entryDialog(entry, defaults) {
   const e = entry || { date: TODAY(), clientId: "", engagement: "intern", projectId: "",
     description: "", minutes: 60, billable: false, ...(defaults || {}) };
@@ -16453,6 +16533,7 @@ function entryDialog(entry, defaults) {
         ${field(tr("p_engagement"), combo({ id: "e-eng", name: "engagementName",
           value: engLabel(e.engagement), list: allEngagements().map(([, l]) => l) }))}
         ${field(tr("th_project"), `<select class="inp" name="projectId">${projOptions(e.projectId || "")}</select>`)}
+        ${field(tr("tt_task"), `<select class="inp" name="taskId">${taakOpties(e.taskId || "")}</select>`)}
       </div>
       <p class="xs mut" id="e-span">${esc(tr("h_span_hint"))}</p>` +
       `<label class="row" style="gap:8px">
@@ -16466,11 +16547,14 @@ function entryDialog(entry, defaults) {
          as well would only let the two disagree. Without a start there is no
          clock to report, and the row exports with the time columns empty. */
       const startedAt = stampAt(f.date, f.startTime);
+      // Een gekozen taak zonder omschrijving: dan is de taak de omschrijving.
+      const taak = f.taskId && DB.tasks.find((x) => x.id === f.taskId);
       const patch = { date: f.date, clientId: resolveClient(f.clientName),
         engagement: resolveEngagement(f.engagementName),
         // Intern werk hangt aan een project, niet aan een klant.
-        projectId: f.projectId || null,
-        description: f.description, minutes: mins, billable: f.billable === "on",
+        projectId: f.projectId || (taak && taak.projectId) || null,
+        taskId: taak ? taak.id : null,
+        description: f.description || (taak ? taak.title : ""), minutes: mins, billable: f.billable === "on",
         startedAt, endedAt: startedAt ? stampAt(f.date, f.startTime, mins + pauseMin) : "",
         pauseMinutes: startedAt ? pauseMin : 0 };
       if (entry) Object.assign(entry, patch);
@@ -19302,6 +19386,13 @@ document.addEventListener("click", (e) => {
       focusCheck();
       break;
     case "tp-unlink": tpOntkoppel(id, el.dataset.task); break;
+    case "task-timer": {
+      const t = DB.tasks.find((x) => x.id === id);
+      if (!t) break;
+      if (dlg.open) dlg.close();
+      taakTimer(t);
+      break;
+    }
     case "wa-done": waWeg(id, el.dataset.v); break;
     case "wa-task": waTaak(id); break;
     case "wa-all": UI.waAll = !UI.waAll; render(); break;
