@@ -147,6 +147,13 @@ a{color:var(--info)}
    en nooit op een muisklik. */
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Inlezen bezig: het rondje op elke Vernieuwen-knop draait, en nog een keer
+   klikken kan niet. De klasse staat op <html>, zodat hij een nieuwe tekening
+   van de pagina tijdens het inlezen overleeft. Wie minder beweging wil, ziet
+   de knop gedimd met een wachtcursor in plaats van een draaiend rondje. */
+@keyframes draai{to{transform:rotate(360deg)}}
+html.ag-bezig [data-act="agenda-read"]{opacity:.7;cursor:progress}
+html.ag-bezig [data-act="agenda-read"] svg{animation:draai .9s linear infinite;transform-origin:50% 50%}
 
 /* Wat binnenkomt, komt van onderen en net iets te klein - zo leest een
    verandering als beweging in plaats van als een sprong. */
@@ -17414,9 +17421,30 @@ async function mailRead(dir) {
   } catch (e) { MAIL = null; return null; }
 }
 
+/* Zolang de map wordt ingelezen, draait het rondje op de Vernieuwen-knoppen.
+   Ook als het snel gaat, draait het even: anders zie je niet dat er iets
+   gebeurde. Een tweede klik tijdens het inlezen doet niets; dan zou dezelfde
+   map twee keer tegelijk worden gelezen. */
+let AG_BEZIG = 0;
+function agBezig(aan) {
+  AG_BEZIG = Math.max(0, AG_BEZIG + (aan ? 1 : -1));
+  document.documentElement.classList.toggle("ag-bezig", AG_BEZIG > 0);
+  document.querySelectorAll('[data-act="agenda-read"]').forEach((b) => {
+    if (AG_BEZIG > 0) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
+  });
+}
+async function agendaRead(loud) {
+  if (!AGENDA_DIR) return null;
+  if (AG_BEZIG && loud) return null;
+  agBezig(true);
+  const begon = Date.now();
+  try { return await agendaLees(loud); }
+  finally { setTimeout(() => agBezig(false), Math.max(0, 600 - (Date.now() - begon))); }
+}
+
 /* `loud` is for a button press: then even "nothing new" deserves an answer.
    The automatic run on startup stays quiet unless something actually came in. */
-async function agendaRead(loud) {
+async function agendaLees(loud) {
   if (!AGENDA_DIR) return null;
   try {
     if (AGENDA_PERM !== "granted") {
@@ -17639,7 +17667,7 @@ function agendaCard() {
           <span class="xs mut">${esc(tr("ol_toggle"))}</span>
         </label>
         <button class="btn sm${needsClick ? "" : " ghost"}" data-act="agenda-read">
-          ${ico("download", "", 12)} ${esc(tr("ag_readnow"))}</button>
+          ${ico("refresh", "", 12)} ${esc(tr("ag_readnow"))}</button>
         <button class="btn icon sm ghost" data-act="agenda-pick"
           title="${esc(tr("ag_change"))}" aria-label="${esc(tr("ag_change"))}">${ico("folder", "", 12)}</button>
         <button class="btn icon sm ghost" data-act="agenda-forget"
