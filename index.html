@@ -2620,6 +2620,10 @@ const STR = {
                   "Geen AI-nieuws van {0} — is de Copilot-prompt gedraaid?"],
   ag_n_added:["{0} afspraken toegevoegd","{0} afspraken toegevoegd"],
   ag_n_added_1:["1 afspraak toegevoegd","1 afspraak toegevoegd"],
+  ag_n_shift:["{0} appointments moved in Outlook","{0} afspraken verschoven in Outlook"],
+  ag_n_shift_1:["1 appointment moved in Outlook","1 afspraak verschoven in Outlook"],
+  ag_n_upd:["{0} appointments changed in Outlook","{0} afspraken gewijzigd in Outlook"],
+  ag_n_upd_1:["1 appointment changed in Outlook","1 afspraak gewijzigd in Outlook"],
   sy_refresh:["Vernieuwen","Vernieuwen"],
   sy_refresh_d:["Lees je agendamap opnieuw: afspraken, briefings, verslagen en voorstellen",
                 "Lees je agendamap opnieuw: afspraken, briefings, verslagen en voorstellen"],
@@ -16661,6 +16665,43 @@ function paintIcs(message, from, to) {
    keren stilzwijgend verdwijnen, dus het begintijdstip hoort bij de sleutel. */
 const meetingKey = (uid, startsAt) => `${uid}|${String(startsAt).slice(0, 16)}`;
 
+/* Wat je in Outlook aan een afspraak verandert, komt hier mee - behalve wat
+   je hier zelf hebt aangepast. Net als bij de categorieën onthoudt de app per
+   afspraak wat Outlook de vorige keer stuurde (outlookWas). Is het veld hier
+   nog gelijk aan die waarde, dan heb je er niet aan gezeten en volgt hij
+   Outlook. Is het anders, dan is het jouw versie en blijft die staan.
+
+   Een leeg veld uit Outlook maakt hier niets leeg: de stroom stuurt niet
+   altijd alles mee, en een afspraak zonder deelnemers in het ene bestand is
+   geen reden om ze hier weg te gooien. Afspraken van vóór dit onthouden
+   volgen de eerste keer gewoon Outlook. */
+const attSig = (lijst) => (lijst || []).map((a) => String((a && typeof a === "object" ? a.email || a.name : a) || "")
+  .toLowerCase().trim()).filter(Boolean).sort().join("|");
+const OUTLOOK_VOLGT = [
+  ["title",     (e) => String(e.title || "").trim(), (m) => m.title || ""],
+  ["endsAt",    (e) => (e.end ? e.end.iso : ""),     (m) => m.endsAt || ""],
+  ["location",  (e) => cleanLocation(e.location),    (m) => m.location || ""],
+  ["onlineUrl", (e) => findMeetingUrl(e) || "",      (m) => m.onlineUrl || ""],
+  ["attendees", (e) => attSig(e.attendees),          (m) => attSig(m.attendees)],
+];
+function outlookVolg(m, e) {
+  const was = m.outlookWas || null;
+  const nu = {};
+  let anders = false;
+  OUTLOOK_VOLGT.forEach(([veld, uitOutlook, hier]) => {
+    const nieuw = uitOutlook(e);
+    if (!nieuw) { if (was && was[veld] !== undefined) nu[veld] = was[veld]; return; }
+    nu[veld] = nieuw;
+    const volgen = !was || was[veld] === undefined || hier(m) === was[veld];
+    if (!volgen || hier(m) === nieuw) return;
+    if (veld === "attendees") m.attendees = e.attendees.slice(0, 50);
+    else m[veld] = nieuw;
+    anders = true;
+  });
+  m.outlookWas = nu;
+  return anders;
+}
+
 /* `fileAt` is wanneer de stroom het bestand schreef. Alleen daarmee is te
    zeggen of Outlook nieuwer is dan wat de app er zelf heen stuurde. */
 function importEvents(events, from, to, fileAt) {
@@ -16671,6 +16712,33 @@ function importEvents(events, from, to, fileAt) {
   // Eigen afspraken die in Outlook staan, op sleutel alleen: hun tijd kan hier net anders zijn.
   const eigenUid = new Map(DB.meetings.filter((m) => m.ol && m.outlookUid).map((m) => [m.outlookUid, m]));
   let added = 0, skipped = 0, filled = 0, attFilled = 0, withAtt = 0, catChanged = 0, adopted = 0, ownMoved = 0;
+  let followed = 0, shifted = 0;
+
+  /* Een verschoven afspraak komt terug met dezelfde Outlook-sleutel op een
+     andere tijd. Zonder dit zag de app een nieuwe afspraak: de oude ging weg,
+     of bleef doorgestreept staan met je notities erbij, en de nieuwe was leeg.
+
+     Alleen als het ondubbelzinnig is: de sleutel staat precies één keer in
+     het bestand en precies één keer hier, de oude tijd ontbreekt in het
+     bestand, en die oude tijd valt binnen wat het bestand beslaat en ligt
+     niet in het verleden - dezelfde grenzen als bij verwijderen. Bij een
+     herhalende afspraak met één sleutel voor alle keren laat hij het dus
+     liever liggen dan dat hij de verkeerde keer verplaatst. */
+  const telBestand = new Map(), telHier = new Map();
+  events.forEach((e) => { if (e.uid) telBestand.set(e.uid, (telBestand.get(e.uid) || 0) + 1); });
+  DB.meetings.forEach((m) => { if (m.outlookUid && !m.ol) telHier.set(m.outlookUid, (telHier.get(m.outlookUid) || 0) + 1); });
+  const sleutelsBestand = new Set(events.filter((e) => e.uid).map((e) => meetingKey(e.uid, e.start.iso)));
+  const dagenBestand = events.filter((e) => e.uid && e.start.day >= from && e.start.day <= to).map((e) => e.start.day).sort();
+  const bestandVan = dagenBestand.length ? (dagenBestand[0] < TODAY() ? TODAY() : dagenBestand[0]) : "";
+  const bestandTot = dagenBestand.length ? dagenBestand[dagenBestand.length - 1] : "";
+  const verschoven = (e) => {
+    if (!e.uid || e.start.allDay || !bestandVan || telBestand.get(e.uid) !== 1 || telHier.get(e.uid) !== 1) return null;
+    const m = DB.meetings.find((x) => x.outlookUid === e.uid && !x.ol);
+    if (!m || isAllDay(m)) return null;
+    const dag = String(m.startsAt).slice(0, 10);
+    if (dag < bestandVan || dag > bestandTot) return null;
+    return sleutelsBestand.has(meetingKey(m.outlookUid, m.startsAt)) ? null : m;
+  };
 
   events.forEach((e) => {
     if (e.start.day < from || e.start.day > to) return;
@@ -16709,9 +16777,25 @@ function importEvents(events, from, to, fileAt) {
       /* Categorieën zijn de uitzondering: die volgen Outlook ook als er al
          iets stond, zolang je ze hier niet zelf hebt veranderd. */
       if (catFollow(existing, e.categories)) { catChanged++; touched = true; }
+      // Titel, eindtijd, locatie, link en deelnemers volgen Outlook, tenzij je ze hier aanpaste.
+      if (outlookVolg(existing, e)) { followed++; touched = true; }
       // Stond hij als verwijderd gemerkt en is hij terug, dan is dat voorbij.
       if (existing.cancelled) { delete existing.cancelled; touched = true; }
       if (!touched) skipped++;
+      return;
+    }
+
+    // In Outlook verschoven: dezelfde afspraak verplaatsen, met alles wat eraan hangt.
+    const mv = verschoven(e);
+    if (mv) {
+      mv.startsAt = e.start.iso;
+      mv.endsAt = e.end ? e.end.iso : "";
+      mv.allDay = false;
+      delete mv.cancelled;
+      outlookVolg(mv, e);
+      catFollow(mv, e.categories);
+      byUid.set(meetingKey(e.uid, e.start.iso), mv);
+      shifted++;
       return;
     }
 
@@ -16725,8 +16809,9 @@ function importEvents(events, from, to, fileAt) {
     }
 
     const m = icsToMeeting(e);
+    outlookVolg(m, e);                     // onthouden wat Outlook stuurde, voor de volgende keer
     DB.meetings.push(m);
-    if (e.uid) byUid.set(e.uid, m);
+    if (e.uid) byUid.set(meetingKey(e.uid, e.start.iso), m);
     added++;
   });
 
@@ -16736,10 +16821,11 @@ function importEvents(events, from, to, fileAt) {
   const { removed, cancelled, moved } = removeDeleted(events, from, to, fileAt);
   // Een nieuwe keer van een overleg krijgt zijn vaste punten mee.
   const vast = standingSync();
-  if (added || filled || attFilled || catChanged || nieuweCats || removed || cancelled || moved || vast || adopted || ownMoved) save();
+  if (added || filled || attFilled || catChanged || nieuweCats || removed || cancelled || moved || vast || adopted ||
+      ownMoved || followed || shifted) save();
   // withAtt vertelt of het bestand überhaupt deelnemers bevatte; dat scheelt
   // zoeken in de app als het eigenlijk aan de flow ligt.
-  return { added, filled, attFilled, catChanged, skipped, withAtt, removed, cancelled, moved, ownMoved };
+  return { added, filled, attFilled, catChanged, skipped, withAtt, removed, cancelled, moved, ownMoved, followed, shifted };
 }
 
 /* Wat je in Outlook weggooit, hoort hier ook weg. Zien kun je dat alleen zo:
@@ -17460,13 +17546,20 @@ function agBezig(aan) {
     if (AG_BEZIG > 0) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy");
   });
 }
+/* Het rondje draait na afloop nog even na; de blokkade voor een tweede klik
+   geldt alleen zolang er echt wordt gelezen. */
+let AG_LEEST = false;
 async function agendaRead(loud) {
   if (!AGENDA_DIR) return null;
-  if (AG_BEZIG && loud) return null;
+  if (AG_LEEST && loud) return null;
+  AG_LEEST = true;
   agBezig(true);
   const begon = Date.now();
   try { return await agendaLees(loud); }
-  finally { setTimeout(() => agBezig(false), Math.max(0, 600 - (Date.now() - begon))); }
+  finally {
+    AG_LEEST = false;
+    setTimeout(() => agBezig(false), Math.max(0, 600 - (Date.now() - begon)));
+  }
 }
 
 /* `loud` is for a button press: then even "nothing new" deserves an answer.
@@ -17545,6 +17638,8 @@ async function agendaLees(loud) {
 
     const delen = [
       r.added ? tr(r.added === 1 ? "ag_n_added_1" : "ag_n_added", r.added) : "",
+      r.shifted ? tr(r.shifted === 1 ? "ag_n_shift_1" : "ag_n_shift", r.shifted) : "",
+      r.followed ? tr(r.followed === 1 ? "ag_n_upd_1" : "ag_n_upd", r.followed) : "",
       r.filled ? tr("ag_n_links", r.filled) : "",
       r.attFilled ? tr("ag_n_att", r.attFilled) : "",
       r.catChanged ? tr(r.catChanged === 1 ? "ag_n_cats_1" : "ag_n_cats", r.catChanged) : "",
