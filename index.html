@@ -5231,14 +5231,37 @@ function statusHint(t) {
 
 const projOptions = (sel) => `<option value="">${esc(tr("dl_noproject"))}</option>` + DB.projects
   .map((p) => `<option value="${p.id}" ${sel === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
-/* Alle onderdelen in één lijst, met hun project ervoor. Kies je er een, dan
-   volgt het project vanzelf - twee velden die elkaar kunnen tegenspreken is
-   een fout die je pas later ziet. */
-const subOptions = (sel) => `<option value="">${esc(tr("sp_nosub"))}</option>` +
-  (DB.subprojects || []).map((s) => {
-    const p = DB.projects.find((x) => x.id === s.projectId);
+/* Is er een project gekozen, dan alleen de subprojecten van dat project.
+   Zonder project alle subprojecten, met hun project ervoor; kies je er een,
+   dan volgt het project vanzelf - twee velden die elkaar kunnen tegenspreken
+   is een fout die je pas later ziet. */
+const subOptions = (sel, projectId) => `<option value="">${esc(tr("sp_nosub"))}</option>` +
+  (projectId ? subsOf(projectId) : (DB.subprojects || [])).map((s) => {
+    const p = projectId ? null : DB.projects.find((x) => x.id === s.projectId);
     return `<option value="${s.id}" ${sel === s.id ? "selected" : ""}>${esc(p ? `${p.name} · ${s.name}` : s.name)}</option>`;
   }).join("");
+
+/* In het taakvenster houden project en subproject elkaar bij: een ander
+   project ververst de lijst met subprojecten, en een subproject kiezen
+   zonder project zet het project erbij. */
+function subVeldenKoppel(vorm) {
+  const proj = vorm && vorm.querySelector('[name="projectId"]');
+  const sub = vorm && vorm.querySelector('[name="subId"]');
+  if (!proj || !sub) return;
+  const ververs = () => {
+    const was = sub.value;
+    sub.innerHTML = subOptions(was, proj.value);
+    // Het oude subproject hoort niet bij het nieuwe project: dan leeg.
+    if (sub.value !== was) sub.value = "";
+    sub.disabled = Boolean(proj.value) && !subsOf(proj.value).length;
+  };
+  proj.addEventListener("change", ververs);
+  sub.addEventListener("change", () => {
+    const s = subOf(sub.value);
+    if (s && proj.value !== s.projectId) { proj.value = s.projectId; ververs(); sub.value = s.id; }
+  });
+  ververs();
+}
 const goalOptions = (sel) => `<option value="">${esc(tr("dl_nogoal"))}</option>` + DB.goals
   .map((g) => `<option value="${g.id}" ${sel === g.id ? "selected" : ""}>${esc(g.code)} · ${esc(g.title)}</option>`).join("");
 const opts = (list, sel) => list.map(([v, l]) =>
@@ -16046,7 +16069,7 @@ function taskDialog(task, defaults = {}) {
         ${field(tr("dl_due"), `<input class="inp" type="date" name="dueDate" value="${esc(t.dueDate || "")}">`)}
         ${field(tr("dl_est"), `<input class="inp" type="number" name="estimate" min="0" max="10000" step="15" value="${t.estimate ?? ""}" placeholder="60">`)}
         ${field(tr("th_project"), `<select class="inp" name="projectId">${projOptions(t.projectId)}</select>`)}
-        ${field(tr("sp_one"), `<select class="inp" name="subId">${subOptions(t.subId)}</select>`)}
+        ${field(tr("sp_one"), `<select class="inp" name="subId">${subOptions(t.subId, t.projectId)}</select>`)}
         ${field(tr("th_goal"), `<select class="inp" name="goalId">${goalOptions(t.goalId)}</select>`)}
         ${field(tr("dl_energy"), `<select class="inp" name="energy">${opts([["deep", "Deep work"], ["shallow", "Shallow"]], t.energy)}</select>`)}
         ${field(tr("dl_waiting"), `<input class="inp" name="waitingOn" value="${esc(t.waitingOn || "")}" placeholder="Who or what">`)}
@@ -16111,6 +16134,7 @@ function taskDialog(task, defaults = {}) {
       if (task && wasOpen) tpNaAfvinken(task);
     },
   });
+  subVeldenKoppel(dlg);
 }
 
 function projectDialog(project) {
