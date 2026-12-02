@@ -52,6 +52,20 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const actie = e.action;
+  const data = e.notification.data || {};
+  /* Melding voor een afspraak: Deelnemen opent de vergaderlink (dat mag de
+     service worker direct na een klik), en een klik op de melding zelf
+     brengt de app naar voren met het voorbeeld van die afspraak. */
+  if (data.meetingId) {
+    if (actie === "join" && data.url) { e.waitUntil(self.clients.openWindow(data.url)); return; }
+    e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((lijst) => {
+      const app = lijst[0];
+      if (!app) return self.clients.openWindow("./");
+      app.postMessage({ type: "meeting", id: data.meetingId });
+      return app.focus();
+    }));
+    return;
+  }
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((lijst) => {
     const app = lijst[0];
     if (actie && app) { app.postMessage({ type: "timer", action: actie }); return; }

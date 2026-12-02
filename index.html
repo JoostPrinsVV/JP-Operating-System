@@ -3235,6 +3235,21 @@ const STR = {
   db_m_flow:["{0} done this week","{0} afgerond deze week"],
   db_m_count:["{0}","{0}"],
   wa_tile_d:["Mail without a reply","Mail zonder reactie"],
+  mm_soon:["In {0} min: {1}","Over {0} min: {1}"],
+  mm_now:["Starting now: {0}","Begint nu: {0}"],
+  s_notify:["Notifications","Meldingen"],
+  s_notify_d:["Notifications from Windows while the app is open, also in a tab in the background.",
+              "Meldingen van Windows terwijl de app openstaat, ook in een tabblad op de achtergrond."],
+  s_mm:["Before an appointment and when it starts","Voor een afspraak en bij de aanvang"],
+  s_mm_d:["With Join if there is a meeting link. Click the notification to open the appointment. Time blocks for tasks are left out: focus mode handles those.",
+          "Met Deelnemen als er een vergaderlink is. Klik op de melding om de afspraak te openen. Taakblokken slaat hij over: die meldt de focusmodus."],
+  s_mm_min:["Minutes before","Minuten van tevoren"],
+  s_mm_saved:["Notification {0} minutes before","Melding {0} minuten van tevoren"],
+  s_notif_ok:["Notifications are allowed in this browser.","Meldingen zijn toegestaan in deze browser."],
+  s_notif_allow:["Allow notifications","Meldingen toestaan"],
+  s_notif_denied:["Notifications are blocked in this browser. Allow them via the lock next to the address bar, then reload the app.",
+                  "Meldingen zijn geblokkeerd in deze browser. Sta ze toe via het slotje naast de adresbalk en herlaad daarna de app."],
+  s_notif_na:["This browser cannot show notifications.","Deze browser kan geen meldingen tonen."],
   pip_title:["Timer","Timer"],
   pip_min:["Make small","Klein maken"],
   pip_max:["Make large","Groot maken"],
@@ -3772,6 +3787,7 @@ const ICONS = {
   chevup: "M18 15l-6-6-6 6",
   chevleft: "M15 18l-6-6 6-6",
   chevright: "M9 18l6-6-6-6",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0",
   link: "M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5",
   drag: "M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01",
   mic: "M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zM19 11a7 7 0 0 1-14 0M12 18v4M8 22h8",
@@ -11428,6 +11444,27 @@ function viewSettings() {
         <span class="xs mut">${esc(tr("fc_auto_d"))}</span></span>
     </label>` : ""}`, tr("s_agenda_d"))}
 
+    ${viewOn("meetings") ? cardF("set-s_notify", tr("s_notify"), (() => {
+      const kan = "Notification" in window;
+      const toestemming = kan ? Notification.permission : "denied";
+      const aan = DB.profile.meetNotify !== false;
+      return `<label class="row" style="gap:9px;margin-bottom:12px;align-items:flex-start;cursor:pointer">
+          <input type="checkbox" role="switch" data-act="meet-pref" ${aan ? "checked" : ""}
+            style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+          <span><span class="sm2" style="display:block">${esc(tr("s_mm"))}</span>
+            <span class="xs mut">${esc(tr("s_mm_d"))}</span></span>
+        </label>
+        <label class="row" style="gap:9px;margin:0 0 12px 25px;${aan ? "" : "opacity:.5"}">
+          <span class="sm2">${esc(tr("s_mm_min"))}</span>
+          <select class="inp" data-mm-min style="width:auto;height:32px" ${aan ? "" : "disabled"}>
+            ${[5, 10, 15, 30].map((n) => `<option value="${n}" ${mmMinuten() === n ? "selected" : ""}>${n} min</option>`).join("")}
+          </select>
+        </label>
+        ${toestemming === "granted" ? `<p class="xs" style="color:var(--success)">${ico("check", "", 12)} ${esc(tr("s_notif_ok"))}</p>`
+          : toestemming === "default" ? `<button type="button" class="btn sm" data-act="notif-allow">${ico("bell", "", 13)} ${esc(tr("s_notif_allow"))}</button>`
+          : `<p class="xs" style="color:var(--warning)">${esc(tr(kan ? "s_notif_denied" : "s_notif_na"))}</p>`}`;
+    })(), tr("s_notify_d")) : ""}
+
     ${viewOn("hours") ? cardF("set-s_timer", tr("s_timer"), [
       ["notify", DB.profile.timerNotify !== false, "s_timer_notify", "s_timer_notify_d", true],
       ["pip", DB.profile.timerPip !== false, "s_timer_pip", PIP_OK ? "s_timer_pip_d" : "s_timer_pip_na", PIP_OK],
@@ -12057,6 +12094,96 @@ setInterval(() => { try { focusCheck(); } catch (e) { /* volgende ronde */ } }, 
 document.addEventListener("visibilitychange", () => { if (!document.hidden) focusCheck(); });
 // Na het opstarten: het script loopt eerst helemaal af, dus DB is er dan.
 setTimeout(() => focusCheck(), 0);
+
+/* ---- meldingen voor afspraken --------------------------------------------
+   Een melding een kwartier voor een afspraak begint (instelbaar) en een op
+   het moment zelf, met Deelnemen als er een vergaderlink is. Een klik op de
+   melding opent het voorbeeld van de afspraak in de app.
+
+   Taakblokken en afspraken met taken eraan slaat hij over: daarvoor meldt de
+   focusmodus zich al. Hele-dag-afspraken en geannuleerde ook. Wat al gemeld
+   is, staat per afspraak en tijdstip in DB.meetMeld, zodat herladen niet
+   opnieuw meldt; na twee dagen valt het eruit.
+
+   Het werkt zolang de app ergens openstaat, ook in een tabblad op de
+   achtergrond. Dan kijkt de browser hooguit eens per minuut, dus de melding
+   bij de aanvang kan een minuut later komen. */
+const MM_STANDAARD = 15;
+const mmMinuten = () => { const n = Number(DB.profile.meetNotifyMin); return n > 0 ? n : MM_STANDAARD; };
+const mmLog = () => (DB.meetMeld = DB.meetMeld || {});
+
+function mmMeld(m, soort, minuten) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const titel = soort === "nu" ? tr("mm_now", m.title) : tr("mm_soon", minuten, m.title);
+  const tijd = `${fmtTime(m.startsAt)}${m.endsAt ? `–${fmtTime(m.endsAt)}` : ""}`;
+  const waar = m.onlineUrl ? (onlineKindOf(m.onlineUrl) || tr("m_online")) : (m.location || "");
+  const opt = {
+    body: [tijd, waar].filter(Boolean).join(" · "),
+    tag: `mtg-${m.id}`, renotify: soort === "nu",
+    icon: new URL("icon-192.png", location.href).href,
+    data: { meetingId: m.id, url: m.onlineUrl || "" },
+    actions: m.onlineUrl ? [{ action: "join", title: tr("m_join") }] : [],
+  };
+  // Knoppen in een melding kan alleen de service worker; zonder valt hij terug op een gewone melding.
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.ready.then((r) => r.showNotification(titel, opt)).catch(() => {});
+  } else {
+    try {
+      const n = new Notification(titel, { body: opt.body, tag: opt.tag, icon: opt.icon });
+      n.onclick = () => { try { window.focus(); } catch (e) { /* mag niet altijd */ } meetingPeek(m.id); n.close(); };
+    } catch (e) { /* geen meldingen mogelijk */ }
+  }
+}
+
+function meetCheck(nu = Date.now()) {
+  if (DB.profile.meetNotify === false || !viewOn("meetings")) return;
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const voor = mmMinuten() * 60000;
+  const log = mmLog();
+  let veranderd = false;
+  DB.meetings.forEach((m) => {
+    if (m.cancelled || isAllDay(m) || m.taskId || tpLinks(m).length) return;
+    const start = Date.parse(m.startsAt);
+    if (isNaN(start) || start < nu - 5 * 60000 || start > nu + voor + 60000) return;
+    const sleutel = (wat) => `${m.id}|${m.startsAt}|${wat}`;
+    const tot = start - nu;
+    // Een kwartier van tevoren; open je de app later, dan meldt hij met de minuten die er nog zijn.
+    if (tot > 60000 && tot <= voor && !log[sleutel("voor")]) {
+      log[sleutel("voor")] = nu; veranderd = true;
+      mmMeld(m, "voor", Math.max(1, Math.round(tot / 60000)));
+    }
+    // Bij de aanvang, tot vijf minuten erna (laptop net wakker).
+    if (tot <= 60000 && tot > -5 * 60000 && !log[sleutel("nu")]) {
+      log[sleutel("nu")] = nu; veranderd = true;
+      mmMeld(m, "nu");
+    }
+  });
+  if (veranderd) {
+    const oud = nu - 2 * 864e5;
+    Object.keys(log).forEach((k) => { if (log[k] < oud) delete log[k]; });
+    save();
+  }
+}
+setInterval(() => { try { meetCheck(); } catch (e) { /* volgende ronde */ } }, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) try { meetCheck(); } catch (e) { /* later */ } });
+setTimeout(() => { try { meetCheck(); } catch (e) { /* later */ } }, 0);
+
+// Hoeveel minuten van tevoren, uit Instellingen.
+document.addEventListener("change", (e) => {
+  const s = e.target && e.target.matches && e.target.matches("[data-mm-min]") ? e.target : null;
+  if (!s) return;
+  DB.profile.meetNotifyMin = Number(s.value) || MM_STANDAARD;
+  save(); toast(tr("s_mm_saved", DB.profile.meetNotifyMin));
+});
+
+/* Een klik op de melding zelf komt via de service worker binnen: dan het
+   voorbeeld van die afspraak. */
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    const d = e.data || {};
+    if (d.type === "meeting" && DB.meetings.some((m) => m.id === d.id)) meetingPeek(d.id);
+  });
+}
 
 /* The running timer as a band across the full width, under the top bar:
    everything you want to check without opening the hours page - what, for
@@ -19847,6 +19974,16 @@ document.addEventListener("click", (e) => {
     case "timer-stop": stopTimer(false); break;
     case "timer-discard": stopTimer(true); break;
     case "timer-pip": pipOpen(); break;
+    case "meet-pref":
+      DB.profile.meetNotify = DB.profile.meetNotify === false;
+      save(); render();
+      if (DB.profile.meetNotify && "Notification" in window && Notification.permission === "default") {
+        try { const p = Notification.requestPermission(); if (p && p.then) p.then(() => render()).catch(() => {}); } catch (e) { /* oude browser */ }
+      }
+      break;
+    case "notif-allow":
+      try { const p = Notification.requestPermission(); if (p && p.then) p.then(() => { render(); meetCheck(); }).catch(() => {}); } catch (e) { /* oude browser */ }
+      break;
     case "timer-pref": {
       const k = el.dataset.v === "pip" ? "timerPip" : "timerNotify";
       DB.profile[k] = DB.profile[k] === false;
