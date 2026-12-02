@@ -1387,6 +1387,16 @@ a.btn{text-decoration:none}
 .fb-eind li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
 .fb-eind .fb-tn{flex:1 1 160px;font-size:12.5px}
 .fb-keus{display:flex;flex-wrap:wrap;gap:4px}
+/* Seintje voor een afspraak: dezelfde balk, met een bel ervoor. Bij de
+   aanvang kleurt het label rood, zodat je ziet dat het nu is. */
+.mbar{gap:12px}
+.mb-ico{flex:0 0 auto;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;
+  background:var(--primary-soft);color:var(--primary)}
+.mbar .fb-chip{background:var(--info-soft);color:var(--info)}
+.mbar.nu .fb-chip{background:var(--signal-soft);color:var(--signal-text)}
+.mbar.nu .mb-ico{background:var(--signal-soft);color:var(--signal-text)}
+.mb-sub{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:700px){ .mb-ico{display:none} .mbar .fb-title{flex-wrap:wrap;gap:4px 9px} }
 @media (max-width:700px){
   .fbar{width:calc(100% - 28px);margin-top:8px;padding:8px 8px 8px 16px;gap:8px;flex-wrap:wrap}
   .fb-txt{flex:1 1 100%}
@@ -1781,6 +1791,7 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--surface-2);border:1p
       </header>
       <div class="tbar" id="timer-bar" role="region" aria-label="Timer" hidden aria-live="off"></div>
       <div class="fbar-host" id="focus-bar" hidden></div>
+      <div class="fbar-host" id="meet-bar" hidden></div>
     </div>
     <main class="content" id="view"></main>
   </div>
@@ -3238,8 +3249,30 @@ const STR = {
   mm_soon:["In {0} min: {1}","Over {0} min: {1}"],
   mm_now:["Starting now: {0}","Begint nu: {0}"],
   s_notify:["Notifications","Meldingen"],
-  s_notify_d:["Notifications from Windows while the app is open, also in a tab in the background.",
-              "Meldingen van Windows terwijl de app openstaat, ook in een tabblad op de achtergrond."],
+  s_notify_d:["A heads-up for your appointments: at the top of the app and as a Windows notification.",
+              "Een seintje voor je afspraken: bovenin de app en als melding van Windows."],
+  s_mm_banner:["At the top of the app","Bovenin de app"],
+  s_mm_banner_d:["A bar with the time left, Join and View. Works without permission for notifications.",
+                 "Een balk met de resterende tijd, Deelnemen en Bekijken. Werkt ook zonder toestemming voor meldingen."],
+  s_mm_os:["As a Windows notification","Als melding van Windows"],
+  s_mm_os_d:["Also when the app is in the background. The one at the start stays until you close it.",
+             "Ook als de app op de achtergrond staat. Die bij de aanvang blijft staan tot je hem wegklikt."],
+  s_mm_min_pre:["Heads-up","Seintje"],
+  s_mm_min_post:["minutes before","minuten van tevoren"],
+  s_notif_test:["Send a test notification","Testmelding sturen"],
+  s_notif_test_t:["Test notification from Joost OS","Testmelding van Joost OS"],
+  s_notif_test_b:["If you see this, notifications work.","Zie je dit, dan werken meldingen."],
+  s_notif_test_sent:["Test sent. Nothing on screen? Check whether Do not disturb is on in Windows.",
+                     "Testmelding verstuurd. Niets te zien? Kijk of Niet storen aanstaat in Windows."],
+  s_notif_test_fail:["The browser refused the notification: {0}","De browser weigerde de melding: {0}"],
+  s_notif_sleep:["Only while the app is open. Edge puts tabs to sleep after a while: add this site under Settings › System and performance › Never put these sites to sleep.",
+                 "Alleen zolang de app openstaat. Edge zet tabbladen na een tijd in slaapstand: zet deze site bij Instellingen › Systeem en prestaties › Deze sites nooit in slaapstand zetten."],
+  mb_soon:["In {0} min","Over {0} min"],
+  mb_now:["Starting now","Begint nu"],
+  mb_started:["Started {0} min ago","{0} min geleden begonnen"],
+  mb_region:["Upcoming appointment","Komende afspraak"],
+  mb_view:["View","Bekijken"],
+  mb_close:["Dismiss","Wegklikken"],
   s_mm:["Before an appointment and when it starts","Voor een afspraak en bij de aanvang"],
   s_mm_d:["With Join if there is a meeting link. Click the notification to open the appointment. Time blocks for tasks are left out: focus mode handles those.",
           "Met Deelnemen als er een vergaderlink is. Klik op de melding om de afspraak te openen. Taakblokken slaat hij over: die meldt de focusmodus."],
@@ -11448,21 +11481,34 @@ function viewSettings() {
       const kan = "Notification" in window;
       const toestemming = kan ? Notification.permission : "denied";
       const aan = DB.profile.meetNotify !== false;
+      const os = DB.profile.meetOs !== false;
+      const schakel = (v, gezet, t, d, uit) => `<label class="row" style="gap:9px;margin:0 0 12px 25px;align-items:flex-start;${uit ? "opacity:.5" : "cursor:pointer"}">
+          <input type="checkbox" role="switch" data-act="meet-pref" data-v="${v}" ${gezet ? "checked" : ""} ${uit ? "disabled" : ""}
+            style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+          <span><span class="sm2" style="display:block">${esc(tr(t))}</span>
+            <span class="xs mut">${esc(tr(d))}</span></span>
+        </label>`;
       return `<label class="row" style="gap:9px;margin-bottom:12px;align-items:flex-start;cursor:pointer">
           <input type="checkbox" role="switch" data-act="meet-pref" ${aan ? "checked" : ""}
             style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
           <span><span class="sm2" style="display:block">${esc(tr("s_mm"))}</span>
             <span class="xs mut">${esc(tr("s_mm_d"))}</span></span>
         </label>
-        <label class="row" style="gap:9px;margin:0 0 12px 25px;${aan ? "" : "opacity:.5"}">
-          <span class="sm2">${esc(tr("s_mm_min"))}</span>
-          <select class="inp" data-mm-min style="width:auto;height:32px" ${aan ? "" : "disabled"}>
-            ${[5, 10, 15, 30].map((n) => `<option value="${n}" ${mmMinuten() === n ? "selected" : ""}>${n} min</option>`).join("")}
-          </select>
+        <label class="row" style="gap:8px;margin:0 0 14px 25px;${aan ? "" : "opacity:.5"}">
+          <span class="sm2">${esc(tr("s_mm_min_pre"))}</span>
+          <input type="number" class="inp" data-mm-min min="1" max="120" step="1" value="${mmMinuten()}" inputmode="numeric"
+            aria-label="${esc(tr("s_mm_min"))}" style="width:70px;height:32px;text-align:right" ${aan ? "" : "disabled"}>
+          <span class="sm2">${esc(tr("s_mm_min_post"))}</span>
         </label>
+        ${schakel("banner", DB.profile.meetBanner !== false, "s_mm_banner", "s_mm_banner_d", !aan)}
+        ${schakel("os", os, "s_mm_os", "s_mm_os_d", !aan)}
+        <div style="margin-left:25px">
         ${toestemming === "granted" ? `<p class="xs" style="color:var(--success)">${ico("check", "", 12)} ${esc(tr("s_notif_ok"))}</p>`
           : toestemming === "default" ? `<button type="button" class="btn sm" data-act="notif-allow">${ico("bell", "", 13)} ${esc(tr("s_notif_allow"))}</button>`
-          : `<p class="xs" style="color:var(--warning)">${esc(tr(kan ? "s_notif_denied" : "s_notif_na"))}</p>`}`;
+          : `<p class="xs" style="color:var(--warning)">${esc(tr(kan ? "s_notif_denied" : "s_notif_na"))}</p>`}
+        ${kan && toestemming !== "denied" ? `<button type="button" class="btn sm outline" data-act="notif-test" style="margin-top:8px">${ico("bell", "", 13)} ${esc(tr("s_notif_test"))}</button>` : ""}
+        <p class="xs mut" style="margin-top:10px">${esc(tr("s_notif_sleep"))}</p>
+        </div>`;
     })(), tr("s_notify_d")) : ""}
 
     ${viewOn("hours") ? cardF("set-s_timer", tr("s_timer"), [
@@ -12120,6 +12166,8 @@ function mmMeld(m, soort, minuten) {
   const opt = {
     body: [tijd, waar].filter(Boolean).join(" · "),
     tag: `mtg-${m.id}`, renotify: soort === "nu",
+    // Die bij de aanvang blijft staan tot je hem wegklikt; Windows laat hem anders na een paar tellen gaan.
+    requireInteraction: soort === "nu",
     icon: new URL("icon-192.png", location.href).href,
     data: { meetingId: m.id, url: m.onlineUrl || "" },
     actions: m.onlineUrl ? [{ action: "join", title: tr("m_join") }] : [],
@@ -12135,26 +12183,37 @@ function mmMeld(m, soort, minuten) {
   }
 }
 
+const mmSleutel = (m, wat) => `${m.id}|${m.startsAt}|${wat}`;
+
+/* De afspraken waar nu een seintje bij hoort: vanaf de ingestelde minuten
+   van tevoren tot vijf minuten na de aanvang, de eerste bovenaan. */
+function mmKandidaten(nu = Date.now()) {
+  const voor = mmMinuten() * 60000;
+  return DB.meetings.map((m) => {
+    if (m.cancelled || isAllDay(m) || m.taskId || tpLinks(m).length) return null;
+    const start = Date.parse(m.startsAt);
+    if (isNaN(start) || start < nu - 5 * 60000 || start > nu + voor + 60000) return null;
+    return { m, tot: start - nu };
+  }).filter(Boolean).sort((a, b) => a.tot - b.tot);
+}
+
 function meetCheck(nu = Date.now()) {
-  if (DB.profile.meetNotify === false || !viewOn("meetings")) return;
+  if (typeof DB === "undefined" || !DB || !Array.isArray(DB.meetings)) return;
+  meetBarPaint(nu);
+  if (DB.profile.meetNotify === false || DB.profile.meetOs === false || !viewOn("meetings")) return;
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const voor = mmMinuten() * 60000;
   const log = mmLog();
   let veranderd = false;
-  DB.meetings.forEach((m) => {
-    if (m.cancelled || isAllDay(m) || m.taskId || tpLinks(m).length) return;
-    const start = Date.parse(m.startsAt);
-    if (isNaN(start) || start < nu - 5 * 60000 || start > nu + voor + 60000) return;
-    const sleutel = (wat) => `${m.id}|${m.startsAt}|${wat}`;
-    const tot = start - nu;
+  mmKandidaten(nu).forEach(({ m, tot }) => {
     // Een kwartier van tevoren; open je de app later, dan meldt hij met de minuten die er nog zijn.
-    if (tot > 60000 && tot <= voor && !log[sleutel("voor")]) {
-      log[sleutel("voor")] = nu; veranderd = true;
+    if (tot > 60000 && tot <= voor && !log[mmSleutel(m, "voor")]) {
+      log[mmSleutel(m, "voor")] = nu; veranderd = true;
       mmMeld(m, "voor", Math.max(1, Math.round(tot / 60000)));
     }
     // Bij de aanvang, tot vijf minuten erna (laptop net wakker).
-    if (tot <= 60000 && tot > -5 * 60000 && !log[sleutel("nu")]) {
-      log[sleutel("nu")] = nu; veranderd = true;
+    if (tot <= 60000 && tot > -5 * 60000 && !log[mmSleutel(m, "nu")]) {
+      log[mmSleutel(m, "nu")] = nu; veranderd = true;
       mmMeld(m, "nu");
     }
   });
@@ -12168,12 +12227,90 @@ setInterval(() => { try { meetCheck(); } catch (e) { /* volgende ronde */ } }, 2
 document.addEventListener("visibilitychange", () => { if (!document.hidden) try { meetCheck(); } catch (e) { /* later */ } });
 setTimeout(() => { try { meetCheck(); } catch (e) { /* later */ } }, 0);
 
-// Hoeveel minuten van tevoren, uit Instellingen.
+/* ---- het seintje bovenin de app -------------------------------------------
+   Onder de focusbalk, met de resterende tijd, Deelnemen en Bekijken. Hij
+   hangt niet af van toestemming voor meldingen: ook als Windows niets laat
+   zien, zie je hem zodra je naar de app kijkt. Wegklikken geldt per fase:
+   klik je hem van tevoren weg, dan komt hij bij de aanvang nog één keer. */
+let MB_HTML = null;
+const mbFase = (tot) => (tot <= 60000 ? "weg-nu" : "weg-voor");
+
+function mbHtml(nu = Date.now()) {
+  if (DB.profile.meetNotify === false || DB.profile.meetBanner === false || !viewOn("meetings")) return "";
+  const voor = mmMinuten() * 60000, log = mmLog();
+  return mmKandidaten(nu)
+    .filter(({ m, tot }) => tot <= voor && !log[mmSleutel(m, mbFase(tot))])
+    .slice(0, 2)
+    .map(({ m, tot }) => {
+      const begint = tot <= 60000;
+      const wanneer = tot > 60000 ? tr("mb_soon", Math.ceil(tot / 60000))
+        : tot > -60000 ? tr("mb_now") : tr("mb_started", Math.floor(-tot / 60000));
+      const tijd = `${fmtTime(m.startsAt)}${m.endsAt ? `–${fmtTime(m.endsAt)}` : ""}`;
+      const waar = m.onlineUrl ? (onlineKindOf(m.onlineUrl) || tr("m_online")) : (m.location || "");
+      return `<section class="fbar mbar${begint ? " nu" : ""}" style="--fb-c:${meetColor(m)}" aria-label="${esc(tr("mb_region"))}">
+        <span class="mb-ico" aria-hidden="true">${ico("bell", "", 16)}</span>
+        <div class="fb-txt" style="gap:3px">
+          <div class="fb-title"><span class="fb-chip">${esc(wanneer)}</span><span class="fb-t">${esc(m.title)}</span></div>
+          <div class="mb-sub">${esc([tijd, waar].filter(Boolean).join(" · "))}</div>
+        </div>
+        <div class="fb-acts">
+          ${m.onlineUrl ? `<a class="btn sm${begint ? "" : " outline"}" href="${esc(m.onlineUrl)}" target="_blank" rel="noopener noreferrer"
+            data-act="mb-join" data-id="${m.id}">${ico("video", "", 13)} ${esc(tr("m_join"))}</a>` : ""}
+          <button type="button" class="btn sm ghost" data-act="mb-open" data-id="${m.id}">${esc(tr("mb_view"))}</button>
+          <button type="button" class="btn icon sm ghost" data-act="mb-weg" data-id="${m.id}"
+            title="${esc(tr("mb_close"))}" aria-label="${esc(tr("mb_close"))}">${ico("close", "", 14)}</button>
+        </div>
+      </section>`;
+    }).join("");
+}
+// Alleen opnieuw tekenen als er iets anders te zien is, zodat een knop niet onder je muis wegspringt.
+function meetBarPaint(nu = Date.now()) {
+  const host = $("#meet-bar");
+  if (!host) return;
+  const html = mbHtml(nu);
+  if (html === MB_HTML) return;
+  MB_HTML = html;
+  host.hidden = !html;
+  host.innerHTML = html;
+}
+function mbWeg(id, ookNu) {
+  const m = DB.meetings.find((x) => x.id === id);
+  if (!m) return;
+  const log = mmLog(), nu = Date.now();
+  log[mmSleutel(m, mbFase(Date.parse(m.startsAt) - nu))] = nu;
+  if (ookNu) log[mmSleutel(m, "weg-nu")] = nu;
+  save(); meetBarPaint();
+}
+
+/* Testmelding uit Instellingen: zo zie je meteen of Windows hem laat zien.
+   Komt hij niet, dan ligt het buiten de app (Niet storen, Windows-instellingen). */
+function mmTest() {
+  const toon = () => {
+    if (Notification.permission !== "granted") { render(); return; }
+    const titel = tr("s_notif_test_t");
+    const opt = { body: tr("s_notif_test_b"), tag: "joost-os-test", icon: new URL("icon-192.png", location.href).href };
+    const klaar = () => toast(tr("s_notif_test_sent"));
+    const mis = (e) => toast(tr("s_notif_test_fail", (e && e.message) || String(e)));
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.ready.then((r) => r.showNotification(titel, opt)).then(klaar).catch(mis);
+    } else {
+      try { new Notification(titel, opt); klaar(); } catch (e) { mis(e); }
+    }
+  };
+  if (Notification.permission === "default") {
+    try { const p = Notification.requestPermission(); if (p && p.then) p.then(() => { render(); toon(); }).catch(() => {}); } catch (e) { /* oude browser */ }
+  } else toon();
+}
+
+// Hoeveel minuten van tevoren, uit Instellingen: van 1 tot 120.
 document.addEventListener("change", (e) => {
   const s = e.target && e.target.matches && e.target.matches("[data-mm-min]") ? e.target : null;
   if (!s) return;
-  DB.profile.meetNotifyMin = Number(s.value) || MM_STANDAARD;
+  const n = Math.round(Number(s.value));
+  DB.profile.meetNotifyMin = n >= 1 ? Math.min(120, n) : MM_STANDAARD;
+  s.value = DB.profile.meetNotifyMin;
   save(); toast(tr("s_mm_saved", DB.profile.meetNotifyMin));
+  meetCheck();
 });
 
 /* Een klik op de melding zelf komt via de service worker binnen: dan het
@@ -15353,6 +15490,7 @@ function render() {
   if (gewisseld) { void view.offsetWidth; view.classList.add("v-in"); }
   paintTimerBar();
   paintFocusBar();
+  try { meetBarPaint(); } catch (e) { /* tijdens het opstarten nog niet klaar */ }
   peekVerversen();
   wireView();
 }
@@ -19974,13 +20112,19 @@ document.addEventListener("click", (e) => {
     case "timer-stop": stopTimer(false); break;
     case "timer-discard": stopTimer(true); break;
     case "timer-pip": pipOpen(); break;
-    case "meet-pref":
-      DB.profile.meetNotify = DB.profile.meetNotify === false;
-      save(); render();
-      if (DB.profile.meetNotify && "Notification" in window && Notification.permission === "default") {
+    case "meet-pref": {
+      const k = el.dataset.v === "banner" ? "meetBanner" : el.dataset.v === "os" ? "meetOs" : "meetNotify";
+      DB.profile[k] = DB.profile[k] === false;
+      save(); render(); meetCheck();
+      if (k !== "meetBanner" && DB.profile[k] && "Notification" in window && Notification.permission === "default") {
         try { const p = Notification.requestPermission(); if (p && p.then) p.then(() => render()).catch(() => {}); } catch (e) { /* oude browser */ }
       }
       break;
+    }
+    case "notif-test": mmTest(); break;
+    case "mb-open": meetingPeek(id); break;
+    case "mb-weg": mbWeg(id, false); break;
+    case "mb-join": mbWeg(id, true); break;
     case "notif-allow":
       try { const p = Notification.requestPermission(); if (p && p.then) p.then(() => { render(); meetCheck(); }).catch(() => {}); } catch (e) { /* oude browser */ }
       break;
