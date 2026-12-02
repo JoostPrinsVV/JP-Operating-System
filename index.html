@@ -3267,6 +3267,13 @@ const STR = {
   s_notif_test_fail:["The browser refused the notification: {0}","De browser weigerde de melding: {0}"],
   s_notif_sleep:["Only while the app is open. Edge puts tabs to sleep after a while: add this site under Settings › System and performance › Never put these sites to sleep.",
                  "Alleen zolang de app openstaat. Edge zet tabbladen na een tijd in slaapstand: zet deze site bij Instellingen › Systeem en prestaties › Deze sites nooit in slaapstand zetten."],
+  s_sound:["Sound","Geluid"],
+  s_sound_d:["A small reward when you get something done.","Een klein beloninkje als je iets afrondt."],
+  s_sound_on:["A chime when you tick something off","Een belletje als je iets afvinkt"],
+  s_sound_on_d:["Tasks and action items. Your last task for today gets a little run of notes.",
+                "Taken en actiepunten. Je laatste taak voor vandaag krijgt een klein loopje."],
+  s_sound_try:["Ticked off","Afgevinkt"],
+  s_sound_try2:["Done for today","Klaar voor vandaag"],
   mb_soon:["In {0} min","Over {0} min"],
   mb_now:["Starting now","Begint nu"],
   mb_started:["Started {0} min ago","{0} min geleden begonnen"],
@@ -7192,10 +7199,52 @@ function tpAfronden(m) {
   tpNaAfvinken(t);
 }
 
+/* ---- geluidjes ------------------------------------------------------------
+   Een kort, zacht belletje als je iets afvinkt: een klein beloninkje dat je
+   oor eerder oppikt dan je oog. Gemaakt met de Web Audio-API, dus zonder
+   geluidsbestand. Ging je laatste taak voor vandaag eraf, dan een drietonig
+   loopje. Uit te zetten in Instellingen. */
+let KLANK_CTX = null;
+function klank(soort = "af") {
+  if (DB.profile && DB.profile.sounds === false) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    KLANK_CTX = KLANK_CTX || new AC();
+    const ctx = KLANK_CTX;
+    if (ctx.state === "suspended") ctx.resume();
+    // Tonen in Hz met hun begin in seconden: E6 en A6, of een majeurloopje C6-E6-G6-C7.
+    const noten = soort === "alles"
+      ? [[1046.5, 0], [1318.5, 0.09], [1568, 0.18], [2093, 0.27]]
+      : [[1318.5, 0], [1760, 0.08]];
+    const t0 = ctx.currentTime + 0.01;
+    const uit = ctx.createGain();
+    uit.gain.value = 0.16;
+    uit.connect(ctx.destination);
+    noten.forEach(([hz, na], i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.value = hz;
+      const s = t0 + na, lang = i === noten.length - 1 ? 0.55 : 0.32;
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.exponentialRampToValueAtTime(1, s + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + lang);
+      o.connect(g); g.connect(uit);
+      o.start(s); o.stop(s + lang + 0.05);
+    });
+  } catch (e) { /* geen geluid mogelijk */ }
+}
+// Hoort een taak bij vandaag: deadline vandaag of eerder, of vandaag als werkdag.
+const voorVandaag = (t, d = TODAY()) => Boolean((t.dueDate && t.dueDate <= d) || (t.workDays || []).includes(d));
+// Het loopje alleen als deze taak bij vandaag hoorde en er voor vandaag niets meer openligt.
+const klankVoor = (t) => (voorVandaag(t) &&
+  !DB.tasks.some((x) => x.status !== "done" && x.status !== "cancelled" && voorVandaag(x)) ? "alles" : "af");
+
 /* Afgevinkt terwijl er nog blokken komen: die tijd heb je niet meer nodig.
    Vragen, niet zomaar weghalen - misschien wil je die tijd juist houden. */
 function tpNaAfvinken(t) {
   if (!t || t.status !== "done") return;
+  klank(klankVoor(t));
   const nu = Date.now();
   const weg = DB.meetings.filter((m) => m.taskId === t.id && !m.cancelled && Date.parse(m.startsAt) > nu);
   if (!weg.length) return;
@@ -11543,6 +11592,17 @@ function viewSettings() {
       <span><span class="sm2" style="display:block">${esc(tr(t))}</span>
         <span class="xs mut">${esc(tr(d))}</span></span>
     </label>`).join(""), tr("s_timer_d")) : ""}
+
+    ${cardF("set-s_sound", tr("s_sound"), `<label class="row" style="gap:9px;margin-bottom:12px;align-items:flex-start;cursor:pointer">
+        <input type="checkbox" role="switch" data-act="sound-pref" ${DB.profile.sounds !== false ? "checked" : ""}
+          style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+        <span><span class="sm2" style="display:block">${esc(tr("s_sound_on"))}</span>
+          <span class="xs mut">${esc(tr("s_sound_on_d"))}</span></span>
+      </label>
+      <div class="row wrap" style="gap:6px;margin-left:25px">
+        <button type="button" class="btn sm outline" data-act="sound-try" data-v="af">${ico("play", "", 11)} ${esc(tr("s_sound_try"))}</button>
+        <button type="button" class="btn sm outline" data-act="sound-try" data-v="alles">${ico("play", "", 11)} ${esc(tr("s_sound_try2"))}</button>
+      </div>`, tr("s_sound_d"))}
 
     ${cardF("set-s_tabs", tr("s_tabs"), `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 16px">
       ${switchableViews().map(([v, l, i]) => {
@@ -19938,6 +19998,8 @@ document.addEventListener("click", (e) => {
       save(); render();
       if (herhaal) toast(herhaal);
       if (a.status === "done" && a.taskId) tpNaAfvinken(DB.tasks.find((x) => x.id === a.taskId));
+      // Een los actiepunt afvinken verdient ook een belletje; met een taak eraan klonk hij al.
+      else if (a.status === "done") klank("af");
       break;
     }
     /* Small items delete straight away: asking twice for one checklist line
@@ -20146,6 +20208,17 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "notif-test": mmTest(); break;
+    case "sound-pref":
+      DB.profile.sounds = DB.profile.sounds === false;
+      save(); render();
+      if (DB.profile.sounds) klank("af");
+      break;
+    case "sound-try": {
+      // Ook als het uit staat: je wilt horen wat je aanzet.
+      const was = DB.profile.sounds;
+      DB.profile.sounds = true; klank(el.dataset.v); DB.profile.sounds = was;
+      break;
+    }
     case "mb-open": meetingPeek(id); break;
     case "mb-weg": mbWeg(id, false); break;
     case "mb-join": mbWeg(id, true); break;
