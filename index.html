@@ -14714,7 +14714,7 @@ function webinarCard() {
       <span class="sug-bar"></span>
       <span class="sug-sub">${esc(tr("wb_sub"))}</span>
       <span class="sug-end">
-        ${dicht ? `<span class="sug-n">${esc(open.length ? tr("wb_open_n", open.length) : tr("wb_open_0"))}</span>` : ""}
+        <span class="sug-n">${esc(open.length ? tr("wb_open_n", open.length) : tr("wb_open_0"))}</span>
         <span class="sug-chev">${ico(dicht ? "chevdown" : "chevup", "", 14)}</span>
       </span>
     </button>`;
@@ -14776,8 +14776,8 @@ function newsAnalysisCard() {
           </span>`}
     </div></li>`;
 
-  /* De hele kop klapt de analyse in en uit. Dicht zie je nog wel of er iets
-     op je ligt te wachten, zodat dichtklappen niet hetzelfde is als vergeten. */
+  /* De hele kop klapt de analyse in en uit. Open of dicht, de kop zegt hoeveel
+     er nog op je ligt te wachten, zodat dichtklappen niet hetzelfde is als vergeten. */
   const dicht = Boolean(UI.nwsDicht);
   const kop = `<button class="sug-h sug-fold" data-act="nws-fold" aria-expanded="${!dicht}">
       ${ico("sparkle", "ico", 15)}
@@ -14785,7 +14785,7 @@ function newsAnalysisCard() {
       <span class="sug-bar"></span>
       <span class="sug-sub">${esc(tr("nws_sub"))}</span>
       <span class="sug-end">
-        ${dicht ? `<span class="sug-n">${esc(open.length ? tr("nws_open_n", open.length) : tr("nws_open_0"))}</span>` : ""}
+        <span class="sug-n">${esc(open.length ? tr("nws_open_n", open.length) : tr("nws_open_0"))}</span>
         <span class="sug-chev">${ico(dicht ? "chevdown" : "chevup", "", 14)}</span>
       </span>
     </button>`;
