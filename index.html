@@ -980,6 +980,15 @@ button.tb-tkn:hover{text-decoration:underline;text-underline-offset:3px}
 .tb-tkt{flex:0 0 auto;font-size:11px;color:var(--navy-muted);font-variant-numeric:tabular-nums}
 .tb-tk.cur .tb-tkt{color:var(--navy-ink)}
 .tb-ck:focus-visible,button.tb-tkn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* Rechts in de takenregel: de resterende tijd van het blok en Klaar met blok. */
+.tb-blok{display:inline-flex;align-items:center;gap:10px;margin-left:auto;padding-left:8px}
+.tb-rest{font-size:12px;font-weight:600;color:var(--navy-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tb-rest.bijna{color:#F6C77F}
+.tb-klaar{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:var(--r-pill);
+  border:1px solid rgba(255,255,255,.28);background:transparent;color:var(--navy-ink);font:inherit;font-size:12px;
+  font-weight:600;white-space:nowrap;cursor:pointer}
+.tb-klaar:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.5)}
+.tb-klaar:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tb-dot::after{display:none}}
 @media (max-width:900px){
   .tb-today{display:none}
@@ -12410,7 +12419,10 @@ function fcHtml(nu = Date.now()) {
   const uren = viewOn("hours");
   const m = fcNu(nu);
   const r = m ? fcLog()[fcKey(m)] || {} : null;
-  if (m && !r.eind && !r.weg) {
+  /* Loopt de timer voor dit blok, dan staat alles al in de timerband: de
+     taken, de resterende tijd en Klaar met blok. Twee keer hetzelfde lijstje
+     onder elkaar is ruis, dus dan blijft deze balk weg. */
+  if (m && !r.eind && !r.weg && !(uren && fcBezig(m))) {
     const taken = fcTaken(m), open = taken.filter((t) => t.status !== "done");
     const bezig = fcBezig(m);
     const cur = bezig && open.find((t) => t.id === DB.timer.focusTask) ? DB.timer.focusTask : (open[0] || {}).id;
@@ -12739,6 +12751,15 @@ function tbTaken(t) {
         ${ms >= 60000 || nu ? `<span class="tb-tkt tab" data-tb-tk="${x.id}">${esc(fcDuur(ms))}</span>` : ""}
       </span>`;
     }).join("")}
+    ${(() => {
+      // Wat de focusbalk liet zien: hoeveel tijd het blok nog heeft, en het blok afronden.
+      const rest = tpEindMs(m) - Date.now();
+      if (rest <= 0) return "";
+      return `<span class="tb-blok">
+        <span class="tb-rest${rest <= FC_VOOR ? " bijna" : ""}" data-tb-rest>${esc(fcRest(rest))}</span>
+        <button type="button" class="tb-klaar" data-act="focus-klaar" data-id="${m.id}">${ico("check", "", 12)} ${esc(tr("fc_finish"))}</button>
+      </span>`;
+    })()}
   </div>`;
 }
 /* ---- zwevende timer ------------------------------------------------------
@@ -12924,6 +12945,13 @@ function startTick() {
     if (DB.timer.focusTask) {
       const el = $(`#timer-bar [data-tb-tk="${CSS.escape(DB.timer.focusTask)}"]`);
       if (el) el.textContent = fcDuur(fcPerTaak().get(DB.timer.focusTask) || 0);
+    }
+    const restEl = $("#timer-bar [data-tb-rest]");
+    const blok = restEl && DB.timer.focusBlok && DB.meetings.find((x) => x.id === DB.timer.focusBlok);
+    if (blok) {
+      const rest = tpEindMs(blok) - Date.now();
+      restEl.textContent = fcRest(Math.max(0, rest));
+      restEl.classList.toggle("bijna", rest <= FC_VOOR);
     }
   }, 1000);
 }
