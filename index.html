@@ -960,6 +960,26 @@ details > summary::-webkit-details-marker{display:none}
 .tbar.paused .tb-dot{background:#E8A33D}
 .tbar.paused .tb-dot::after{display:none}
 .tbar.paused .tb-time{color:var(--navy-muted)}
+/* De taken van een focusblok: een eigen regel onder in de band. */
+.tbar.met-taken{flex-wrap:wrap;row-gap:8px}
+.tb-taken{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  padding-top:9px;border-top:1px solid var(--navy-border)}
+.tb-tk-l{font-size:11px;color:var(--navy-muted);margin-right:4px;white-space:nowrap}
+.tb-tk{display:inline-flex;align-items:center;gap:7px;min-height:30px;max-width:100%;padding:3px 11px 3px 5px;
+  border-radius:var(--r-pill);border:1px solid rgba(255,255,255,.2);font-size:12.5px;color:var(--navy-ink)}
+.tb-tk.cur{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.6);font-weight:600}
+.tb-ck{display:grid;place-items:center;width:20px;height:20px;flex:0 0 auto;padding:0;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.55);background:transparent;color:transparent;cursor:pointer}
+.tb-ck:hover{border-color:#fff;color:rgba(255,255,255,.6)}
+.tb-tk.af .tb-ck{background:var(--accent);border-color:var(--accent);color:var(--navy)}
+.tb-tkn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;background:none;border:0;padding:0;
+  font:inherit;color:inherit;text-align:left}
+button.tb-tkn{cursor:pointer}
+button.tb-tkn:hover{text-decoration:underline;text-underline-offset:3px}
+.tb-tk.af .tb-tkn{text-decoration:line-through;opacity:.6}
+.tb-tkt{flex:0 0 auto;font-size:11px;color:var(--navy-muted);font-variant-numeric:tabular-nums}
+.tb-tk.cur .tb-tkt{color:var(--navy-ink)}
+.tb-ck:focus-visible,button.tb-tkn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tb-dot::after{display:none}}
 @media (max-width:900px){
   .tb-today{display:none}
@@ -997,6 +1017,14 @@ details > summary::-webkit-details-marker{display:none}
 .ent-t{min-width:0}
 .ent-d{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ent-c{font-size:10.5px;color:var(--ink-2)}
+/* Een focusblok verdeeld over taken: onder de boeking, per taak de minuten. */
+.ent-split{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;font-size:10.5px;color:var(--ink-3)}
+.ent-split b{font-weight:600;color:var(--ink-2)}
+.ent-delen{border:1px solid var(--border);border-radius:10px;padding:9px 12px;background:var(--surface-2)}
+.ent-delen ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.ent-delen li{display:flex;gap:10px;justify-content:space-between;font-size:12.5px}
+.ent-delen li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ent-delen li b{font-weight:600;flex:0 0 auto}
 .ent-h{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
 .afas{font-family:var(--mono);font-size:11.5px;line-height:1.75;white-space:pre;
   overflow-x:auto;background:var(--surface-2);border:1px solid var(--border);
@@ -1379,6 +1407,8 @@ a.btn{text-decoration:none}
 .fb-tk.cur .fb-tn{box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--fb-c,var(--primary)) 55%,transparent)}
 .fb-tk.af .fb-tn{color:var(--ink-3);text-decoration:line-through}
 .fb-meer{font-size:12px;color:var(--ink-3)}
+.fb-kies{background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.fb-kies:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .fb-rest{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .fbar.bijna .fb-rest{color:var(--warning)}
 .fb-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
@@ -3288,6 +3318,12 @@ const STR = {
   s_notif_test_fail:["The browser refused the notification: {0}","De browser weigerde de melding: {0}"],
   s_notif_sleep:["Only while the app is open. Edge puts tabs to sleep after a while: add this site under Settings › System and performance › Never put these sites to sleep.",
                  "Alleen zolang de app openstaat. Edge zet tabbladen na een tijd in slaapstand: zet deze site bij Instellingen › Systeem en prestaties › Deze sites nooit in slaapstand zetten."],
+  tb_tasks:["In this block","In dit blok"],
+  tb_pick:["Work on this now","Hier nu aan werken"],
+  tb_cur:["Working on this now","Hier werk je nu aan"],
+  h_split:["Split by task","Verdeeld over taken"],
+  tt_gone:["Deleted task","Verwijderde taak"],
+  h_split_note:["Change the duration and the split scales along.","Pas je de duur aan, dan schaalt de verdeling mee."],
   s_sound:["Sound","Geluid"],
   s_sound_d:["A small reward when you get something done.","Een klein beloninkje als je iets afrondt."],
   s_sound_on:["A chime when you tick something off","Een belletje als je iets afvinkt"],
@@ -11940,16 +11976,26 @@ function taakTijd(taskId) {
     TT_SIG = sig;
     TT_IDX = new Map();
     (DB.timeEntries || []).forEach((e) => {
-      if (!e.taskId) return;
-      const r = TT_IDX.get(e.taskId) || { min: 0, n: 0 };
-      r.min += Number(e.minutes) || 0; r.n++;
-      TT_IDX.set(e.taskId, r);
+      // Een focusblok is over meer taken verdeeld; anders telt de hele boeking voor zijn taak.
+      const delen = Array.isArray(e.taken) && e.taken.length ? e.taken
+        : e.taskId ? [{ taskId: e.taskId, minutes: e.minutes }] : [];
+      delen.forEach((d) => {
+        const r = TT_IDX.get(d.taskId) || { min: 0, n: 0 };
+        r.min += Number(d.minutes) || 0; r.n++;
+        TT_IDX.set(d.taskId, r);
+      });
     });
     queueMicrotask(() => { TT_IDX = null; });
   }
   const r = TT_IDX.get(taskId) || { min: 0, n: 0 };
-  const loopt = Boolean(DB.timer && (DB.timer.taskId === taskId || DB.timer.focusTask === taskId));
-  return { min: r.min + (loopt ? timerMinutes() : 0), n: r.n, loopt };
+  let live = 0, loopt = false;
+  if (DB.timer && DB.timer.focusBlok) {
+    live = Math.round((fcPerTaak().get(taskId) || 0) / 60000);
+    loopt = DB.timer.focusTask === taskId;
+  } else if (DB.timer && DB.timer.taskId === taskId) {
+    live = timerMinutes(); loopt = true;
+  }
+  return { min: r.min + live, n: r.n, loopt };
 }
 
 /* Met een taak erbij weet de boeking straks waar de tijd heen ging: zo zie je
@@ -11974,6 +12020,8 @@ function stopTimer(discard) {
      Daarom kan het terug: de klok loopt dan gewoon door alsof er niets was. */
   if (discard) checkpoint(tr("h_timer"));
   const t = DB.timer, mins = timerMinutes();
+  // Een focusblok: het stuk van de taak waar je nu aan werkt hoort er nog bij.
+  if (t.focusBlok) fcSegSluit(t, timerMs());
   DB.timer = null;
   timerMeldWeg();
 
@@ -11986,12 +12034,24 @@ function stopTimer(discard) {
   const endedAt = new Date().toISOString();
   const spanMin = Math.round((Date.parse(endedAt) - Date.parse(t.startedAt)) / 60000);
 
+  /* Een focusblok wordt één boeking voor het hele blok, met daarin de tijd
+     per taak: van kiezen tot afvinken. De minuten per taak tellen precies
+     op tot de boeking. Met één taak is dat gewoon de taak van de boeking. */
+  let taken = null, segs = null;
+  if (t.focusBlok) {
+    const per = new Map();
+    (t.focusSegs || []).forEach((s) => per.set(s.taskId, (per.get(s.taskId) || 0) + s.ms));
+    taken = verdeelMin(per, mins);
+    segs = (t.focusSegs || []).map((s) => ({ taskId: s.taskId, van: s.van, tot: s.tot, min: Math.round(s.ms / 60000) }));
+  }
   DB.timeEntries.push({
     id: uid(), date: iso(new Date(t.startedAt)), clientId: t.clientId,
     engagement: t.engagement, description: t.description, minutes: mins,
     startedAt: t.startedAt, endedAt, pauseMinutes: Math.max(0, spanMin - mins),
     billable: t.billable, createdAt: new Date().toISOString(),
-    taskId: t.taskId || t.focusTask || null, projectId: t.projectId || null,
+    taskId: taken ? (taken.length === 1 ? taken[0].taskId : null) : (t.taskId || t.focusTask || null),
+    projectId: t.projectId || null,
+    ...(t.focusBlok ? { meetingId: t.focusBlok, taken, segs } : {}),
   });
   save(); render(); toast(tr("h_stopped", fmtH(mins)));
 }
@@ -12104,16 +12164,81 @@ function fcVraagMelding() {
 /* De timer voor een taak van het blok, zoals tpTimer, maar zonder een open
    venster te sluiten: de automaat kan starten terwijl je iets aan het typen
    bent. Wat er liep wordt eerst geboekt. */
+/* ---- tijd per taak binnen een focusblok -----------------------------------
+   Het hele blok wordt één boeking. Daarbinnen telt de timer per taak mee,
+   van het moment dat je een taak kiest tot je hem afvinkt of een andere
+   kiest. Gemeten in timertijd: een pauze telt voor geen enkele taak. Elk
+   stuk staat in DB.timer.focusSegs; het stuk dat nu loopt begint bij
+   focusMsAt (de stand van de klok toen je de taak koos). */
+function fcSegSluit(t = DB.timer, totMs = timerMs()) {
+  if (!t || !t.focusTask) return;
+  const ms = Math.max(0, totMs - (t.focusMsAt || 0));
+  t.focusSegs = t.focusSegs || [];
+  if (ms >= 1000) t.focusSegs.push({ taskId: t.focusTask, van: t.focusVan || t.startedAt, tot: new Date().toISOString(), ms });
+  t.focusTask = null;
+}
+function fcSegOpen(taskId) {
+  const t = DB.timer;
+  if (!t) return;
+  t.focusTask = taskId;
+  t.focusMsAt = timerMs();
+  t.focusVan = new Date().toISOString();
+}
+// Hoeveel ms elke taak tot nu toe kreeg, het lopende stuk meegeteld.
+function fcPerTaak(t = DB.timer) {
+  const uit = new Map();
+  if (!t) return uit;
+  (t.focusSegs || []).forEach((s) => uit.set(s.taskId, (uit.get(s.taskId) || 0) + s.ms));
+  if (t.focusTask) uit.set(t.focusTask, (uit.get(t.focusTask) || 0) + Math.max(0, timerMs() - (t.focusMsAt || 0)));
+  return uit;
+}
+/* Een totaal in hele minuten verdelen naar verhouding, zo dat de delen
+   precies optellen tot het totaal: wie het grootste restje had, krijgt de
+   overgebleven minuten. */
+function verdeelMin(per, totaal) {
+  const lijst = [...per].filter(([, v]) => v > 0);
+  const som = lijst.reduce((s, [, v]) => s + v, 0);
+  if (!som || !totaal) return [];
+  const ruw = lijst.map(([taskId, v]) => ({ taskId, exact: (v / som) * totaal }));
+  ruw.forEach((r) => { r.minutes = Math.floor(r.exact); });
+  let over = totaal - ruw.reduce((s, r) => s + r.minutes, 0);
+  [...ruw].sort((a, b) => (b.exact - b.minutes) - (a.exact - a.minutes))
+    .forEach((r) => { if (over > 0) { r.minutes++; over--; } });
+  return ruw.filter((r) => r.minutes > 0).map(({ taskId, minutes }) => ({ taskId, minutes }));
+}
+const fcDuur = (ms) => {
+  const m = Math.floor(ms / 60000);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)}${LANG === "nl" ? "u" : "h"} ${pad2(m % 60)}`;
+};
+
+/* Aan een taak van het blok gaan werken. Loopt de timer voor dit blok nog
+   niet, dan start hij - als één timer voor het hele blok. Loopt hij al, dan
+   wisselt alleen de taak: het stuk van de vorige taak wordt afgesloten. */
 function fcTimer(m, t) {
-  const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
-  const c = guessClient({ title: `${t.title} ${p ? p.name : ""}` });
-  if (DB.timer) stopTimer(false);
-  startTimer({ description: t.title, clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c), billable: Boolean(c),
-    taskId: t.id, projectId: t.projectId || null });
-  DB.timer.focusBlok = m.id;
-  DB.timer.focusTask = t.id;
-  fcMerk(m, "gestart");
-  save(); paintFocusBar();
+  if (!m || !t) return;
+  if (!fcBezig(m)) {
+    const taken = fcTaken(m);
+    const projecten = [...new Set(taken.map((x) => x.projectId).filter(Boolean))];
+    const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
+    const c = guessClient({ title: `${taken.map((x) => x.title).join(" ")} ${p ? p.name : ""}` });
+    if (DB.timer) stopTimer(false);
+    startTimer({ description: fcTitel(m), clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c),
+      billable: Boolean(c), taskId: null, projectId: projecten.length === 1 ? projecten[0] : null });
+    DB.timer.focusBlok = m.id;
+    DB.timer.focusSegs = [];
+    fcMerk(m, "gestart");
+  } else {
+    if (DB.timer.focusTask === t.id) return;
+    fcSegSluit();
+  }
+  fcSegOpen(t.id);
+  save(); paintTimerBar(); paintFocusBar();
+}
+// Een taak kiezen in de timerbalk of de focusbalk.
+function fcKies(m, taskId) {
+  const t = DB.tasks.find((x) => x.id === taskId);
+  if (!m || !t || t.status === "done") return;
+  fcTimer(m, t);
 }
 function fcStart(m, auto = false) {
   if (!m) return;
@@ -12136,7 +12261,8 @@ function fcBoek(m, tot) {
 }
 
 /* Afvinken in de balk: dezelfde afronding als het vinkje in de lijst. Liep
-   de timer voor deze taak, dan gaat hij door met de volgende. */
+   de timer voor deze taak, dan sluit zijn stuk tijd af en gaat de klok door
+   met de volgende open taak. Was dat de laatste, dan wordt het blok geboekt. */
 function fcVink(m, taskId) {
   const t = DB.tasks.find((x) => x.id === taskId);
   if (!m || !t) return;
@@ -12147,7 +12273,8 @@ function fcVink(m, taskId) {
   save();
   const liep = af && fcBezig(m) && DB.timer.focusTask === t.id;
   const volgende = fcOpen(m)[0];
-  if (liep && volgende) fcTimer(m, volgende);
+  if (liep) fcSegSluit();
+  if (liep && volgende) { fcSegOpen(volgende.id); save(); }
   else if (liep) stopTimer(false);
   render();
   if (herhaal) toast(herhaal);
@@ -12295,7 +12422,10 @@ function fcHtml(nu = Date.now()) {
       return `<li class="fb-tk${af ? " af" : ""}${t.id === cur ? " cur" : ""}"${t.id === cur && bezig ? ` title="${esc(tr("fc_current"))}"` : ""}>
         <button type="button" class="tl-ck" role="checkbox" aria-checked="${af}" data-act="focus-vink" data-id="${m.id}" data-task="${t.id}"
           title="${esc(lab)}" aria-label="${esc(`${lab}: ${t.title}`)}">${ico("check", "", 10)}</button>
-        <span class="fb-tn">${esc(t.title)}</span></li>`;
+        ${uren && !af && t.id !== cur
+          ? `<button type="button" class="fb-tn fb-kies" data-act="focus-kies" data-id="${m.id}" data-task="${t.id}"
+              title="${esc(tr("tb_pick"))}">${esc(t.title)}</button>`
+          : `<span class="fb-tn">${esc(t.title)}</span>`}</li>`;
     };
     kaarten.push(`<section class="fbar${bijna ? " bijna" : ""}" style="--fb-c:${meetColor(m)}" aria-label="${esc(tr("fc_region"))}">
       <div class="fb-txt">
@@ -12577,7 +12707,36 @@ function paintTimerBar() {
         title="${esc(tr("pip_open"))}">${ico("expand", "ico", 15)}</button>` : ""}
       <button class="tb-btn bin" data-act="timer-discard" aria-label="${esc(tr("h_discard"))}"
         title="${esc(tr("h_discard"))}">${ico("trash", "ico", 15)}</button>
-    </span>`;
+    </span>${tbTaken(t)}`;
+  host.classList.toggle("met-taken", host.querySelector(".tb-taken") !== null);
+}
+
+/* Loopt de timer voor een focusblok, dan staan de taken van dat blok onder
+   in de band: klik een taak om eraan te gaan werken, vink hem af als hij
+   klaar is. Bij elke taak de tijd die hij in dit blok al kreeg. */
+function tbTaken(t) {
+  const m = t && t.focusBlok && DB.meetings.find((x) => x.id === t.focusBlok);
+  if (!m) return "";
+  const taken = fcTaken(m);
+  if (!taken.length) return "";
+  const per = fcPerTaak(t);
+  const rij = [...taken.filter((x) => x.status !== "done"), ...taken.filter((x) => x.status === "done")].slice(0, 8);
+  return `<div class="tb-taken" role="group" aria-label="${esc(tr("tb_tasks"))}">
+    <span class="tb-tk-l">${esc(tr("tb_tasks"))}</span>
+    ${rij.map((x) => {
+      const af = x.status === "done", nu = x.id === t.focusTask;
+      const ms = per.get(x.id) || 0;
+      const lab = tr(af ? "tl_reopen" : "tl_mark");
+      return `<span class="tb-tk${af ? " af" : ""}${nu ? " cur" : ""}">
+        <button type="button" class="tb-ck" role="checkbox" aria-checked="${af}" data-act="focus-vink" data-id="${m.id}" data-task="${x.id}"
+          title="${esc(lab)}" aria-label="${esc(`${lab}: ${x.title}`)}">${ico("check", "", 10)}</button>
+        ${af || nu ? `<span class="tb-tkn"${nu ? ` title="${esc(tr("tb_cur"))}"` : ""}>${esc(truncate(x.title, 46))}</span>`
+          : `<button type="button" class="tb-tkn" data-act="focus-kies" data-id="${m.id}" data-task="${x.id}"
+              title="${esc(tr("tb_pick"))}">${esc(truncate(x.title, 46))}</button>`}
+        ${ms >= 60000 || nu ? `<span class="tb-tkt tab" data-tb-tk="${x.id}">${esc(fcDuur(ms))}</span>` : ""}
+      </span>`;
+    }).join("")}
+  </div>`;
 }
 /* ---- zwevende timer ------------------------------------------------------
    Een klein venster dat boven al je programma's blijft hangen, ook als je in
@@ -12758,6 +12917,11 @@ function startTick() {
     document.querySelectorAll("#timer-bar .tb-time").forEach((el) => { el.textContent = now; });
     const today = $("#timer-bar .tb-today");
     if (today) today.textContent = tr("h_today_total", fmtH(todayMinutesLive()));
+    // De taak waar je nu aan werkt telt mee in de band.
+    if (DB.timer.focusTask) {
+      const el = $(`#timer-bar [data-tb-tk="${CSS.escape(DB.timer.focusTask)}"]`);
+      if (el) el.textContent = fcDuur(fcPerTaak().get(DB.timer.focusTask) || 0);
+    }
   }, 1000);
 }
 
@@ -12906,6 +13070,7 @@ function viewHours() {
               const tk = e.taskId && DB.tasks.find((x) => x.id === e.taskId);
               return tk && tk.title !== e.description ? ` · ${ico("tasks", "", 10)} ${esc(truncate(tk.title, 40))}` : (tk ? ` · ${ico("tasks", "", 10)}` : "");
             })()}</span>
+            ${entSplit(e)}
           </span>
           ${e.billable ? `<span class="badge success">${esc(tr("h_billable"))}</span>`
             : `<span class="badge neutral">${esc(tr("h_nonbillable"))}</span>`}
@@ -17178,9 +17343,25 @@ function taakOpties(sel) {
     `<option value="${t.id}" ${t.id === sel ? "selected" : ""}>${esc(truncate(t.title, 60))}</option>`).join("");
 }
 
+/* Een focusblok dat over meer taken verdeeld is: per taak de minuten, de
+   meeste eerst. In de lijst van boekingen en in het venster van de boeking. */
+const entDelen = (e) => (Array.isArray(e.taken) ? e.taken : []).filter((d) => d.minutes > 0)
+  .sort((a, b) => b.minutes - a.minutes);
+function entSplit(e) {
+  const delen = entDelen(e);
+  if (delen.length < 2) return "";
+  return `<span class="ent-split">${delen.map((d) => {
+    const tk = DB.tasks.find((x) => x.id === d.taskId);
+    return `<span>${esc(truncate(tk ? tk.title : tr("tt_gone"), 38))} <b class="tab">${esc(fmtMinKort(d.minutes))}</b></span>`;
+  }).join("")}</span>`;
+}
+const fmtMinKort = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}${LANG === "nl" ? "u" : "h"}${min % 60 ? ` ${pad2(min % 60)}` : ""}`);
+
 function entryDialog(entry, defaults) {
   const e = entry || { date: TODAY(), clientId: "", engagement: "intern", projectId: "",
     description: "", minutes: 60, billable: false, ...(defaults || {}) };
+  const delen = entDelen(e);
+  const verdeeld = delen.length > 1;
   const h = Math.floor(e.minutes / 60), m = e.minutes % 60;
   const pause = Number(e.pauseMinutes) || 0;
 
@@ -17212,8 +17393,16 @@ function entryDialog(entry, defaults) {
         ${field(tr("p_engagement"), combo({ id: "e-eng", name: "engagementName",
           value: engLabel(e.engagement), list: allEngagements().map(([, l]) => l) }))}
         ${field(tr("th_project"), `<select class="inp" name="projectId">${projOptions(e.projectId || "")}</select>`)}
-        ${field(tr("tt_task"), `<select class="inp" name="taskId">${taakOpties(e.taskId || "")}</select>`)}
+        ${verdeeld ? "" : field(tr("tt_task"), `<select class="inp" name="taskId">${taakOpties(e.taskId || "")}</select>`)}
       </div>
+      ${verdeeld ? `<div class="ent-delen">
+        <p class="lbl" style="margin-bottom:5px">${ico("tasks", "", 12)} ${esc(tr("h_split"))}</p>
+        <ul>${delen.map((d) => {
+          const tk = DB.tasks.find((x) => x.id === d.taskId);
+          return `<li><span>${esc(tk ? tk.title : tr("tt_gone"))}</span><b class="tab">${esc(fmtMinKort(d.minutes))}</b></li>`;
+        }).join("")}</ul>
+        <p class="xs mut" style="margin-top:5px">${esc(tr("h_split_note"))}</p>
+      </div>` : ""}
       <p class="xs mut" id="e-span">${esc(tr("h_span_hint"))}</p>` +
       `<label class="row" style="gap:8px">
         <input type="checkbox" name="billable" ${e.billable ? "checked" : ""} style="width:16px;height:16px">
@@ -17232,7 +17421,9 @@ function entryDialog(entry, defaults) {
         engagement: resolveEngagement(f.engagementName),
         // Intern werk hangt aan een project, niet aan een klant.
         projectId: f.projectId || (taak && taak.projectId) || null,
-        taskId: taak ? taak.id : null,
+        taskId: verdeeld ? null : (taak ? taak.id : null),
+        // Een verdeeld blok schaalt mee met de duur; anders is er geen verdeling meer.
+        taken: verdeeld ? verdeelMin(new Map(delen.map((d) => [d.taskId, d.minutes])), mins) : null,
         description: f.description || (taak ? taak.title : ""), minutes: mins, billable: f.billable === "on",
         startedAt, endedAt: startedAt ? stampAt(f.date, f.startTime, mins + pauseMin) : "",
         pauseMinutes: startedAt ? pauseMin : 0 };
@@ -20062,6 +20253,7 @@ document.addEventListener("click", (e) => {
     /* focusmodus */
     case "focus-start": fcStart(DB.meetings.find((x) => x.id === id)); break;
     case "focus-vink": fcVink(DB.meetings.find((x) => x.id === id), el.dataset.task); break;
+    case "focus-kies": fcKies(DB.meetings.find((x) => x.id === id), el.dataset.task); break;
     case "focus-klaar": {
       const m = DB.meetings.find((x) => x.id === id);
       if (m) { fcAfsluit(m); render(); }
