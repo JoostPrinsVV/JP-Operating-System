@@ -3385,6 +3385,9 @@ const STR = {
   wa_days_1:["1 working day","1 werkdag"],
   wa_folder:["in your folder","in je map"],
   wa_replied:["reply received","antwoord binnen"],
+  wa_after:["mailed you since","mailde je daarna"],
+  wa_after_d:["{0} emailed you after this, in another conversation. If that was the reply, tick it off.",
+              "{0} mailde je hierna, in een ander gesprek. Was dat het antwoord, vink hem dan af."],
   wa_bounced:["not delivered","niet bezorgd"],
   wa_bounced_d:["A notice came back saying this email did not arrive. Check the address.",
                 "Er kwam een melding terug dat deze mail niet is aangekomen. Controleer het adres."],
@@ -18110,6 +18113,25 @@ function waSoort(van, onderwerp) {
   return "antwoord";
 }
 
+/* Niet elk antwoord komt in hetzelfde gesprek binnen: wie een nieuwe mail
+   stuurt in plaats van op Beantwoorden te klikken, of wiens mailprogramma
+   het gesprek niet doorgeeft, begint een nieuw gesprek. Dan helpt het
+   onderwerp: zonder "RE:", "Antw:", "[EXTERN]" en dergelijke ervoor is het
+   hetzelfde. Te korte onderwerpen ("Vraag") tellen niet: die zijn te vaak
+   toevallig gelijk. */
+const WA_VOORVOEGSEL = /^\s*(?:(?:re|aw|antw|antwoord|fw|fwd|doorst|wg|tr|sv|vs)\s*(?:\[\d+\])?\s*[:：]\s*|\[[^\]]{1,24}\]\s*)/i;
+function waOnderwerp(s) {
+  let t = String(s || ""), antwoord = false;
+  for (let i = 0; i < 6; i++) {
+    const m = WA_VOORVOEGSEL.exec(t);
+    if (!m) break;
+    if (!/^\s*\[/.test(m[0])) antwoord = true;
+    t = t.slice(m[0].length);
+  }
+  const kern = t.toLowerCase().replace(/\s+/g, " ").trim();
+  return { kern: kern.length >= 6 ? kern : "", antwoord };
+}
+
 async function waRead(dir) {
   try {
     const lees = async (re) => {
@@ -18122,6 +18144,8 @@ async function waRead(dir) {
     const wacht = await lees(/^wachtend-.*\.json$/i);
     if (!ant && !wacht) { WA = null; return null; }
     const replies = new Map(), bounces = new Map();
+    // Ook per onderwerp en per afzender, voor antwoorden die in een ander gesprek binnenkwamen.
+    const perOnderwerp = new Map(), perAfzender = new Map();
     /* Graph geeft hooguit 999 berichten, de nieuwste eerst. Is de lijst vol,
        dan weet de app van alles vóór het oudste bericht niet of er antwoord
        kwam; die verzonden mail laat hij dan liever weg dan dat hij hem
@@ -18140,6 +18164,16 @@ async function waRead(dir) {
       const doel = soort === "onbestelbaar" ? bounces : replies;
       if (!doel.has(gesprek)) doel.set(gesprek, []);
       doel.get(gesprek).push({ van, ms });
+      if (soort !== "antwoord") return;
+      const o = waOnderwerp(x.subject);
+      if (o.kern) {
+        if (!perOnderwerp.has(o.kern)) perOnderwerp.set(o.kern, []);
+        perOnderwerp.get(o.kern).push({ van, ms, gesprek, antwoord: o.antwoord });
+      }
+      if (van) {
+        if (!perAfzender.has(van)) perAfzender.set(van, []);
+        perAfzender.get(van).push({ ms, gesprek });
+      }
     });
     const waiting = (wacht ? wacht.lijst : []).map((x) => ({
       id: x.id || "",
@@ -18151,7 +18185,7 @@ async function waRead(dir) {
       preview: htmlToText(String(x.bodyPreview || x.preview || "")).replace(/\s+/g, " ").trim(),
       webLink: x.webLink || owaLink(x.id),
     })).filter((x) => x.id && !isNaN(x.ms));
-    WA = { replies, bounces, waiting, vanaf, heeftAntwoorden: Boolean(ant),
+    WA = { replies, bounces, perOnderwerp, perAfzender, waiting, vanaf, heeftAntwoorden: Boolean(ant),
       file: ant ? ant.f.name : wacht.f.name, at: (ant || wacht).f.lastModified };
     return WA;
   } catch (e) { WA = null; return null; }
@@ -18181,8 +18215,26 @@ function waLijst(nu = Date.now()) {
     const k = m.thread || m.id;
     if (!isNaN(ms) && (!laatsteEigen.has(k) || laatsteEigen.get(k).ms < ms)) laatsteEigen.set(k, { m, ms });
   });
-  const antwoordNa = (gesprek, ms) => (WA.replies.get(gesprek) || [])
+  const antwoordInGesprek = (gesprek, ms) => (WA.replies.get(gesprek) || [])
     .some((r) => r.ms > ms + 60000 && r.van && !ikBen(r.van));
+  /* Op onderwerp, in een ander gesprek. Een bericht zonder afzender telt
+     alleen als het als antwoord oogt ("RE: ...") en niet op dezelfde minuut
+     viel als iets wat je zelf verstuurde - dan was het je eigen mail. */
+  const eigenMinuut = new Set((MAIL ? MAIL.messages : []).filter((m) => m.folder === "sent")
+    .map((m) => Math.floor(Date.parse(m.date) / 60000)));
+  const antwoordOpOnderwerp = (onderwerp, gesprek, ms) => {
+    const { kern } = waOnderwerp(onderwerp);
+    if (!kern) return false;
+    return (WA.perOnderwerp && WA.perOnderwerp.get(kern) || []).some((r) => r.ms > ms + 60000 && r.gesprek !== gesprek &&
+      (r.van ? !ikBen(r.van) : r.antwoord && !eigenMinuut.has(Math.floor(r.ms / 60000))));
+  };
+  const antwoordNa = (gesprek, ms, onderwerp = "") =>
+    (gesprek && antwoordInGesprek(gesprek, ms)) || antwoordOpOnderwerp(onderwerp, gesprek, ms);
+  /* Geen antwoord gevonden, maar mailde iemand aan wie je schreef je daarna
+     wel, in een ander gesprek? Dan is dat misschien het antwoord. Zeker weten
+     doet de app het niet, dus hij zegt het alleen. */
+  const mailDaarna = (aan, gesprek, ms) => aan.find((p) => (WA.perAfzender && WA.perAfzender.get(p.email) || [])
+    .some((r) => r.ms > ms + 60000 && r.gesprek !== gesprek)) || null;
   // Kwam er een onbestelbaar-melding, dan blijft hij staan, met een waarschuwing erbij.
   const nietBezorgd = (gesprek, ms) => Boolean(gesprek) && ((WA.bounces && WA.bounces.get(gesprek)) || [])
     .some((r) => r.ms >= ms);
@@ -18198,10 +18250,10 @@ function waLijst(nu = Date.now()) {
     const aan = m.people.slice(1).filter((p) => p.email && !ikBen(p.email));
     if (!aan.length) return;                                  // aan jezelf
     if (!WA_VRAAG.test(`${m.subject} ${m.preview}`)) return;
-    if (m.thread && antwoordNa(m.thread, ms)) return;
+    if (antwoordNa(m.thread, ms, m.subject)) return;
     gezien.add(m.thread || m.id);
     uit.push({ id: m.id, thread: m.thread, subject: m.subject, preview: m.preview, ms, aan,
-      webLink: m.webLink, map: false, nietBezorgd: nietBezorgd(m.thread, ms) });
+      webLink: m.webLink, map: false, nietBezorgd: nietBezorgd(m.thread, ms), daarna: mailDaarna(aan, m.thread, ms) });
   });
   /* Je eigen map: altijd, behalve wat je wegklikte. Kwam er inmiddels
      antwoord, dan staat dat erbij - dan kan hij uit de map. */
@@ -18209,9 +18261,10 @@ function waLijst(nu = Date.now()) {
     if (done[x.id] || gezien.has(x.thread)) return;
     const eigen = ikBen(x.from.email) || !x.from.email;
     const aan = eigen ? x.to.filter((p) => !ikBen(p.email)) : [x.from];
+    const binnen = Boolean(antwoordNa(x.thread, x.ms, x.subject));
     uit.push({ id: x.id, thread: x.thread, subject: x.subject, preview: x.preview, ms: x.ms, aan,
-      webLink: x.webLink, map: true, binnen: Boolean(x.thread && antwoordNa(x.thread, x.ms)),
-      nietBezorgd: nietBezorgd(x.thread, x.ms) });
+      webLink: x.webLink, map: true, binnen,
+      nietBezorgd: nietBezorgd(x.thread, x.ms), daarna: binnen ? null : mailDaarna(aan, x.thread, x.ms) });
   });
   return uit.map((x) => ({ ...x, dagen: waWerkdagen(x.ms, nu) })).sort((a, b) => a.ms - b.ms);
 }
@@ -18237,6 +18290,7 @@ function waRij(x, { compact = false } = {}) {
         <span class="sep">·</span> ${esc(tr(x.dagen === 1 ? "wa_days_1" : "wa_days", x.dagen))}
         ${x.map ? `<span class="tchip">${esc(tr("wa_folder"))}</span>` : ""}
         ${x.binnen ? `<span class="tchip ok">${esc(tr("wa_replied"))}</span>` : ""}
+        ${x.daarna && !x.binnen ? `<span class="tchip info" title="${esc(tr("wa_after_d", waNaam(x.daarna)))}">${esc(tr("wa_after"))}</span>` : ""}
         ${x.nietBezorgd ? `<span class="tchip warn" title="${esc(tr("wa_bounced_d"))}">${esc(tr("wa_bounced"))}</span>` : ""}</span>
       ${!compact && x.preview ? `<span class="wa-p">${esc(x.preview)}</span>` : ""}
     </div>
