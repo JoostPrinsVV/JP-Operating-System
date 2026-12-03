@@ -1419,6 +1419,25 @@ a.btn{text-decoration:none}
   background:color-mix(in srgb,var(--c5) 6%,transparent);
   border-radius:11px;padding:11px 13px;margin-bottom:13px}
 .brief-ai .lbl{color:var(--ink-2)}
+/* Per kopje een eigen blok met lucht ertussen; lopende tekst wordt punten. */
+.brief-sec{margin-bottom:14px}
+.brief-sec+.brief-sec{padding-top:12px;border-top:1px solid color-mix(in srgb,var(--c5) 18%,transparent)}
+.brief-ai .brief-sec>.lbl{margin-bottom:7px;font-size:12.5px;font-weight:650;color:var(--ink);letter-spacing:0;text-transform:none}
+.bt-rij .btn.sm{margin-top:-4px}
+.brief-tx{font-size:13px;line-height:1.6;color:var(--ink)}
+.brief-ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.brief-ul li{position:relative;padding-left:16px;font-size:13px;line-height:1.55;color:var(--ink)}
+.brief-ul li::before{content:"";position:absolute;left:3px;top:.62em;width:5px;height:5px;border-radius:50%;
+  background:color-mix(in srgb,var(--c5) 70%,var(--ink-3))}
+.brief-ul b{font-weight:650}
+/* Voorgestelde taken: een vinkje ervoor, een plusje of "In takenlijst" erachter. */
+.bt-lijst{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.bt-rij{display:flex;align-items:flex-start;gap:9px;padding:3px 0}
+.bt-rij .chk{margin-top:2px;flex:0 0 auto}
+.bt-t{flex:1;min-width:0;font-size:13px;line-height:1.5}
+.bt-rij.af .bt-t{color:var(--ink-3);text-decoration:line-through}
+.bt-rij .btn,.bt-taak{flex:0 0 auto}
+.bt-taak{cursor:pointer;border:0;font:inherit;font-size:11px}
 /* Wat jij zelf wilt inbrengen staat erboven, in de kleur van het overleg zelf
    (de deelnamekaart) en niet in die van Copilot: dit is van jou. */
 .ap{border:1px solid color-mix(in srgb,var(--info) 30%,transparent);
@@ -2503,6 +2522,8 @@ const STR = {
   m_brief_ai_note:["Geschreven door een taalmodel op basis van je mail, chats en agenda. Lees het als een geheugensteun, niet als een vastgelegd besluit.",
                    "Geschreven door een taalmodel op basis van je mail, chats en agenda. Lees het als een geheugensteun, niet als een vastgelegd besluit."],
   m_brief_totask:["Hier een taak van maken","Hier een taak van maken"],
+  m_brief_af:["Tick off","Afvinken"],
+  m_brief_intasks:["In task list","In takenlijst"],
   m_brief_prev:["Vorige keer, {0}","Vorige keer, {0}"],
   m_brief_nodec:["Geen besluiten vastgelegd bij die afspraak.","Geen besluiten vastgelegd bij die afspraak."],
   m_brief_open:["Nog open uit deze reeks ({0})","Nog open uit deze reeks ({0})"],
@@ -8660,6 +8681,74 @@ function briefSplit(tekst) {
 
 const briefNorm = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
 
+/* ---- de briefing leesbaar maken -------------------------------------------
+   Copilot schrijft per kopje één lange alinea. Goed van inhoud, maar je leest
+   het niet even snel tussen twee overleggen door. Daarom: elke zin een eigen
+   punt, en waar een zin begint met een onderwerp ("Voor PIM/PAM: ...") staat
+   dat onderwerp vet vooraan, zodat je kunt scannen. Twee zinnen of minder
+   blijven gewoon een alinea. */
+const BRIEF_AFK = new Set(["ca.", "bijv.", "bv.", "o.a.", "i.v.m.", "m.b.t.", "evt.", "incl.", "excl.", "nl.",
+  "d.w.z.", "z.s.m.", "t.a.v.", "t.b.v.", "e.d.", "resp.", "nr.", "dhr.", "mevr.", "vs.", "i.p.v.", "o.b.v.", "e.g.", "i.e."]);
+function briefZinnen(tekst) {
+  const woorden = String(tekst || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const uit = [];
+  let zin = [];
+  woorden.forEach((w, i) => {
+    zin.push(w);
+    const volgend = woorden[i + 1];
+    const eindigt = /[.!?]["”’')]*$/.test(w) && !BRIEF_AFK.has(w.toLowerCase()) && !/^[A-Z]\.$/.test(w);
+    if (eindigt && volgend && /^["“‘(]?[A-ZÀ-Ý0-9]/.test(volgend)) { uit.push(zin.join(" ")); zin = []; }
+  });
+  if (zin.length) uit.push(zin.join(" "));
+  return uit;
+}
+/* Een zin met een onderwerp vooraan: "Voor AI-cockpit: koppel ..." of
+   "PIM/PAM: klaar voor livegang". Het onderwerp wordt vet, de rest gewoon. */
+function briefPunt(zin) {
+  const voor = /^(?:Voor|Bij|Over|Rond|Wat betreft)\s+([^:]{2,40}):\s+(.+)$/.exec(zin);
+  const los = !voor && /^([^:]{2,32}):\s+(.+)$/.exec(zin);
+  const m = voor || los;
+  if (!m || /\d$/.test(m[1])) return esc(zin);
+  const onderwerp = m[1].trim();
+  return `<b>${esc(onderwerp.charAt(0).toUpperCase() + onderwerp.slice(1))}:</b> ${esc(m[2])}`;
+}
+function briefOpmaak(tekst) {
+  const regels = String(tekst || "").split("\n").map((r) => r.trim()).filter(Boolean);
+  const isPunt = (r) => /^[-*•]\s*/.test(r);
+  let inleiding = "", punten;
+  if (regels.some(isPunt)) {
+    // Copilot gaf zelf al punten: die houden we, met wat ervoor stond als inleiding.
+    inleiding = regels.filter((r) => !isPunt(r)).join(" ");
+    punten = regels.filter(isPunt).map((r) => r.replace(/^[-*•]\s*/, ""));
+  } else {
+    punten = briefZinnen(regels.join(" "));
+    if (punten.length <= 2) return `<p class="brief-tx">${punten.map(esc).join(" ")}</p>`;
+  }
+  return `${inleiding ? `<p class="brief-tx" style="margin-bottom:5px">${esc(inleiding)}</p>` : ""}
+    <ul class="brief-ul">${punten.map((p) => `<li>${briefPunt(p)}</li>`).join("")}</ul>`;
+}
+
+/* Afgevinkt of al een taak van gemaakt, per voorgestelde taak. De briefing
+   zelf wordt elke ochtend opnieuw gemaakt, dus dit hangt aan de afspraak en
+   de tekst; na twee maanden valt het eruit. */
+const briefKey = (meetingId, tekst) => `${meetingId}|${briefNorm(tekst).slice(0, 120)}`;
+function briefState() {
+  DB.briefTaken = DB.briefTaken || {};
+  return DB.briefTaken;
+}
+function briefZet(meetingId, tekst, patch) {
+  const s = briefState(), k = briefKey(meetingId, tekst);
+  s[k] = { ...(s[k] || {}), ...patch, at: TODAY() };
+  const oud = iso(new Date(Date.now() - 60 * 864e5));
+  Object.keys(s).forEach((x) => { if ((s[x].at || "") < oud) delete s[x]; });
+}
+// Is er een taak van gemaakt die nog bestaat, dan bepaalt die taak of hij af is.
+function briefRijStaat(meetingId, tekst) {
+  const st = briefState()[briefKey(meetingId, tekst)] || {};
+  const taak = st.taskId ? DB.tasks.find((t) => t.id === st.taskId) : null;
+  return { taak, af: taak ? taak.status === "done" : Boolean(st.af) };
+}
+
 /* De kopregel van een stuk: datum, tijd en titel, gevolgd door de rest.
 
    Het parsen gebeurt hier en niet in de flow, omdat de omzetter van HTML naar
@@ -9961,16 +10050,24 @@ function briefingCard(m) {
       const tekst = cop.secties[k];
       if (!tekst) return "";
       const lijst = k === "taken" ? tekst.split("\n").map((r) => r.replace(/^\s*[-*•]\s*/, "").trim()).filter(Boolean) : null;
-      return `<div style="margin-bottom:9px">
-        <p class="lbl" style="margin-bottom:3px">${esc(lbl(label))}</p>
-        ${lijst && lijst.length > 1
-          ? `<ul class="grid" style="gap:3px">${lijst.map((r) => `<li class="row" style="gap:7px;align-items:baseline">
-              <span class="mut" style="flex:0 0 auto">·</span>
-              <span class="xs" style="flex:1;min-width:0;line-height:1.55">${esc(r)}</span>
-              <button class="btn sm ghost" data-act="brief-task" data-v="${esc(r)}" data-id="${m.id}"
-                title="${esc(tr("m_brief_totask"))}">${ico("plus", "", 11)}</button></li>`).join("")}</ul>`
-          : `<p class="xs" style="white-space:pre-wrap;line-height:1.55">${esc(tekst)}</p>`}
-      </div>`;
+      /* Voorgestelde taken: afvinken als het gedaan is, of er een taak van
+         maken. Is er al een taak van, dan loopt het vinkje met die taak mee. */
+      const taakRij = (r) => {
+        const { taak, af } = briefRijStaat(m.id, r);
+        return `<li class="bt-rij${af ? " af" : ""}">
+          <button type="button" class="chk" role="checkbox" aria-checked="${af}" data-act="brief-af" data-v="${esc(r)}" data-id="${m.id}"
+            aria-label="${esc(`${tr("m_brief_af")}: ${r}`)}">${ico("check", "", 11)}</button>
+          <span class="bt-t">${esc(r)}</span>
+          ${taak ? `<button type="button" class="badge info bt-taak" data-act="edit-task" data-id="${taak.id}"
+              title="${esc(taak.title)}">${esc(tr("m_brief_intasks"))}</button>`
+            : af ? "" : `<button type="button" class="btn sm ghost" data-act="brief-task" data-v="${esc(r)}" data-id="${m.id}"
+              title="${esc(tr("m_brief_totask"))}" aria-label="${esc(tr("m_brief_totask"))}">${ico("plus", "", 11)}</button>`}
+        </li>`;
+      };
+      return `<section class="brief-sec">
+        <p class="lbl">${esc(lbl(label))}</p>
+        ${lijst ? `<ul class="bt-lijst">${lijst.map(taakRij).join("")}</ul>` : briefOpmaak(tekst)}
+      </section>`;
     }).join("")}
     <p class="xs mut" style="margin-top:2px">${esc(tr("m_brief_ai_note"))}</p>
   </div>`;
@@ -19526,8 +19623,33 @@ document.addEventListener("click", (e) => {
        Het dialoogvenster gaat open met de tekst er al in, zodat je hem nog
        kunt bijschaven voor hij op je bord belandt. */
     case "brief-task": {
-      const mt = DB.meetings.find((x) => x.id === id);
-      taskDialog(null, { title: el.dataset.v, projectId: mt ? mt.projectId : null });
+      const mt = DB.meetings.find((x) => x.id === id), tekst = el.dataset.v;
+      // De nieuwe taak onthouden, zodat de briefing "In takenlijst" laat zien en het vinkje meeloopt.
+      // Kwam je uit het voorbeeld van de afspraak, dan kom je daar na het opslaan weer terug.
+      const uitPeek = dlg.open && dlg.dataset.peek === id;
+      taskDialog(null, { title: tekst, projectId: mt ? mt.projectId : null,
+        onSaved: (nieuw) => {
+          briefZet(id, tekst, { taskId: nieuw.id });
+          if (uitPeek) setTimeout(() => { if (!dlg.open) meetingPeek(id); }, 0);
+        } });
+      break;
+    }
+    case "brief-af": {
+      const tekst = el.dataset.v;
+      const { taak, af } = briefRijStaat(id, tekst);
+      if (taak) {
+        // Er is een taak van: die vink je dan af (of weer open), met alles wat daarbij hoort.
+        taak.status = af ? "next" : "done";
+        taak.completedAt = af ? null : TODAY();
+        const herhaal = taskAfterStatus(taak);
+        save(); render();
+        if (herhaal) toast(herhaal);
+        tpNaAfvinken(taak);
+      } else {
+        briefZet(id, tekst, { af: !af });
+        save(); render();
+        if (!af) klank("af");
+      }
       break;
     }
 
