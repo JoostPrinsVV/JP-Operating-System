@@ -1368,8 +1368,18 @@ a.btn{text-decoration:none}
   box-shadow:inset 0 -3px 0 var(--accent)}
 .db-open{grid-column:1/-1;min-width:0;margin:2px 0 6px;animation:tbar-in var(--t-slow) var(--ease)}
 .db-open>*{min-width:0;margin:0 !important}
+/* Twee naast elkaar of twee bij twee: per rij even hoog, en wat langer is
+   scrolt in zijn eigen vak, zodat het rooster recht blijft. */
+.db-lab-rij{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.db-lab-rij .db-lab{margin-bottom:0}
+.db-weergave{display:inline-flex;align-items:center;gap:2px}
+.db-weergave .xs{margin-right:6px}
+.db-weergave button{padding:4px 11px;font-size:12px}
+.db-open-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px;align-items:stretch}
+.db-open-cel{min-width:0;display:flex;animation:tbar-in var(--t-slow) var(--ease)}
+.db-open-cel>*{flex:1 1 auto;min-width:0;margin:0 !important;max-height:460px;overflow:auto}
 @media (max-width:900px){
-  .db-rij{grid-template-columns:minmax(0,1fr) !important}
+  .db-rij,.db-open-grid{grid-template-columns:minmax(0,1fr) !important}
   .db-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* Wacht op antwoord: onderwerp, wie en hoe lang, met de knoppen ernaast. */
@@ -3336,6 +3346,10 @@ const STR = {
   h_split:["Split by task","Verdeeld over taken"],
   tt_gone:["Deleted task","Verwijderde taak"],
   h_split_note:["Change the duration and the split scales along.","Pas je de duur aan, dan schaalt de verdeling mee."],
+  db_view:["View","Weergave"],
+  db_view1:["1 block","1 blok"],
+  db_view2:["2 side by side","2 naast elkaar"],
+  db_view4:["2 × 2","2 × 2"],
   s_sound:["Sound","Geluid"],
   s_sound_d:["A small reward when you get something done.","Een klein beloninkje als je iets afrondt."],
   s_sound_on:["A chime when you tick something off","Een belletje als je iets afvinkt"],
@@ -5095,17 +5109,23 @@ try {
   if (s.tlDicht && typeof s.tlDicht === "object") UI.tlDicht = s.tlDicht;
   if (s.fold && typeof s.fold === "object") UI.fold = s.fold;
   if (s.agShow) UI.agShow = s.agShow;
-  if (typeof s.dbVerder === "string") UI.dbVerder = s.dbVerder;
+  if (Array.isArray(s.dbVerderOpen)) UI.dbVerderOpen = s.dbVerderOpen.filter((k) => typeof k === "string");
+  else if (typeof s.dbVerder === "string") UI.dbVerderOpen = [s.dbVerder];
+  if ([1, 2, 4].includes(s.dbVerderModus)) UI.dbVerderModus = s.dbVerderModus;
   if (s.nwsDicht === true) UI.nwsDicht = true;
 } catch (e) { /* ignore */ }
 const saveUI = () => {
   try {
     localStorage.setItem(KEY + ":ui", JSON.stringify({
       view: UI.view, taskView2: UI.taskView, meetView: UI.meetView, pastOpen: UI.pastOpen,
-      trDicht: UI.trDicht, trMineDicht: UI.trMineDicht, nwsDicht: UI.nwsDicht, tlDicht: UI.tlDicht, fold: UI.fold, agShow: UI.agShow, dbVerder: UI.dbVerder || null }));
+      trDicht: UI.trDicht, trMineDicht: UI.trMineDicht, nwsDicht: UI.nwsDicht, tlDicht: UI.tlDicht, fold: UI.fold, agShow: UI.agShow,
+      dbVerderOpen: UI.dbVerderOpen || [], dbVerderModus: UI.dbVerderModus || 1 }));
   }
   catch (e) { /* ignore */ }
 };
+// Dashboard, rij Verder: hoeveel blokken er tegelijk open mogen, en welke dat nu zijn.
+const dbVerderModus = () => ([1, 2, 4].includes(UI.dbVerderModus) ? UI.dbVerderModus : 1);
+const dbVerderOpen = () => (Array.isArray(UI.dbVerderOpen) ? UI.dbVerderOpen : []);
 
 /* Clipboard is blocked in some contexts; selecting the text is the fallback. */
 function selectNode(node) {
@@ -5641,7 +5661,12 @@ function viewDashboard() {
      tegelijk open gaf losse blokken van ongelijke hoogte, waarbij je niet
      meer zag welk blok bij welk vakje hoorde. */
   const verder = pick("more");
-  const openKey = verder.some((x) => x.key === UI.dbVerder) ? UI.dbVerder : null;
+  /* Hoeveel er tegelijk open mogen, kies je zelf: één blok direct onder zijn
+     vakje, twee naast elkaar, of vier in twee rijen van twee. */
+  const modus = dbVerderModus();
+  const openLijst = dbVerderOpen().filter((k) => verder.some((x) => x.key === k));
+  const isOpen = (k) => openLijst.includes(k);
+  const openKey = modus === 1 ? openLijst[0] || null : null;
   const kort = {
     news: () => { const n = (DB.news || []).filter((x) => nwsDezeWeek(x) && x.status === "open").length;
       return n ? tr("nws_open_n", n) : tr("nws_open_0"); },
@@ -5658,9 +5683,14 @@ function viewDashboard() {
     waiting: () => tr("db_m_count", wachtAll.length),
     mailwait: () => tr("db_m_count", (waN || []).length),
   };
-  const verderHtml = verder.length ? `<p class="eyebrow-mono db-lab">${esc(lbl(DASH_COLS.find(([c]) => c === "more")[1]))}</p>
+  const weergave = `<span class="seg db-weergave" role="group" aria-label="${esc(tr("db_view"))}">
+      <span class="xs mut">${esc(tr("db_view"))}</span>
+      ${[[1, "db_view1"], [2, "db_view2"], [4, "db_view4"]].map(([n, k]) => `<button type="button" data-act="db-modus" data-v="${n}"
+        aria-pressed="${modus === n}">${esc(tr(k))}</button>`).join("")}
+    </span>`;
+  const verderHtml = verder.length ? `<div class="db-lab-rij"><p class="eyebrow-mono db-lab">${esc(lbl(DASH_COLS.find(([c]) => c === "more")[1]))}</p>${weergave}</div>
     <div class="db-minis">${verder.map((x) => {
-      const open = x.key === openKey;
+      const open = isOpen(x.key);
       let s = ""; try { s = kort[x.key] ? kort[x.key]() : ""; } catch (e) { s = ""; }
       /* Het geopende blok staat in het rooster direct na zijn vakje, over de
          volle breedte; de vakjes erna vullen de rij erboven gewoon aan. */
@@ -5668,8 +5698,10 @@ function viewDashboard() {
           aria-expanded="${open}"${open ? ` aria-controls="db-open-${x.key}"` : ""}>
         <span class="card-t">${esc(dashBlockLabel(x.key))}</span>
         <span class="db-mini-s"><span class="xs mut">${esc(s)}</span>${ico(open ? "chevup" : "chevdown", "mut", 13)}</span>
-      </button>${open ? `<div class="db-open" id="db-open-${x.key}">${x.html}</div>` : ""}`;
-    }).join("")}</div>` : "";
+      </button>${x.key === openKey ? `<div class="db-open" id="db-open-${x.key}">${x.html}</div>` : ""}`;
+    }).join("")}</div>
+    ${modus > 1 && openLijst.length ? `<div class="db-open-grid">${verder.filter((x) => isOpen(x.key))
+      .map((x) => `<div class="db-open-cel" id="db-open-${x.key}">${x.html}</div>`).join("")}</div>` : ""}` : "";
 
   const rijen = rij("today", pick("today")) + rij("follow", pick("follow")) + verderHtml;
 
@@ -19872,9 +19904,16 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "task-view": UI.taskView = el.dataset.v; saveUI(); render(); break;
-    case "db-verder":
-      // Eén blok tegelijk open; nog eens klikken klapt hem dicht.
-      UI.dbVerder = UI.dbVerder === el.dataset.v ? null : el.dataset.v;
+    case "db-verder": {
+      // Nog eens klikken klapt hem dicht; is het vol, dan sluit wat het langst open stond.
+      const k = el.dataset.v, lijst = dbVerderOpen().filter((x) => x !== k);
+      if (lijst.length === dbVerderOpen().length) lijst.push(k);
+      UI.dbVerderOpen = lijst.slice(-dbVerderModus());
+      saveUI(); render(); break;
+    }
+    case "db-modus":
+      UI.dbVerderModus = Number(el.dataset.v) || 1;
+      UI.dbVerderOpen = dbVerderOpen().slice(-UI.dbVerderModus);
       saveUI(); render(); break;
     case "card-fold": {
       const k = el.dataset.v;
