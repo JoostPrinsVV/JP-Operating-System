@@ -1352,7 +1352,9 @@ a.btn{text-decoration:none}
 .card:has(> .card-b > .db-scroll.vol) > .card-b{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 .db-scroll.vol{flex:1 1 auto;min-height:0;contain:size;
   contain-intrinsic-width:0px;contain-intrinsic-height:calc(5.5 * var(--db-regel,58px))}
-.db-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+/* "dense": het geopende blok neemt een hele regel, en de vakjes die erna
+   komen vullen de lege plekken in de rij erboven - de rij blijft heel. */
+.db-minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;grid-auto-flow:row dense}
 /* De titel blijft heel; is er te weinig plek, dan wordt de samenvatting ingekort. */
 .db-mini .card-t{flex:0 0 auto;white-space:nowrap}
 .db-mini-s{display:flex;align-items:center;gap:7px;min-width:0}
@@ -1362,11 +1364,12 @@ a.btn{text-decoration:none}
   font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0;
   transition:border-color var(--t-fast) var(--ease)}
 .db-mini:hover{border-color:var(--ink-3)}
-.db-mini.open{border-color:var(--accent)}
-.db-open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
+.db-mini.open{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--surface));
+  box-shadow:inset 0 -3px 0 var(--accent)}
+.db-open{grid-column:1/-1;min-width:0;margin:2px 0 6px;animation:tbar-in var(--t-slow) var(--ease)}
 .db-open>*{min-width:0;margin:0 !important}
 @media (max-width:900px){
-  .db-rij,.db-open{grid-template-columns:minmax(0,1fr) !important}
+  .db-rij{grid-template-columns:minmax(0,1fr) !important}
   .db-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* Wacht op antwoord: onderwerp, wie en hoe lang, met de knoppen ernaast. */
@@ -5092,13 +5095,14 @@ try {
   if (s.tlDicht && typeof s.tlDicht === "object") UI.tlDicht = s.tlDicht;
   if (s.fold && typeof s.fold === "object") UI.fold = s.fold;
   if (s.agShow) UI.agShow = s.agShow;
+  if (typeof s.dbVerder === "string") UI.dbVerder = s.dbVerder;
   if (s.nwsDicht === true) UI.nwsDicht = true;
 } catch (e) { /* ignore */ }
 const saveUI = () => {
   try {
     localStorage.setItem(KEY + ":ui", JSON.stringify({
       view: UI.view, taskView2: UI.taskView, meetView: UI.meetView, pastOpen: UI.pastOpen,
-      trDicht: UI.trDicht, trMineDicht: UI.trMineDicht, nwsDicht: UI.nwsDicht, tlDicht: UI.tlDicht, fold: UI.fold, agShow: UI.agShow }));
+      trDicht: UI.trDicht, trMineDicht: UI.trMineDicht, nwsDicht: UI.nwsDicht, tlDicht: UI.tlDicht, fold: UI.fold, agShow: UI.agShow, dbVerder: UI.dbVerder || null }));
   }
   catch (e) { /* ignore */ }
 };
@@ -5632,10 +5636,12 @@ function viewDashboard() {
   };
 
   /* Verder: wat je niet elke dag nodig hebt, ingeklapt tot één regel met
-     een samenvatting. Open je er een, dan komt hij onder de rij te staan op
-     volle grootte; de regel blijft staan om hem weer dicht te doen. */
+     een samenvatting. Ze werken als tabbladen: er staat er één tegelijk
+     open, over de volle breedte direct onder de rij met zijn vakje. Alles
+     tegelijk open gaf losse blokken van ongelijke hoogte, waarbij je niet
+     meer zag welk blok bij welk vakje hoorde. */
   const verder = pick("more");
-  verder.forEach((x) => { FOLD_DEFAULT[`db-${x.key}`] = true; });
+  const openKey = verder.some((x) => x.key === UI.dbVerder) ? UI.dbVerder : null;
   const kort = {
     news: () => { const n = (DB.news || []).filter((x) => nwsDezeWeek(x) && x.status === "open").length;
       return n ? tr("nws_open_n", n) : tr("nws_open_0"); },
@@ -5654,15 +5660,16 @@ function viewDashboard() {
   };
   const verderHtml = verder.length ? `<p class="eyebrow-mono db-lab">${esc(lbl(DASH_COLS.find(([c]) => c === "more")[1]))}</p>
     <div class="db-minis">${verder.map((x) => {
-      const dicht = foldDicht(`db-${x.key}`);
+      const open = x.key === openKey;
       let s = ""; try { s = kort[x.key] ? kort[x.key]() : ""; } catch (e) { s = ""; }
-      return `<button type="button" class="card db-mini${dicht ? "" : " open"}" data-act="card-fold" data-v="db-${x.key}"
-          aria-expanded="${!dicht}">
+      /* Het geopende blok staat in het rooster direct na zijn vakje, over de
+         volle breedte; de vakjes erna vullen de rij erboven gewoon aan. */
+      return `<button type="button" class="card db-mini${open ? " open" : ""}" data-act="db-verder" data-v="${x.key}"
+          aria-expanded="${open}"${open ? ` aria-controls="db-open-${x.key}"` : ""}>
         <span class="card-t">${esc(dashBlockLabel(x.key))}</span>
-        <span class="db-mini-s"><span class="xs mut">${esc(s)}</span>${ico(dicht ? "chevdown" : "chevup", "mut", 13)}</span>
-      </button>`;
-    }).join("")}</div>
-    ${verder.some((x) => !foldDicht(`db-${x.key}`)) ? `<div class="db-open">${verder.filter((x) => !foldDicht(`db-${x.key}`)).map((x) => x.html).join("")}</div>` : ""}` : "";
+        <span class="db-mini-s"><span class="xs mut">${esc(s)}</span>${ico(open ? "chevup" : "chevdown", "mut", 13)}</span>
+      </button>${open ? `<div class="db-open" id="db-open-${x.key}">${x.html}</div>` : ""}`;
+    }).join("")}</div>` : "";
 
   const rijen = rij("today", pick("today")) + rij("follow", pick("follow")) + verderHtml;
 
@@ -19865,6 +19872,10 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "task-view": UI.taskView = el.dataset.v; saveUI(); render(); break;
+    case "db-verder":
+      // Eén blok tegelijk open; nog eens klikken klapt hem dicht.
+      UI.dbVerder = UI.dbVerder === el.dataset.v ? null : el.dataset.v;
+      saveUI(); render(); break;
     case "card-fold": {
       const k = el.dataset.v;
       UI.fold = UI.fold || {};
