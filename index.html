@@ -8704,28 +8704,56 @@ function briefZinnen(tekst) {
 }
 /* Een zin met een onderwerp vooraan: "Voor AI-cockpit: koppel ..." of
    "PIM/PAM: klaar voor livegang". Het onderwerp wordt vet, de rest gewoon. */
+function briefOnderwerp(zin) {
+  const m = /^(?:Voor|Bij|Over|Rond|Wat betreft)\s+([^:]{2,40}):\s+(.+)$/.exec(zin) || /^([^:]{2,32}):\s+(.+)$/.exec(zin);
+  return m && !/\d$/.test(m[1]) ? m : null;
+}
 function briefPunt(zin) {
-  const voor = /^(?:Voor|Bij|Over|Rond|Wat betreft)\s+([^:]{2,40}):\s+(.+)$/.exec(zin);
-  const los = !voor && /^([^:]{2,32}):\s+(.+)$/.exec(zin);
-  const m = voor || los;
-  if (!m || /\d$/.test(m[1])) return esc(zin);
+  const m = briefOnderwerp(zin);
+  if (!m) return esc(zin);
   const onderwerp = m[1].trim();
   return `<b>${esc(onderwerp.charAt(0).toUpperCase() + onderwerp.slice(1))}:</b> ${esc(m[2])}`;
 }
-function briefOpmaak(tekst) {
+/* Een balans tussen lopende tekst en punten, zoals een mens een briefing zou
+   schrijven: eerst een korte alinea met de context of hoe het vorige keer
+   ging, dan de losse ontwikkelingen of aandachtspunten als lijst, en wat er
+   na een rijtje onderwerpen nog komt weer als alinea.
+   - Kort (drie zinnen of minder) of het doel: gewoon tekst, in alinea's van
+     hooguit drie zinnen.
+   - Een rijtje zinnen met een onderwerp vooraan ("Voor X: ..."): wat ervoor
+     staat is de inleiding, het rijtje wordt de lijst, wat erna komt de afsluiting.
+   - Anders: de eerste zin (bij een lang stuk de eerste twee) is de inleiding,
+     de rest de lijst. Bij open vragen is elke vraag een punt. */
+function briefOpmaak(tekst, soort = "") {
   const regels = String(tekst || "").split("\n").map((r) => r.trim()).filter(Boolean);
   const isPunt = (r) => /^[-*•]\s*/.test(r);
-  let inleiding = "", punten;
+  const alinea = (zinnen, extra = "") => zinnen.length
+    ? `<p class="brief-tx"${extra ? ` style="${extra}"` : ""}>${zinnen.map(esc).join(" ")}</p>` : "";
+  const lijst = (punten) => punten.length ? `<ul class="brief-ul">${punten.map((p) => `<li>${briefPunt(p)}</li>`).join("")}</ul>` : "";
   if (regels.some(isPunt)) {
     // Copilot gaf zelf al punten: die houden we, met wat ervoor stond als inleiding.
-    inleiding = regels.filter((r) => !isPunt(r)).join(" ");
-    punten = regels.filter(isPunt).map((r) => r.replace(/^[-*•]\s*/, ""));
-  } else {
-    punten = briefZinnen(regels.join(" "));
-    if (punten.length <= 2) return `<p class="brief-tx">${punten.map(esc).join(" ")}</p>`;
+    const voor = regels.filter((r) => !isPunt(r));
+    return alinea(voor, "margin-bottom:7px") + lijst(regels.filter(isPunt).map((r) => r.replace(/^[-*•]\s*/, "")));
   }
-  return `${inleiding ? `<p class="brief-tx" style="margin-bottom:5px">${esc(inleiding)}</p>` : ""}
-    <ul class="brief-ul">${punten.map((p) => `<li>${briefPunt(p)}</li>`).join("")}</ul>`;
+  const zinnen = briefZinnen(regels.join(" "));
+  if (soort === "doel" || zinnen.length <= 3) {
+    const blokken = [];
+    for (let i = 0; i < zinnen.length; i += 3) blokken.push(zinnen.slice(i, i + 3));
+    return blokken.map((b, i) => alinea(b, i ? "margin-top:7px" : "")).join("");
+  }
+  const met = zinnen.map((z, i) => (briefOnderwerp(z) ? i : -1)).filter((i) => i >= 0);
+  let inleiding, punten, slot = [];
+  if (met.length >= 2) {
+    const van = met[0], tot = met[met.length - 1];
+    inleiding = zinnen.slice(0, van);
+    punten = zinnen.slice(van, tot + 1);
+    slot = zinnen.slice(tot + 1);
+  } else {
+    const n = soort === "vragen" ? 0 : zinnen.length >= 6 ? 2 : 1;
+    inleiding = zinnen.slice(0, n);
+    punten = zinnen.slice(n);
+  }
+  return alinea(inleiding, "margin-bottom:7px") + lijst(punten) + alinea(slot, "margin-top:7px");
 }
 
 /* Afgevinkt of al een taak van gemaakt, per voorgestelde taak. De briefing
@@ -10066,7 +10094,7 @@ function briefingCard(m) {
       };
       return `<section class="brief-sec">
         <p class="lbl">${esc(lbl(label))}</p>
-        ${lijst ? `<ul class="bt-lijst">${lijst.map(taakRij).join("")}</ul>` : briefOpmaak(tekst)}
+        ${lijst ? `<ul class="bt-lijst">${lijst.map(taakRij).join("")}</ul>` : briefOpmaak(tekst, k)}
       </section>`;
     }).join("")}
     <p class="xs mut" style="margin-top:2px">${esc(tr("m_brief_ai_note"))}</p>
