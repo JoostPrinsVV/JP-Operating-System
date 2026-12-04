@@ -3387,6 +3387,19 @@ const STR = {
   h_split:["Split by task","Verdeeld over taken"],
   tt_gone:["Deleted task","Verwijderde taak"],
   h_split_note:["Change the duration and the split scales along.","Pas je de duur aan, dan schaalt de verdeling mee."],
+  pp_name:["Edit name","Naam aanpassen"],
+  pp_name_t:["Set the name yourself, for example when it was guessed from the address",
+             "Geef de naam zelf op, bijvoorbeeld als hij uit het mailadres is geraden"],
+  pp_name_dlg:["Edit name","Naam aanpassen"],
+  pp_name_d:["From now on, this name shows wherever {0} appears: in the calendar, in mail and in Waiting for a reply.",
+             "Voortaan staat deze naam overal waar {0} voorkomt: in de agenda, bij mail en bij Wacht op antwoord."],
+  pp_name_d2:["From now on, this name shows for this person throughout the app.",
+              "Voortaan staat deze naam overal in de app bij deze persoon."],
+  pp_name_f:["Name","Naam"],
+  pp_name_reset:["Leave it empty to go back to the name from the calendar or the address.",
+                 "Laat hem leeg om terug te gaan naar de naam uit de agenda of het adres."],
+  pp_name_saved:["Name saved: {0}","Naam opgeslagen: {0}"],
+  pp_name_cleared:["Name back to the original","Naam terug naar de oorspronkelijke"],
   ppo_view:["View","Weergave"],
   ppo_sub:["Who you're working with, and what's open between you","Met wie je werkt, en wat er tussen jullie openstaat"],
   ppo_v_over:["Overview","Overzicht"],
@@ -8445,6 +8458,9 @@ function attendeeOf(params, value) {
   return { name: cn || nameFromEmail(email), email };
 }
 function nameFromEmail(email) {
+  // Gaf je zelf een naam op voor dit adres (Personen), dan is dat de naam.
+  const eigen = ppEigenNaam(email);
+  if (eigen) return eigen;
   const local = String(email).split("@")[0] || "";
   if (!local) return String(email);
   return local.split(/[._-]+/).filter(Boolean)
@@ -10331,8 +10347,18 @@ function icsToMeeting(e) {
 const peopleDB = () => {
   const p = (DB.people = DB.people || {});
   p.notes = p.notes || {}; p.pinned = p.pinned || []; p.alias = p.alias || {};
+  p.names = p.names || {};
   return p;
 };
+/* Een naam die je zelf opgaf, per adres (of per persoon zonder adres). Die
+   wint overal: van de naam uit de agenda en van een naam die uit het adres
+   is geraden ("Jengelbrecht"). */
+function ppEigenNaam(id) {
+  try {
+    const n = DB && DB.people && DB.people.names;
+    return (n && id && n[String(id).toLowerCase()]) || "";
+  } catch (e) { return ""; }   // tijdens het opstarten is DB er nog niet
+}
 
 /* Vergelijken zonder hoofdletters, accenten en leestekens: "Hélène" in een
    verslag is "Helene" in het adresboek van een ander. */
@@ -10455,6 +10481,9 @@ function ppRegister() {
     const echt = p.meetings.filter((m) => !m.cancelled && !isAllDay(m));
     p.last = echt.find((m) => String(m.startsAt) <= nu) || null;
     p.next = [...echt].reverse().find((m) => String(m.startsAt) > nu) || null;
+    // Een zelf opgegeven naam wint, en is ook een naam waarop je hem vindt.
+    const eigen = ppEigenNaam(p.id);
+    if (eigen) { p.name = eigen; p.eigenNaam = true; ppVarianten(eigen).forEach((k) => p.keys.add(k)); }
     if (p.functie) return;
     new Set([...p.keys].map((k) => k.split(" ")[0])).forEach((w) => {
       if (!byFirst.has(w)) byFirst.set(w, []);
@@ -10473,8 +10502,10 @@ function ppLos(id, naam = "") {
   const n = naam || (mail ? nameFromEmail(mail)
     : String(id).replace(/^n:/, "").split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" "));
   const o = ppOrg(mail);
-  return { id, name: ppMooi(n), email: mail, keys: new Set(ppVarianten(n)), meetings: [], _ms: new Set(),
-    org: o.org, intern: o.intern, extern: o.extern, last: null, next: null, los: true };
+  const eigen = ppEigenNaam(id);
+  return { id, name: eigen || ppMooi(n), email: mail, keys: new Set([...ppVarianten(n), ...(eigen ? ppVarianten(eigen) : [])]),
+    meetings: [], _ms: new Set(), org: o.org, intern: o.intern, extern: o.extern, last: null, next: null, los: true,
+    eigenNaam: Boolean(eigen) };
 }
 
 /* Wie wordt er met deze naam bedoeld? Eerst de volledige naam; dan een
@@ -10619,6 +10650,8 @@ function ppOpenIndex() {
    het is; zonder zoekt de klik het uit, met de afspraak als context. Jezelf
    blijft gewone tekst. */
 function ppLink(naam, { mail = "", meetingId = "" } = {}) {
+  // Een zelf opgegeven naam voor dit adres gaat voor wat de bron ervan maakte.
+  if (mail && ppEigenNaam(mail)) naam = ppEigenNaam(mail);
   if (!String(naam || "").trim() || ppIsMe(naam, mail)) return esc(naam);
   return `<button type="button" class="pp-link" data-act="pp-open" data-v="${esc(naam)}"${
     mail ? ` data-mail="${esc(mail)}"` : ""}${meetingId ? ` data-m="${esc(meetingId)}"` : ""}
@@ -10663,6 +10696,35 @@ function ppKiesDialog(naam, kand) {
       toast(tr("pp_alias_set", naam, p.name));
     },
   });
+}
+
+/* De naam zelf opgeven. Hij hangt aan het adres (of, zonder adres, aan de
+   persoon), dus overal waar dat adres langskomt - agenda, mail, Wacht op
+   antwoord - staat voortaan deze naam. Leeg maken zet hem terug. */
+function ppNaamDialog(id) {
+  const reg = ppRegister();
+  const p = reg.byId.get(id) || ppLos(id, UI.detail && UI.detail.name);
+  const eigen = ppEigenNaam(id);
+  openDialog({
+    title: tr("pp_name_dlg"),
+    desc: p.email ? tr("pp_name_d", p.email) : tr("pp_name_d2"),
+    submit: tr("save"),
+    body: field(tr("pp_name_f"), `<input class="inp" name="naam" maxlength="80" value="${esc(eigen || p.name)}" autocomplete="off">`) +
+      (eigen ? `<p class="xs mut">${esc(tr("pp_name_reset"))}</p>` : ""),
+    onSubmit: (f) => {
+      const naam = String(f.naam || "").replace(/\s+/g, " ").trim();
+      const k = String(id).toLowerCase();
+      const names = peopleDB().names;
+      if (!naam) delete names[k];
+      else names[k] = naam;
+      save(); ppVers();
+      if (UI.detail && UI.detail.type === "person" && naam) UI.detail.name = naam;
+      render();
+      toast(naam ? tr("pp_name_saved", naam) : tr("pp_name_cleared"));
+    },
+  });
+  const inp = dlg.querySelector('[name="naam"]');
+  if (inp) { inp.focus(); inp.select(); }
 }
 
 /* Initialen zonder tussenvoegsels: Sam van den Berg is SB, niet SV. */
@@ -10980,7 +11042,9 @@ function viewPersonDetail(id) {
 
   return `<button class="btn sm ghost" data-act="pp-back" style="margin-bottom:8px;padding-left:0">${ico("back", "", 13)} ${esc(tr("pp_back"))}</button>` +
   pageHead(p.name, [p.org, p.email].filter(Boolean).join(" · "),
-    `<button class="btn sm outline" data-act="pp-pin" data-id="${esc(p.id)}" aria-pressed="${vast}">
+    `<button class="btn sm outline" data-act="pp-naam" data-id="${esc(p.id)}" title="${esc(tr("pp_name_t"))}">
+       ${ico("pencil", "", 13)} ${esc(tr("pp_name"))}</button>
+     <button class="btn sm outline" data-act="pp-pin" data-id="${esc(p.id)}" aria-pressed="${vast}">
        ${ppSter(vast)} ${esc(vast ? tr("pp_pinned") : tr("pp_pin"))}</button>
      ${p.email ? `<a class="btn sm outline" href="${esc(draftTo(p.email, p.name, null))}">${ico("send", "", 13)} ${esc(tr("pp_mail"))}</a>` : ""}`) +
   (p.los ? `<p class="xs mut" style="margin:-6px 0 14px">${esc(tr("pp_loose"))}</p>` : "") +
@@ -20549,6 +20613,7 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "pp-filter": UI.ppFilter = el.dataset.v; render(); break;
+    case "pp-naam": ppNaamDialog(id); break;
     case "pp-weergave": UI.ppView = el.dataset.v; saveUI(); render(); window.scrollTo(0, 0); break;
     // Een teller in het overzicht: naar de lijst, met dat filter aan.
     case "ppo-filter": UI.ppView = "lijst"; UI.ppFilter = el.dataset.v; UI.ppQ = ""; saveUI(); render(); window.scrollTo(0, 0); break;
