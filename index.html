@@ -1523,6 +1523,11 @@ a.btn{text-decoration:none}
 .brief-ul li::before{content:"";position:absolute;left:3px;top:.62em;width:5px;height:5px;border-radius:50%;
   background:color-mix(in srgb,var(--c5) 70%,var(--ink-3))}
 .brief-ul b{font-weight:650}
+/* Besluiten: een vinkje in plaats van een stip. */
+.brief-ul.besl{gap:7px}
+.brief-ul.besl li{padding-left:20px}
+.brief-ul.besl li::before{width:9px;height:4.5px;top:.42em;left:2px;border-radius:0;background:none;
+  border-left:2px solid var(--success);border-bottom:2px solid var(--success);transform:rotate(-45deg)}
 /* Voorgestelde taken: een vinkje ervoor, een plusje of "In takenlijst" erachter. */
 .bt-lijst{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .bt-rij{display:flex;align-items:flex-start;gap:9px;padding:3px 0}
@@ -9528,9 +9533,38 @@ function trCard(t) {
     </div></section>`;
 }
 
+/* Samenvatting en besluiten leesbaar, net als de briefing. Copilot schrijft
+   ze vaak als één lange alinea; afgebroken regels worden eerst weer
+   alinea's.
+   - Samenvatting: per alinea een balans tussen tekst en punten - een korte
+     inleiding met de context, daarna de losse onderwerpen als lijst, met
+     een onderwerp vooraan ("Planning: ...") vetgedrukt.
+   - Besluiten: elk besluit een eigen regel met een vinkje ervoor, zodat je
+     ze kunt tellen en terugvinden. */
+/* De losse besluiten: een opsomming per regel, anders per zin. Ook voor de
+   telling bovenaan het verslag en de weekafsluiting. */
+function trBesluiten(tekst) {
+  const isPunt = (r) => /^\s*(?:[-*•·]|\d+[.)])/.test(r);
+  return plakRegels(tekst).split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean).flatMap((a) => {
+    const regels = a.split("\n").map((r) => r.trim()).filter(Boolean);
+    return regels.some(isPunt) ? regels.map((r) => r.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/, "")) : briefZinnen(a);
+  }).map((r) => r.trim()).filter((r) => r && !/^(geen|none|n\.?v\.?t\.?)\.?$/i.test(r));
+}
+function trOpmaak(tekst, k) {
+  const alineas = plakRegels(tekst).split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean);
+  if (!alineas.length) return "";
+  if (k === "besluiten") {
+    const punten = trBesluiten(tekst);
+    if (!punten.length) return "";
+    if (punten.length === 1) return `<p class="brief-tx">${briefPunt(punten[0])}</p>`;
+    return `<ul class="brief-ul besl">${punten.map((p) => `<li>${briefPunt(p)}</li>`).join("")}</ul>`;
+  }
+  return alineas.map((a, i) => `<div${i ? ' style="margin-top:10px"' : ""}>${briefOpmaak(a)}</div>`).join("");
+}
+
 /* Samenvatting en besluiten, elk apart dicht te klappen. */
 const trSecties = (t) => TR_SECTIES.map(([k, label]) => t.secties[k]
-  ? trSectie(k, lbl(label), trText(t.secties[k])) : "").join("");
+  ? trSectie(k, lbl(label), trOpmaak(t.secties[k], k) || trText(t.secties[k])) : "").join("");
 
 /* Naar het origineel in Teams, en de afspraak zelf aanwijzen. De klassen
    verschillen per plek: op de donkere kop van het verslag zijn het de knoppen
@@ -9601,7 +9635,7 @@ function trGekozen(lijst) {
 }
 
 /* Besluiten tellen: Copilot schrijft ze als opsomming, één per regel. */
-const trTelRegels = (s) => String(s || "").split("\n").filter((r) => r.trim()).length;
+const trTelRegels = (s) => trBesluiten(s).length;
 
 function trLijstItem(t, actief) {
   const m = trMeeting(t);
@@ -11451,7 +11485,7 @@ function wcTerug(wk) {
   const besluiten = [
     ...mtgs.flatMap((m) => wcRegels(m.decisions).map((r, i) => ({ key: `dec:m:${m.id}:${i}`, tekst: r, bron: m.title }))),
     ...(DB.transcripts || []).filter((t) => inWeek(t.day)).flatMap((t) =>
-      wcRegels(t.secties && t.secties.besluiten).map((r, i) => ({ key: `dec:t:${t.id}:${i}`, tekst: r, bron: t.title || "" }))),
+      trBesluiten(t.secties && t.secties.besluiten).map((r, i) => ({ key: `dec:t:${t.id}:${i}`, tekst: r, bron: t.title || "" }))),
   ].filter((b) => { const n = briefNorm(b.tekst); if (gezien.has(n)) return false; gezien.add(n); return true; })
     .map((b) => ({ key: b.key, soort: "dec", tekst: b.tekst, meta: b.bron,
       opslag: b.bron ? `${b.tekst} (${b.bron})` : b.tekst }));
