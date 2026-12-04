@@ -9099,7 +9099,12 @@ function trParse(tekst) {
     const sleutel = !isActies && kop && kopSleutel(naam, TR_SECTIES);
     if (sleutel) { huidig = sleutel; secties[huidig] = (kop[2] || "").trim(); return; }
     if (isActies) { huidig = "acties"; if (kop[2].trim()) acties.push(kop[2].trim()); return; }
-    if (!regel.trim()) return;
+    /* Een lege regel is een alinea-grens: die bewaren we in de samenvatting
+       en de besluiten, zodat de alinea's van Copilot heel blijven. */
+    if (!regel.trim()) {
+      if (huidig && huidig !== "acties" && secties[huidig] && !secties[huidig].endsWith("\n\n")) secties[huidig] += "\n\n";
+      return;
+    }
     if (huidig === "acties") {
       /* Een regel die met een streepje begint is een nieuwe actie; een regel
          zonder is de voortzetting van de vorige, want de omzetter breekt af. */
@@ -9109,8 +9114,8 @@ function trParse(tekst) {
     }
     if (huidig) {
       // Een opsommingsregel houdt zijn eigen regel; de rest is doorgelopen tekst.
-      const lijm = /^\s*[-*•]/.test(regel) ? "\n" : " ";
-      secties[huidig] = `${secties[huidig]}${secties[huidig] ? lijm : ""}${regel.trim()}`.trim();
+      const lijm = secties[huidig].endsWith("\n\n") ? "" : /^\s*[-*•]/.test(regel) ? "\n" : " ";
+      secties[huidig] = `${secties[huidig]}${secties[huidig] ? lijm : ""}${regel.trim()}`;
     }
   });
   Object.keys(secties).forEach((k) => {
@@ -9559,7 +9564,37 @@ function trOpmaak(tekst, k) {
     if (punten.length === 1) return `<p class="brief-tx">${briefPunt(punten[0])}</p>`;
     return `<ul class="brief-ul besl">${punten.map((p) => `<li>${briefPunt(p)}</li>`).join("")}</ul>`;
   }
-  return alineas.map((a, i) => `<div${i ? ' style="margin-top:10px"' : ""}>${briefOpmaak(a)}</div>`).join("");
+  return alineas.map((a, i) => `<div${i ? ' style="margin-top:10px"' : ""}>${trProza(a)}</div>`).join("");
+}
+
+/* Een alinea van de samenvatting: een verhaal, dus in de eerste plaats tekst.
+   Lange alinea's worden korter (hooguit drie zinnen), zodat er lucht in zit.
+   Punten alleen waar het echt een opsomming is: als Copilot zelf punten gaf,
+   of bij een rijtje van twee of meer zinnen met een onderwerp vooraan
+   ("Planning: ...", "AI-cockpit: ..."). Elke zin blijft staan; er wordt
+   alleen anders geknipt. */
+function trProza(alinea) {
+  const regels = alinea.split("\n").map((r) => r.trim()).filter(Boolean);
+  if (regels.some((r) => /^[-*•]/.test(r))) return briefOpmaak(alinea);
+  const zinnen = briefZinnen(regels.join(" "));
+  const blokken = [];
+  let tekst = [], rij = [];
+  const tekstAf = () => {
+    for (let i = 0; i < tekst.length; i += 3) blokken.push({ t: "p", z: tekst.slice(i, i + 3) });
+    tekst = [];
+  };
+  const rijAf = () => {
+    if (rij.length >= 2) { tekstAf(); blokken.push({ t: "ul", z: rij }); } else tekst.push(...rij);
+    rij = [];
+  };
+  zinnen.forEach((z) => { if (briefOnderwerp(z)) rij.push(z); else { rijAf(); tekst.push(z); } });
+  rijAf(); tekstAf();
+  return blokken.map((b, i) => {
+    const ruimte = i ? ' style="margin-top:8px"' : "";
+    return b.t === "ul"
+      ? `<ul class="brief-ul"${ruimte}>${b.z.map((z) => `<li>${briefPunt(z)}</li>`).join("")}</ul>`
+      : `<p class="brief-tx"${ruimte}>${b.z.map(esc).join(" ")}</p>`;
+  }).join("");
 }
 
 /* Samenvatting en besluiten, elk apart dicht te klappen. */
