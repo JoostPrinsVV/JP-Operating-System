@@ -746,6 +746,47 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 .pp-pin[aria-pressed="true"]{color:var(--warning)}
 /* Vastgezet en al een maand niet gesproken: dat is precies wat je anders
    pas merkt als het te laat is, dus het staat boven de lijst. */
+/* ---- personen: het overzicht ---- */
+.ppo-tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:24px}
+.ppo-tegel{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:14px 15px;margin:0 !important;
+  font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0;transition:border-color var(--t-fast) var(--ease)}
+.ppo-tegel:hover{border-color:var(--ink-3)}
+.ppo-tegel:first-child{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ppo-tegel .tchip{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppo-kop{display:flex;align-items:center;gap:10px;min-width:0}
+.ppo-naam{display:flex;flex-direction:column;min-width:0}
+.ppo-n{display:flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppo-ster{color:var(--warning);display:inline-flex;flex:0 0 auto}
+.ppo-ster svg{width:12px;height:12px}
+.ppo-org{font-size:11.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppo-rg{display:flex;justify-content:space-between;gap:10px;font-size:12px;line-height:1.45}
+.ppo-rg>span:first-child{color:var(--ink-3);flex:0 0 auto}
+.ppo-rg>span:last-child{text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppo-onder{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+.ppo-onder>*{margin:0 !important;min-width:0}
+.ppo-lijst{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.ppo-dag{font-size:10.5px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);padding:8px 0 2px}
+.ppo-dag:first-child{padding-top:0}
+.ppo-g,.ppo-b{display:flex;align-items:center;gap:10px;width:100%;padding:6px 6px;margin:0 -6px;border:0;border-radius:8px;
+  background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;box-sizing:content-box}
+.ppo-g:hover,.ppo-b:hover{background:var(--surface-2)}
+.ppo-g-t{flex:0 0 42px;font-size:12px;color:var(--ink-2)}
+.ppo-g-b{flex:1;min-width:0;display:flex;flex-direction:column}
+.ppo-g-n{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppo-g-m{font-size:11.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppo-g-o{flex:0 0 auto;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.ppo-g-o b{color:var(--info);font-weight:600}
+.ppo-b{flex-direction:column;align-items:stretch;gap:4px}
+.ppo-b-n{display:flex;justify-content:space-between;gap:10px;font-size:12.5px}
+.ppo-b-n>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ppo-b-r{display:flex;gap:2px;height:7px}
+.ppo-b-j,.ppo-b-z{display:inline-block;height:7px;border-radius:2px;min-width:4px}
+.ppo-b-j{background:var(--info)}
+.ppo-b-z{background:var(--axis)}
+.ppo-leg{display:flex;gap:14px;font-size:11px;color:var(--ink-3);margin:-2px 0 8px}
+.ppo-leg i{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:-1px}
+@media (max-width:900px){ .ppo-onder{grid-template-columns:minmax(0,1fr)} }
 .pp-sig{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;margin-bottom:14px;
   border-radius:var(--r-block);background:var(--warning-soft);font-size:12.5px;line-height:1.55}
 .pp-sig > span:first-child{color:var(--warning);flex:0 0 auto;margin-top:1px}
@@ -3346,6 +3387,47 @@ const STR = {
   h_split:["Split by task","Verdeeld over taken"],
   tt_gone:["Deleted task","Verwijderde taak"],
   h_split_note:["Change the duration and the split scales along.","Pas je de duur aan, dan schaalt de verdeling mee."],
+  ppo_view:["View","Weergave"],
+  ppo_sub:["Who you're working with, and what's open between you","Met wie je werkt, en wat er tussen jullie openstaat"],
+  ppo_v_over:["Overview","Overzicht"],
+  ppo_v_list:["List","Lijst"],
+  ppo_t_list:["Show in the list","Toon in de lijst"],
+  ppo_week:["Spoken to this week","Gesproken deze week"],
+  ppo_week_d:["{0} in a meeting, {1} only by mail","{0} in een afspraak, {1} alleen mail"],
+  ppo_mine:["You still owe","Jij moet nog leveren"],
+  ppo_mine_d:["to {0} people","bij {0} mensen"],
+  ppo_theirs:["Waiting on others","Wacht op anderen"],
+  ppo_theirs_d:["{0} of them mail","waarvan {0} mail"],
+  ppo_quiet:["Gone quiet","Stil geworden"],
+  ppo_quiet_d:["pinned, {0}+ days","vastgezet, {0}+ dagen"],
+  ppo_now:["What's going on now","Wat nu speelt"],
+  ppo_now_none:["Nothing going on with anyone right now: no meetings coming up and nothing open.",
+                "Er speelt nu met niemand iets: geen gesprekken op komst en niets open."],
+  ppo_open_n:["{0} open","{0} open"],
+  ppo_r_today:["Meeting today","Vandaag overleg"],
+  ppo_r_tomorrow:["Meeting tomorrow","Morgen overleg"],
+  ppo_r_late:["{0} past due","{0} over de datum"],
+  ppo_r_mine:["You: {0} open","Jij: {0} open"],
+  ppo_r_theirs:["Waiting on {0}","Je wacht op {0}"],
+  ppo_r_soon:["Meeting {0}","Overleg {0}"],
+  ppo_r_often:["Often in touch","Vaak contact"],
+  ppo_none_planned:["nothing planned","niets gepland"],
+  ppo_open:["Open","Open"],
+  ppo_open_v:["you {0} · {1} {2}","jij {0} · {1} {2}"],
+  ppo_contact:["This week","Deze week"],
+  ppo_meet_1:["1 meeting","1 afspraak"],
+  ppo_meet_n:["{0} meetings","{0} afspraken"],
+  ppo_mail_1:["1 mail","1 mail"],
+  ppo_mail_n:["{0} mails","{0} mails"],
+  ppo_contact_0:["no contact yet","nog geen contact"],
+  ppo_talks:["Still to meet this week","Deze week nog in gesprek"],
+  ppo_talks_none:["No more meetings with others this week.","Deze week geen gesprekken meer met anderen."],
+  ppo_you_n:["you {0}","jij {0}"],
+  ppo_them_n:["them {0}","zij {0}"],
+  ppo_per:["Open per person","Openstaand per persoon"],
+  ppo_per_none:["Nothing open with anyone.","Met niemand staat iets open."],
+  ppo_leg_you:["you","jij"],
+  ppo_leg_them:["them","zij"],
   db_view:["View","Weergave"],
   db_view1:["1 block","1 blok"],
   db_view2:["2 side by side","2 naast elkaar"],
@@ -5112,6 +5194,7 @@ try {
   if (Array.isArray(s.dbVerderOpen)) UI.dbVerderOpen = s.dbVerderOpen.filter((k) => typeof k === "string");
   else if (typeof s.dbVerder === "string") UI.dbVerderOpen = [s.dbVerder];
   if ([1, 2, 4].includes(s.dbVerderModus)) UI.dbVerderModus = s.dbVerderModus;
+  if (s.ppView === "lijst" || s.ppView === "overzicht") UI.ppView = s.ppView;
   if (s.nwsDicht === true) UI.nwsDicht = true;
 } catch (e) { /* ignore */ }
 const saveUI = () => {
@@ -5119,7 +5202,7 @@ const saveUI = () => {
     localStorage.setItem(KEY + ":ui", JSON.stringify({
       view: UI.view, taskView2: UI.taskView, meetView: UI.meetView, pastOpen: UI.pastOpen,
       trDicht: UI.trDicht, trMineDicht: UI.trMineDicht, nwsDicht: UI.nwsDicht, tlDicht: UI.tlDicht, fold: UI.fold, agShow: UI.agShow,
-      dbVerderOpen: UI.dbVerderOpen || [], dbVerderModus: UI.dbVerderModus || 1 }));
+      dbVerderOpen: UI.dbVerderOpen || [], dbVerderModus: UI.dbVerderModus || 1, ppView: UI.ppView || "overzicht" }));
   }
   catch (e) { /* ignore */ }
 };
@@ -10607,17 +10690,192 @@ const ppStil = (p) => (p.last ? -daysUntil(ppDagVan(p.last)) : Infinity);
 const PP_STIL = 30;
 const PP_KORT = 60;
 
+/* ---- personen: het overzicht ---------------------------------------------
+   De lijst is om iemand op te zoeken; het overzicht laat zien met wie er nu
+   iets speelt. Vier tellers, vijf tegels voor de mensen waar het nu om gaat,
+   wie je deze week nog spreekt en wat er per persoon openstaat.
+
+   "Wat nu speelt" is een score: een gesprek dat eraan komt (vandaag of
+   morgen het zwaarst), wat jij nog moet doen (over de datum zwaarder), waar
+   jij op wacht, hoe vaak jullie deze week contact hadden, en of je iemand
+   vastzette - extra als het met die persoon al lang stil is. Op de tegel
+   staat de belangrijkste reden, zodat je ziet waarom iemand erbij staat.
+
+   Mail telt alleen als aantal: wie je mailde en wie jou mailde, deze week. */
+function ppWeek() {
+  const ma = mondayOf(), zo = addDays(6, parseD(ma));
+  const nu = localIso(new Date());
+  const reg = ppRegister();
+  const me = String((MAIL && MAIL.me) || "").toLowerCase();
+  const afspraken = new Map(), mails = new Map();
+  reg.list.forEach((p) => {
+    const n = p.meetings.filter((m) => !m.cancelled && !isAllDay(m) && !m.taskId &&
+      ppDagVan(m) >= ma && ppDagVan(m) <= zo && String(m.startsAt) <= nu).length;
+    if (n) afspraken.set(p.id, n);
+  });
+  (MAIL ? MAIL.messages : []).forEach((m) => {
+    const dag = String(m.date || "").slice(0, 10);
+    if (dag < ma || dag > zo) return;
+    const wie = m.folder === "sent" ? m.people.slice(1) : [m.from];
+    new Set(wie.map((x) => x && x.email).filter((e) => e && e !== me && !ppIsMe("", e) &&
+      !PP_FUNCTIE.test(e.split("@")[0]) && !WA_SYSTEEM.test(e)))
+      .forEach((e) => mails.set(e, (mails.get(e) || 0) + 1));
+  });
+  return { ma, zo, nu, afspraken, mails };
+}
+
+function ppScore(p, o, wk, vast) {
+  let s = 0;
+  const dagen = p.next ? daysUntil(ppDagVan(p.next)) : null;
+  if (dagen === 0) s += 40; else if (dagen === 1) s += 30; else if (dagen !== null && dagen <= 7) s += 15;
+  const laat = o.mine.filter((it) => it.due && overdue(it.due)).length;
+  s += o.mine.length * 6 + laat * 6;
+  const lang = o.theirs.filter((it) => it.dag && daysUntil(it.dag) <= -5).length;
+  s += o.theirs.length * 4 + lang * 4;
+  s += Math.min(15, (wk.afspraken.get(p.id) || 0) * 3) + Math.min(8, wk.mails.get(p.email) || 0);
+  const stil = ppStil(p);
+  if (vast) s += 10 + (stil > PP_STIL ? 25 : 0);
+  return { s, dagen, laat, stil };
+}
+
+/* De belangrijkste reden, met een kleur: blauw voor een gesprek dat eraan
+   komt, oranje voor wat schuurt, grijs voor de rest. */
+function ppReden(p, o, sc, vast, wk) {
+  const open = o.mine.length + o.theirs.length;
+  const metOpen = (t) => (open ? `${t} · ${tr("ppo_open_n", open)}` : t);
+  if (sc.dagen === 0) return { t: metOpen(tr("ppo_r_today")), k: "info" };
+  if (sc.dagen === 1) return { t: metOpen(tr("ppo_r_tomorrow")), k: "info" };
+  if (sc.laat) return { t: tr("ppo_r_late", sc.laat), k: "warn" };
+  if (vast && sc.stil > PP_STIL) return { t: sc.stil === Infinity ? tr("pp_quiet_never") : tr("pp_quiet", sc.stil), k: "warn" };
+  if (o.mine.length) return { t: tr("ppo_r_mine", o.mine.length), k: "" };
+  if (o.theirs.length) return { t: tr("ppo_r_theirs", o.theirs.length), k: "" };
+  if (sc.dagen !== null && sc.dagen <= 7) return { t: tr("ppo_r_soon", fmtDate(ppDagVan(p.next))), k: "info" };
+  if ((wk.afspraken.get(p.id) || 0) + (wk.mails.get(p.email) || 0)) return { t: tr("ppo_r_often"), k: "" };
+  return { t: "", k: "" };
+}
+
+const ppVoornaam = (p) => String(p.name || "").split(" ")[0] || p.name;
+
+function viewPeopleOverzicht(kop) {
+  const reg = ppRegister(), pdb = peopleDB(), idx = ppOpenIndex(), wk = ppWeek();
+  const vast = new Set(pdb.pinned);
+  const leeg = { mine: [], theirs: [] };
+  const alle = [...reg.list, ...pdb.pinned.filter((id) => !reg.byId.has(id)).map((id) => ppLos(id))].filter((p) => !p.functie);
+
+  // De tellers. Een punt kan bij twee mensen staan; geteld wordt het één keer.
+  const gesproken = new Set([...wk.afspraken.keys()]);
+  wk.mails.forEach((n, e) => { if (!gesproken.has(e)) gesproken.add(e); });
+  const alleenMail = [...wk.mails.keys()].filter((e) => !wk.afspraken.has(e)).length;
+  const mijn = new Map(), hun = new Map();
+  let mijnMensen = 0;
+  idx.forEach((o) => {
+    if (o.mine.length) mijnMensen++;
+    o.mine.forEach((it) => mijn.set(it.key, it));
+    o.theirs.forEach((it) => hun.set(it.key, it));
+  });
+  const hunMail = [...hun.values()].filter((it) => it.soort === "mail").length;
+  const stil = alle.filter((p) => vast.has(p.id) && ppStil(p) > PP_STIL);
+  const teller = (v, label, waarde, sub, icoon, kleur) => `<button type="button" class="tile" data-act="ppo-filter" data-v="${v}"
+      style="--tile-accent:${kleur}" title="${esc(tr("ppo_t_list"))}">
+      <div class="row spread" style="align-items:flex-start;gap:10px"><span class="tile-l">${esc(label)}</span>
+        <span class="ico-tile" style="--it:${kleur}">${ico(icoon, "", 16)}</span></div>
+      <div class="row" style="align-items:baseline;gap:4px"><span class="tile-v tab">${esc(waarde)}</span></div>
+      <span class="xs mut">${esc(sub)}</span></button>`;
+  const tellers = `<div class="tiles db-tiles">
+    ${teller("week", tr("ppo_week"), gesproken.size, tr("ppo_week_d", gesproken.size - alleenMail, alleenMail), "users", "var(--c1)")}
+    ${teller("mine", tr("ppo_mine"), mijn.size, tr("ppo_mine_d", mijnMensen), "send", "var(--info)")}
+    ${teller("theirs", tr("ppo_theirs"), hun.size, tr("ppo_theirs_d", hunMail), "hours", "var(--c5)")}
+    ${teller("quiet", tr("ppo_quiet"), stil.length, tr("ppo_quiet_d", PP_STIL), "alert", stil.length ? "var(--warning)" : "var(--ink-3)")}
+  </div>`;
+
+  // De top 5.
+  const top = alle.map((p) => {
+    const o = idx.get(p.id) || leeg;
+    const sc = ppScore(p, o, wk, vast.has(p.id));
+    return { p, o, sc };
+  }).filter((x) => x.sc.s > 0).sort((a, b) => b.sc.s - a.sc.s).slice(0, 5);
+  const tegel = ({ p, o, sc }) => {
+    const r = ppReden(p, o, sc, vast.has(p.id), wk);
+    const nA = wk.afspraken.get(p.id) || 0, nM = wk.mails.get(p.email) || 0;
+    return `<button type="button" class="card ppo-tegel" data-act="pp-open-id" data-id="${esc(p.id)}">
+      <span class="ppo-kop">${ppAv(p)}
+        <span class="ppo-naam"><span class="ppo-n">${esc(p.name)}${vast.has(p.id) ? `<span class="ppo-ster">${ppSter(true)}</span>` : ""}</span>
+          <span class="ppo-org">${esc(p.org || (p.intern ? tr("pp_f_intern") : p.extern ? tr("pp_f_extern") : "—"))}</span></span></span>
+      ${r.t ? `<span class="tchip ${r.k}">${esc(r.t)}</span>` : ""}
+      <span class="ppo-rg"><span>${esc(tr("pp_next"))}</span><span>${p.next
+        ? esc(`${ppWanneer(p.next)} ${fmtTime(p.next.startsAt)} · ${truncate(p.next.title, 26)}`) : esc(tr("ppo_none_planned"))}</span></span>
+      <span class="ppo-rg"><span>${esc(tr("ppo_open"))}</span><span>${esc(tr("ppo_open_v", o.mine.length, ppVoornaam(p), o.theirs.length))}</span></span>
+      <span class="ppo-rg"><span>${esc(tr("ppo_contact"))}</span><span>${esc(nA || nM
+        ? `${tr(nA === 1 ? "ppo_meet_1" : "ppo_meet_n", nA)} · ${tr(nM === 1 ? "ppo_mail_1" : "ppo_mail_n", nM)}` : tr("ppo_contact_0"))}</span></span>
+    </button>`;
+  };
+
+  // Wie je deze week nog spreekt, per dag, met wat er openstaat.
+  const nuMs = Date.now();
+  const komend = DB.meetings.filter((m) => !m.cancelled && !isAllDay(m) && !m.taskId &&
+      Date.parse(m.endsAt || m.startsAt) > nuMs && ppDagVan(m) <= wk.zo && (reg.inMeeting.get(m.id) || []).length)
+    .sort(byStart).slice(0, 14);
+  let vorigeDag = "";
+  const gesprek = (m) => {
+    const ids = reg.inMeeting.get(m.id) || [];
+    const mensen = ids.map((id) => reg.byId.get(id)).filter((p) => p && !p.functie);
+    const mk = new Set(), hk = new Set();
+    mensen.forEach((p) => { const o = idx.get(p.id) || leeg; o.mine.forEach((it) => mk.add(it.key)); o.theirs.forEach((it) => hk.add(it.key)); });
+    const namen = mensen.slice(0, 2).map((p) => p.name).join(", ") + (mensen.length > 2 ? ` +${mensen.length - 2}` : "");
+    const dag = ppDagVan(m);
+    const kopDag = dag !== vorigeDag ? `<li class="ppo-dag">${esc(daysUntil(dag) === 0 ? tr("today") : daysUntil(dag) === 1 ? tr("tomorrow") : fmtDate(dag))}</li>` : "";
+    vorigeDag = dag;
+    return `${kopDag}<li><button type="button" class="ppo-g" data-act="peek-meeting" data-id="${m.id}">
+      <span class="ppo-g-t tab">${esc(fmtTime(m.startsAt))}</span>
+      <span class="ppo-g-b"><span class="ppo-g-n">${esc(namen)}</span><span class="ppo-g-m">${esc(m.title)}</span></span>
+      <span class="ppo-g-o">${mk.size ? `<b>${esc(tr("ppo_you_n", mk.size))}</b>` : ""}${mk.size && hk.size ? " · " : ""}${hk.size ? esc(tr("ppo_them_n", hk.size)) : ""}</span>
+    </button></li>`;
+  };
+
+  // Openstaand per persoon: de meeste eerst, een balkje voor jou en een voor hen.
+  const perPersoon = alle.map((p) => ({ p, o: idx.get(p.id) || leeg }))
+    .filter((x) => x.o.mine.length + x.o.theirs.length)
+    .sort((a, b) => (b.o.mine.length + b.o.theirs.length) - (a.o.mine.length + a.o.theirs.length)).slice(0, 6);
+  const max = Math.max(1, ...perPersoon.map((x) => x.o.mine.length + x.o.theirs.length));
+  const balk = ({ p, o }) => `<li><button type="button" class="ppo-b" data-act="pp-open-id" data-id="${esc(p.id)}">
+      <span class="ppo-b-n"><span>${esc(p.name)}</span><span class="xs mut tab">${esc(tr("ppo_open_v", o.mine.length, ppVoornaam(p), o.theirs.length))}</span></span>
+      <span class="ppo-b-r">${o.mine.length ? `<span class="ppo-b-j" style="width:${(o.mine.length / max) * 100}%"></span>` : ""}${o.theirs.length
+        ? `<span class="ppo-b-z" style="width:${(o.theirs.length / max) * 100}%"></span>` : ""}</span>
+    </button></li>`;
+
+  return kop + tellers +
+    `<p class="eyebrow-mono db-lab">${esc(tr("ppo_now"))}</p>` +
+    (top.length ? `<div class="ppo-tegels">${top.map(tegel).join("")}</div>` : `<p class="xs mut" style="margin-bottom:18px">${esc(tr("ppo_now_none"))}</p>`) +
+    `<div class="ppo-onder">
+      ${card(tr("ppo_talks"), komend.length ? `<ul class="ppo-lijst">${komend.map(gesprek).join("")}</ul>` : `<p class="xs mut">${esc(tr("ppo_talks_none"))}</p>`)}
+      ${card(tr("ppo_per"), perPersoon.length ? `<p class="ppo-leg"><span><i class="ppo-b-j"></i>${esc(tr("ppo_leg_you"))}</span><span><i class="ppo-b-z"></i>${esc(tr("ppo_leg_them"))}</span></p>
+        <ul class="ppo-lijst">${perPersoon.map(balk).join("")}</ul>` : `<p class="xs mut">${esc(tr("ppo_per_none"))}</p>`)}
+    </div>`;
+}
+
 function viewPeople() {
   const reg = ppRegister(), pdb = peopleDB(), idx = ppOpenIndex();
   const vast = new Set(pdb.pinned);
   const q = ppNorm(UI.ppQ || "");
   const f = UI.ppFilter || "all";
+  const weergave = `<div class="seg" role="group" aria-label="${esc(tr("ppo_view"))}">${[["overzicht", tr("ppo_v_over")], ["lijst", tr("ppo_v_list")]]
+    .map(([v, l]) => `<button data-act="pp-weergave" data-v="${v}" aria-pressed="${(UI.ppView || "overzicht") === v}">${esc(l)}</button>`).join("")}</div>`;
+  if ((UI.ppView || "overzicht") === "overzicht") return viewPeopleOverzicht(pageHead(tr("nav_people"), tr("ppo_sub"), weergave));
+  // Een filter vanuit een teller van het overzicht.
+  const wk = ["week", "mine", "theirs", "quiet"].includes(f) ? ppWeek() : null;
   // Vastgezet maar uit de agenda verdwenen: toch tonen, anders raak je hem kwijt.
   const alle = [...reg.list, ...pdb.pinned.filter((id) => !reg.byId.has(id)).map((id) => ppLos(id))];
+  // Wie je deze week alleen mailde, staat niet in de agenda; voor dat filter toch erbij.
+  if (f === "week") wk.mails.forEach((n, e) => { if (!reg.byId.has(e) && !pdb.pinned.includes(e)) alle.push(ppLos(e)); });
+  const open = (p) => idx.get(p.id) || { mine: [], theirs: [] };
   const lijst = alle.filter((p) => {
     if (f === "pinned" && !vast.has(p.id)) return false;
     if (f === "intern" && !p.intern) return false;
     if (f === "extern" && !p.extern) return false;
+    if (f === "week" && !(wk.afspraken.has(p.id) || wk.mails.has(p.email))) return false;
+    if (f === "mine" && !open(p).mine.length) return false;
+    if (f === "theirs" && !open(p).theirs.length) return false;
+    if (f === "quiet" && !(vast.has(p.id) && ppStil(p) > PP_STIL)) return false;
     return !q || ppNorm(`${p.name} ${p.email} ${p.org}`).includes(q);
   }).sort((a, b) => (vast.has(b.id) - vast.has(a.id))
     || String(b.last ? b.last.startsAt : "").localeCompare(String(a.last ? a.last.startsAt : ""))
@@ -10646,9 +10904,13 @@ function viewPeople() {
     </li>`;
   };
 
+  const tellerFilter = { week: "ppo_week", mine: "ppo_mine", theirs: "ppo_theirs", quiet: "ppo_quiet" }[f];
   return pageHead(tr("nav_people"), tr("pp_sub"),
-    `<div class="seg">${[["all", tr("pp_f_all")], ["pinned", tr("pp_f_pinned")], ["intern", tr("pp_f_intern")], ["extern", tr("pp_f_extern")]]
+    `${weergave}<div class="seg">${[["all", tr("pp_f_all")], ["pinned", tr("pp_f_pinned")], ["intern", tr("pp_f_intern")], ["extern", tr("pp_f_extern")]]
       .map(([v, l]) => `<button data-act="pp-filter" data-v="${v}" aria-pressed="${f === v}">${esc(l)}</button>`).join("")}</div>`) +
+  (tellerFilter ? `<p class="row" style="gap:8px;margin:-4px 0 12px;align-items:center">
+      <span class="tchip info">${ico("check", "", 11)}&nbsp;${esc(tr(tellerFilter))}</span>
+      <button type="button" class="btn sm ghost" data-act="pp-filter" data-v="all">${ico("close", "", 11)} ${esc(tr("filter_clear"))}</button></p>` : "") +
   (stil.length ? `<div class="pp-sig"><span>${ico("alert", "", 15)}</span><span>
       ${esc(stil.length === 1 ? tr("pp_quiet_sig1") : tr("pp_quiet_sig", stil.length))}
       ${stil.map((p) => `<button type="button" class="pp-link" style="font-weight:600" data-act="pp-open-id" data-id="${esc(p.id)}">${esc(p.name)}</button>`).join(", ")}
@@ -20287,6 +20549,9 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "pp-filter": UI.ppFilter = el.dataset.v; render(); break;
+    case "pp-weergave": UI.ppView = el.dataset.v; saveUI(); render(); window.scrollTo(0, 0); break;
+    // Een teller in het overzicht: naar de lijst, met dat filter aan.
+    case "ppo-filter": UI.ppView = "lijst"; UI.ppFilter = el.dataset.v; UI.ppQ = ""; saveUI(); render(); window.scrollTo(0, 0); break;
     case "pp-all": UI.ppAll = !UI.ppAll; render(); break;
     case "pp-talks-all": UI.ppTalksAll = !UI.ppTalksAll; render(); break;
     case "pp-alias-del": {
