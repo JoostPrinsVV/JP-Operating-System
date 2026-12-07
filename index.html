@@ -746,6 +746,30 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 .pp-pin[aria-pressed="true"]{color:var(--warning)}
 /* Vastgezet en al een maand niet gesproken: dat is precies wat je anders
    pas merkt als het te laat is, dus het staat boven de lijst. */
+/* ---- dagbriefing ---- */
+.dbb{display:grid;gap:4px}
+.dbb-sum{font-size:13.5px;color:var(--ink-2);margin:-4px 0 6px}
+.dbb-sec{padding:12px 0 6px;border-top:1px solid var(--border)}
+.dbb-kop{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:650;color:var(--ink);margin-bottom:6px}
+.dbb-kop svg{color:var(--ink-3)}
+.dbb-sec.morgen{margin-top:6px;padding:12px 14px 10px;border:1px solid color-mix(in srgb,var(--warning) 35%,transparent);
+  border-radius:12px;background:var(--warning-soft)}
+.dbb-sec.morgen .dbb-kop svg{color:var(--warning)}
+.dbb-let{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink);margin:0 0 8px}
+.dbb-let svg{color:var(--warning);flex:0 0 auto;margin-top:2px}
+.dbb-hd{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.dbb-hd .tchip{border:0;cursor:pointer;font:inherit;font-size:11px}
+.dbb-lijst{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.dbb-r{display:flex;align-items:flex-start;gap:12px;width:100%;padding:6px 8px;margin:0;border:0;border-radius:8px;
+  background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;box-sizing:border-box}.dbb-r:hover{background:var(--surface-2)}
+.dbb-sec.morgen .dbb-r:hover{background:color-mix(in srgb,var(--surface) 60%,transparent)}
+.dbb-r.voorbij{opacity:.55}
+.dbb-t{flex:0 0 74px;font-size:12.5px;color:var(--ink-2);padding-top:1px}
+.dbb-b{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dbb-n{font-size:13px;font-weight:600;line-height:1.4}
+.dbb-m{font-size:11.5px;color:var(--ink-3)}
+.dbb-l{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+@media (max-width:560px){ .dbb-t{flex-basis:56px} }
 /* ---- personen: het overzicht ---- */
 .ppo-tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:24px}
 .ppo-tegel{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:14px 15px;margin:0 !important;
@@ -3392,6 +3416,49 @@ const STR = {
   h_split:["Split by task","Verdeeld over taken"],
   tt_gone:["Deleted task","Verwijderde taak"],
   h_split_note:["Change the duration and the split scales along.","Pas je de duur aan, dan schaalt de verdeling mee."],
+  dbb_btn:["Daily briefing","Dagbriefing"],
+  dbb_hi_m:["Good morning","Goedemorgen"],
+  dbb_hi_a:["Good afternoon","Goedemiddag"],
+  dbb_hi_e:["Good evening","Goedenavond"],
+  dbb_go:["Let's go","Aan de slag"],
+  dbb_today:["Today in your calendar","Vandaag in je agenda"],
+  dbb_do:["To do today","Moet vandaag af"],
+  dbb_follow:["Waiting for a reply","Wacht op antwoord"],
+  dbb_tomorrow:["Prepare for {0}","Voorbereiden voor {0}"],
+  dbb_loc:["On site: {0}","Op locatie: {0}"],
+  dbb_focus:["Focus block","Focusblok"],
+  dbb_tasks:["{0} tasks","{0} taken"],
+  dbb_prep:["Copilot prep","Voorbereiding van Copilot"],
+  dbb_ext:["External","Extern"],
+  dbb_early:["Early","Vroeg"],
+  dbb_now:["now","nu"],
+  dbb_until:["until","tot"],
+  dbb_free:["No appointments today.","Geen afspraken vandaag."],
+  dbb_late:["Overdue","Te laat"],
+  dbb_planned:["Planned","Ingepland"],
+  dbb_due_was:["was due {0}","deadline was {0}"],
+  dbb_more:["and {0} more on the Tasks page","en nog {0} op de pagina Taken"],
+  dbb_no_tasks:["Nothing has to be done today.","Niets dat vandaag af moet."],
+  dbb_be_at:["{0} at {1} you need to be in {2}.","{0} om {1} moet je in {2} zijn."],
+  dbb_tom_n:["{1}: {0} appointments, the first at {2}.","{1} heb je {0} afspraken, de eerste om {2}."],
+  dbb_tom_n1:["{1}: 1 appointment, at {2}.","{1} heb je 1 afspraak, om {2}."],
+  dbb_tom_rest:["{0} of them need nothing.","Bij {0} hoef je niets voor te bereiden."],
+  dbb_tom_free:["{0}: nothing in your calendar yet.","{0} staat er nog niets in je agenda."],
+  dbb_s_m:["{0} appointments","{0} afspraken"],
+  dbb_s_m1:["1 appointment","1 afspraak"],
+  dbb_s_m0:["No appointments","Geen afspraken"],
+  dbb_s_first:["first at {0}","eerste om {0}"],
+  dbb_s_next:["next at {0}","volgende om {0}"],
+  dbb_s_t:["{0} tasks for today","{0} taken voor vandaag"],
+  dbb_s_t1:["1 task for today","1 taak voor vandaag"],
+  dbb_s_late:["{0} overdue","{0} te laat"],
+  dbb_n_t:["Your daily briefing is ready","Je dagbriefing staat klaar"],
+  dbb_n_b:["Open the app to see your day.","Open de app om je dag te zien."],
+  dbb_time_saved:["Daily briefing from {0}","Dagbriefing vanaf {0}"],
+  s_dbb:["Daily briefing every workday","Dagbriefing elke werkdag"],
+  s_dbb_d:["Your day at a glance, with what to prepare for tomorrow. Once a day, from this time; later if you start later.",
+           "Je dag in één oogopslag, met wat je voor morgen moet voorbereiden. Eén keer per dag, vanaf deze tijd; begin je later, dan bij het openen."],
+  s_dbb_at:["From","Vanaf"],
   pp_name:["Edit name","Naam aanpassen"],
   pp_name_t:["Set the name yourself, for example when it was guessed from the address",
              "Geef de naam zelf op, bijvoorbeeld als hij uit het mailadres is geraden"],
@@ -5812,6 +5879,7 @@ function viewDashboard() {
        Hij staat hier omdat dit de pagina is waar je begint. */
     `${FS_OK && AGENDA_DIR ? `<button class="btn sm ghost" data-act="agenda-read"
         title="${esc(tr("sy_refresh_d"))}">${ico("refresh")} ${esc(tr("sy_refresh"))}</button>` : ""}
+     ${viewOn("meetings") ? `<button class="btn sm outline" data-act="dagbriefing">${ico("sun")} ${esc(tr("dbb_btn"))}</button>` : ""}
      <button class="btn sm ghost" data-act="dash-setup">${ico("dashboard")} ${esc(tr("db_setup"))}</button>
      ${viewOn("review") ? `<button class="btn sm outline" data-nav="review">${ico("review")} ${esc(tr("nav_review"))}</button>` : ""}`) +
     agendaStaleBanner() + weekCloseBanner() +
@@ -12167,7 +12235,19 @@ function viewSettings() {
           <span><span class="sm2" style="display:block">${esc(tr(t))}</span>
             <span class="xs mut">${esc(tr(d))}</span></span>
         </label>`;
-      return `<label class="row" style="gap:9px;margin-bottom:12px;align-items:flex-start;cursor:pointer">
+      const dbAan = DB.profile.dayBriefing !== false;
+      return `<label class="row" style="gap:9px;margin-bottom:6px;align-items:flex-start;cursor:pointer">
+          <input type="checkbox" role="switch" data-act="db-pref" ${dbAan ? "checked" : ""}
+            style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+          <span><span class="sm2" style="display:block">${esc(tr("s_dbb"))}</span>
+            <span class="xs mut">${esc(tr("s_dbb_d"))}</span></span>
+        </label>
+        <label class="row" style="gap:8px;margin:0 0 16px 25px;${dbAan ? "" : "opacity:.5"}">
+          <span class="sm2">${esc(tr("s_dbb_at"))}</span>
+          <input type="time" class="inp" data-db-tijd value="${esc(dbTijd())}" style="width:auto;height:32px" ${dbAan ? "" : "disabled"}>
+          <button type="button" class="btn sm ghost" data-act="dagbriefing">${ico("sun", "", 13)} ${esc(tr("dbb_btn"))}</button>
+        </label>
+        <label class="row" style="gap:9px;margin-bottom:12px;align-items:flex-start;cursor:pointer">
           <input type="checkbox" role="switch" data-act="meet-pref" ${aan ? "checked" : ""}
             style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
           <span><span class="sm2" style="display:block">${esc(tr("s_mm"))}</span>
@@ -13098,6 +13178,189 @@ document.addEventListener("change", (e) => {
   s.value = DB.profile.meetNotifyMin;
   save(); toast(tr("s_mm_saved", DB.profile.meetNotifyMin));
   meetCheck();
+});
+
+/* ---- dagbriefing -----------------------------------------------------------
+   Eén blik op de dag: je afspraken met wat je ervoor moet voorbereiden, wat
+   vandaag af moet, waar je op wacht - en onderaan wat je vandaag al moet
+   regelen voor morgen, zoals een vroege afspraak op locatie. Alles is aan
+   te klikken.
+
+   Hij komt elke werkdag vanzelf om half negen (instelbaar), of bij het
+   openen van de app als je later begint; één keer per dag. Rechtsboven op
+   het dashboard staat een knop om hem nog eens te openen. */
+const DB_TIJD = "08:30";
+const dbTijd = () => (/^\d{1,2}:\d{2}$/.test(String(DB.profile.dayBriefingAt || "")) ? DB.profile.dayBriefingAt : DB_TIJD);
+const dbLog = () => (DB.dagBriefing = DB.dagBriefing && typeof DB.dagBriefing === "object" ? DB.dagBriefing : {});
+
+/* Op locatie: een plek die geen vergaderlink en geen vergaderzaal is. Dan
+   moet je er ook heen. */
+function dbOpLocatie(m) {
+  const loc = String(m.location || "").trim();
+  if (!loc || /https?:|teams|zoom|webex|google meet|online|virtueel|virtual/i.test(loc)) return "";
+  if (PP_ZAAL.test(loc) || /\b(vergader|zaal|room|ruimte|kamer)\b/i.test(loc)) return "";
+  return loc;
+}
+// Iemand van buiten de organisatie aan tafel.
+function dbExtern(m) {
+  const reg = ppRegister();
+  return (reg.inMeeting.get(m.id) || []).some((id) => (reg.byId.get(id) || {}).extern);
+}
+/* Wat je voor een afspraak kunt doen, als korte labels: open bespreekpunten,
+   taken die eraan hangen, een voorbereiding van Copilot, mensen van buiten,
+   en of je ergens heen moet. */
+function dbLabels(m, metCopilot = true) {
+  const uit = [];
+  const loc = dbOpLocatie(m);
+  if (loc) uit.push({ t: tr("dbb_loc", loc), k: "warn", i: "pin" });
+  if (m.taskId) uit.push({ t: tr("dbb_focus"), k: "", i: "" });
+  const punten = openPointsOf(m.id).length;
+  if (punten) uit.push({ t: pointsLabel(punten), k: "info", i: "" });
+  const taken = tpLinkTaken(m).filter((t) => t.status !== "done").length;
+  if (taken && !m.taskId) uit.push({ t: tr("dbb_tasks", taken), k: "info", i: "" });
+  const cop = metCopilot ? briefFor(m) : null;
+  if (cop && cop.secties && cop.secties.voorber) uit.push({ t: tr("dbb_prep"), k: "sig", i: "" });
+  if (dbExtern(m)) uit.push({ t: tr("dbb_ext"), k: "", i: "" });
+  return uit;
+}
+const dbChip = (l) => `<span class="tchip ${l.k}">${l.i ? `${ico(l.i, "", 10)}&nbsp;` : ""}${esc(l.t)}</span>`;
+
+// De eerstvolgende werkdag na vandaag: op vrijdag is dat maandag.
+function dbVolgendeWerkdag(dag = TODAY()) {
+  for (let i = 1; i <= 7; i++) { const d = addDays(i, parseD(dag)); if (tpWerkdag(d)) return d; }
+  return addDays(1, parseD(dag));
+}
+
+function dagBriefingHtml(nu = Date.now()) {
+  const dag = TODAY();
+  const vanDag = (d) => DB.meetings.filter((m) => !m.cancelled && String(m.startsAt).slice(0, 10) === d).sort(byStart);
+  const heleDag = vanDag(dag).filter(isAllDay);
+  const vandaag = vanDag(dag).filter((m) => !isAllDay(m));
+  const sectie = (titel, inhoud, extra = "") => `<section class="dbb-sec${extra}"><p class="dbb-kop">${titel}</p>${inhoud}</section>`;
+
+  // Vandaag: de afspraken op tijd, met wat je ervoor kunt doen.
+  const afspraak = (m) => {
+    const voorbij = Date.parse(m.endsAt || m.startsAt) < nu;
+    const bezig = !voorbij && Date.parse(m.startsAt) <= nu;
+    const labels = dbLabels(m);
+    const waar = m.onlineUrl ? (onlineKindOf(m.onlineUrl) || tr("m_online")) : (m.location || "");
+    return `<li><button type="button" class="dbb-r${voorbij ? " voorbij" : ""}" data-act="peek-meeting" data-id="${m.id}">
+      <span class="dbb-t tab">${esc(fmtTime(m.startsAt))}</span>
+      <span class="dbb-b"><span class="dbb-n">${esc(m.taskId ? fcTitel(m) : m.title)}${bezig ? ` <span class="tchip ok">${esc(tr("dbb_now"))}</span>` : ""}</span>
+        <span class="dbb-m">${esc([m.endsAt ? `${tr("dbb_until")} ${fmtTime(m.endsAt)}` : "", waar].filter(Boolean).join(" · "))}</span>
+        ${labels.length && !voorbij ? `<span class="dbb-l">${labels.map(dbChip).join("")}</span>` : ""}</span>
+    </button></li>`;
+  };
+  const eerste = vandaag.find((m) => Date.parse(m.endsAt || m.startsAt) >= nu);
+  const agenda = (heleDag.length ? `<p class="dbb-hd">${heleDag.map((m) => `<button type="button" class="tchip" data-act="peek-meeting" data-id="${m.id}">${esc(m.title)}</button>`).join(" ")}</p>` : "") +
+    (vandaag.length ? `<ul class="dbb-lijst">${vandaag.map(afspraak).join("")}</ul>` : `<p class="xs mut">${esc(tr("dbb_free"))}</p>`);
+
+  // Wat vandaag af moet: over de datum eerst, dan vandaag, dan wat je voor vandaag had ingepland.
+  const open = DB.tasks.filter((t) => t.status !== "done" && t.status !== "cancelled");
+  const laat = open.filter((t) => t.dueDate && t.dueDate < dag).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const vandaagDue = open.filter((t) => t.dueDate === dag);
+  const gepland = open.filter((t) => !(t.dueDate && t.dueDate <= dag) && (t.workDays || []).includes(dag));
+  const taken = [...laat, ...vandaagDue, ...gepland];
+  const taak = (t) => `<li><button type="button" class="dbb-r" data-act="edit-task" data-id="${t.id}">
+      <span class="dbb-t">${t.dueDate && t.dueDate < dag ? `<span class="tchip warn">${esc(tr("dbb_late"))}</span>` : t.dueDate === dag ? `<span class="tchip info">${esc(tr("today"))}</span>` : `<span class="tchip">${esc(tr("dbb_planned"))}</span>`}</span>
+      <span class="dbb-b"><span class="dbb-n">${esc(t.title)}</span>
+        ${t.dueDate && t.dueDate < dag ? `<span class="dbb-m">${esc(tr("dbb_due_was", fmtDate(t.dueDate)))}</span>` : ""}</span>
+    </button></li>`;
+  const takenHtml = taken.length ? `<ul class="dbb-lijst">${taken.slice(0, 7).map(taak).join("")}</ul>
+      ${taken.length > 7 ? `<p class="xs mut" style="margin-top:4px">${esc(tr("dbb_more", taken.length - 7))}</p>` : ""}`
+    : `<p class="xs mut">${esc(tr("dbb_no_tasks"))}</p>`;
+
+  // Opvolgen: mail zonder antwoord, de oudste eerst.
+  const wacht = (waLijst(nu) || []).slice(0, 3);
+  const mailHtml = wacht.length ? `<ul class="dbb-lijst">${wacht.map((x) => `<li><button type="button" class="dbb-r" data-act="wa-open" data-id="${esc(x.id)}">
+      <span class="dbb-t"><span class="tchip">${esc(tr(x.dagen === 1 ? "wa_days_1" : "wa_days", x.dagen))}</span></span>
+      <span class="dbb-b"><span class="dbb-n">${esc(x.subject || tr("wa_nosubject"))}</span><span class="dbb-m">${esc(waWie(x))}</span></span>
+    </button></li>`).join("")}</ul>` : "";
+
+  // Voor morgen (of de eerstvolgende werkdag): wat je vandaag al moet regelen.
+  const morgen = dbVolgendeWerkdag(dag);
+  const isMorgen = daysUntil(morgen) === 1;
+  const groot = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const dagNaam = groot(isMorgen ? tr("tomorrow") : fmtDate(morgen));
+  const morgenM = vanDag(morgen).filter((m) => !isAllDay(m) && !m.taskId);
+  const aandacht = morgenM.map((m) => ({ m, labels: dbLabels(m, false), vroeg: klokMin(fmtTime(m.startsAt)) < 9 * 60 + 30 }))
+    .filter((x) => x.labels.length || x.vroeg);
+  const opLocatie = aandacht.find((x) => dbOpLocatie(x.m));
+  const morgenHtml = morgenM.length
+    ? `${opLocatie ? `<p class="dbb-let">${ico("pin", "", 14)} <span>${esc(tr("dbb_be_at", dagNaam, fmtTime(opLocatie.m.startsAt), dbOpLocatie(opLocatie.m)))}</span></p>` : ""}
+       ${aandacht.length ? `<ul class="dbb-lijst">${aandacht.map(({ m, labels, vroeg }) => `<li><button type="button" class="dbb-r" data-act="peek-meeting" data-id="${m.id}">
+          <span class="dbb-t tab">${esc(fmtTime(m.startsAt))}</span>
+          <span class="dbb-b"><span class="dbb-n">${esc(m.title)}</span>
+            <span class="dbb-l">${vroeg ? dbChip({ t: tr("dbb_early"), k: "warn", i: "clock" }) : ""}${labels.map(dbChip).join("")}</span></span>
+        </button></li>`).join("")}</ul>` : ""}
+       <p class="xs mut" style="margin-top:6px">${esc(tr(morgenM.length === 1 ? "dbb_tom_n1" : "dbb_tom_n", morgenM.length, dagNaam,
+         fmtTime(morgenM[0].startsAt)))}${aandacht.length && aandacht.length < morgenM.length ? ` ${esc(tr("dbb_tom_rest", morgenM.length - aandacht.length))}` : ""}</p>`
+    : `<p class="xs mut">${esc(tr("dbb_tom_free", dagNaam))}</p>`;
+
+  // De samenvatting bovenaan, in één zin.
+  const kern = [
+    vandaag.length ? tr(vandaag.length === 1 ? "dbb_s_m1" : "dbb_s_m", vandaag.length) : tr("dbb_s_m0"),
+    eerste ? tr(eerste === vandaag[0] ? "dbb_s_first" : "dbb_s_next", fmtTime(eerste.startsAt)) : "",
+    taken.length ? tr(taken.length === 1 ? "dbb_s_t1" : "dbb_s_t", taken.length) : "",
+    laat.length ? tr("dbb_s_late", laat.length) : "",
+  ].filter(Boolean).join(" · ");
+
+  return `<div class="dbb">
+    <p class="dbb-sum">${esc(kern)}</p>
+    ${sectie(`${ico("meetings", "", 14)} ${esc(tr("dbb_today"))}`, agenda)}
+    ${sectie(`${ico("tasks", "", 14)} ${esc(tr("dbb_do"))}`, takenHtml)}
+    ${mailHtml ? sectie(`${ico("send", "", 14)} ${esc(tr("dbb_follow"))}`, mailHtml) : ""}
+    ${sectie(`${ico("alert", "", 14)} ${esc(tr("dbb_tomorrow", isMorgen ? tr("tomorrow").toLowerCase() : dagNaam))}`, morgenHtml, " morgen")}
+  </div>`;
+}
+
+function dagBriefing() {
+  const naam = String((DB.profile && DB.profile.name) || "").split(" ")[0];
+  const uur = new Date().getHours();
+  const groet = tr(uur < 12 ? "dbb_hi_m" : uur < 18 ? "dbb_hi_a" : "dbb_hi_e");
+  dbLog().last = TODAY(); save();
+  openDialog({
+    title: naam ? `${groet}, ${naam}` : groet,
+    desc: new Date().toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" }),
+    wide: true,
+    submit: tr("dbb_go"),
+    cancelLabel: tr("close"),
+    body: dagBriefingHtml(),
+    onSubmit: () => {},
+  });
+}
+
+/* Vanzelf: op een werkdag, vanaf de ingestelde tijd, één keer per dag. Niet
+   midden in iets anders (een open venster, typen, slepen); dan bij de
+   volgende ronde. Staat de app op de achtergrond, dan eerst een melding en
+   de briefing zodra je terugkomt. */
+function dbCheck() {
+  if (typeof DB === "undefined" || !DB || DB.profile.dayBriefing === false || !viewOn("meetings")) return;
+  const dag = TODAY(), log = dbLog();
+  if (log.last === dag || !tpWerkdag(dag)) return;
+  const n = new Date();
+  if (n.getHours() * 60 + n.getMinutes() < klokMin(dbTijd())) return;
+  if (document.hidden) {
+    if (log.gemeld !== dag && "Notification" in window && Notification.permission === "granted") {
+      log.gemeld = dag; save();
+      try { const x = new Notification(tr("dbb_n_t"), { body: tr("dbb_n_b"), tag: "joost-os-dagbriefing", icon: new URL("icon-192.png", location.href).href });
+        x.onclick = () => { try { window.focus(); } catch (e) { /* mag niet altijd */ } x.close(); }; } catch (e) { /* dan bij terugkomst */ }
+    }
+    return;
+  }
+  if (agendaNietStoren()) return;
+  dagBriefing();
+}
+setInterval(() => { try { dbCheck(); } catch (e) { /* volgende ronde */ } }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => { try { dbCheck(); } catch (e) { /* later */ } }, 800); });
+setTimeout(() => { try { dbCheck(); } catch (e) { /* later */ } }, 2500);
+
+// De tijd van de dagbriefing, uit Instellingen.
+document.addEventListener("change", (e) => {
+  const s = e.target && e.target.matches && e.target.matches("[data-db-tijd]") ? e.target : null;
+  if (!s || !/^\d{1,2}:\d{2}$/.test(s.value)) return;
+  DB.profile.dayBriefingAt = s.value;
+  save(); toast(tr("dbb_time_saved", s.value));
 });
 
 /* Een klik op de melding zelf komt via de service worker binnen: dan het
@@ -21081,6 +21344,10 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "notif-test": mmTest(); break;
+    case "dagbriefing": dagBriefing(); break;
+    case "db-pref":
+      DB.profile.dayBriefing = DB.profile.dayBriefing === false;
+      save(); render(); break;
     case "sound-pref":
       DB.profile.sounds = DB.profile.sounds === false;
       save(); render();
