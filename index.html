@@ -5103,6 +5103,19 @@ function migrate() {
   DB.meetings.forEach((m) => { if (normaliseAllDay(m)) changed = true; });
   if (!Array.isArray(DB.transcripts)) { DB.transcripts = []; changed = true; }
   if (!Array.isArray(DB.suggestions)) { DB.suggestions = []; changed = true; }
+  /* Voorstellen die met <Person>-labels zijn binnengekomen, en de taken en
+     agendapunten die je er al van maakte, worden alsnog schoongemaakt. */
+  const metLabel = (v) => typeof v === "string" && /<\/?Person\b/i.test(v);
+  const ontlabel = (o, velden) => velden.forEach((v) => {
+    if (metLabel(o[v])) { o[v] = sugSchoon(o[v]).replace(/[ \t]{2,}/g, " ").trim(); changed = true; }
+  });
+  DB.suggestions.forEach((x) => {
+    const had = metLabel(x.text);
+    ontlabel(x, ["text", "why", "source"]);
+    if (had) x.key = sugKey(x.text);
+  });
+  (DB.tasks || []).forEach((t) => ontlabel(t, ["title", "notes"]));
+  (DB.agendaPoints || []).forEach((a) => ontlabel(a, ["text", "why", "source"]));
   if (!Array.isArray(DB.agendaPoints)) { DB.agendaPoints = []; changed = true; }
   if (!Array.isArray(DB.standingPoints)) { DB.standingPoints = []; changed = true; }
   if (!Array.isArray(DB.news)) { DB.news = []; changed = true; }
@@ -6138,6 +6151,11 @@ const sugWoorden = (s) => [...new Set(String(s || "").toLowerCase()
   .filter((w) => w.length > 2 && !MAIL_STOP.has(w)))];
 const sugKey = (s) => sugWoorden(s).sort().join(" ");
 
+/* Copilot zet soms labels om namen heen, zoals <Person>Jan</Person>. Die
+   horen niet in de tekst; de naam zelf blijft staan. */
+const SUG_TAG_RE = /<\/?(?:Person|People|Email|File|Organization|Org|Meeting|Event|Location)\b[^>]*>/gi;
+const sugSchoon = (s) => String(s || "").replace(SUG_TAG_RE, "");
+
 /* Twee voorstellen zijn hetzelfde als ze vrijwel dezelfde woorden delen: acht
    van de tien van de kortste, en minstens drie woorden.
 
@@ -6165,7 +6183,7 @@ function sugParse(tekst) {
     if (KOP_RE.test(r) && kopSleutel((KOP_RE.exec(r)[1] || "").toLowerCase(), SUG_SECTIES)) break;
     titel.push(r); i++;
   }
-  const text = titel.join(" ").replace(/\s+/g, " ").replace(/\*\*/g, "").trim();
+  const text = sugSchoon(titel.join(" ")).replace(/\s+/g, " ").replace(/\*\*/g, "").trim();
   if (!text) return null;
 
   const secties = {};
@@ -6177,7 +6195,7 @@ function sugParse(tekst) {
     if (huidig && regel.trim()) secties[huidig] = `${secties[huidig]} ${regel.trim()}`.trim();
   });
   Object.keys(secties).forEach((k) => {
-    secties[k] = secties[k].replace(/\*\*/g, "").trim();
+    secties[k] = sugSchoon(secties[k]).replace(/\*\*/g, "").trim();
     if (!secties[k]) delete secties[k];
   });
   return { text, why: secties.waarom || "", source: secties.bron || "" };
