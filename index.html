@@ -746,6 +746,20 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 .pp-pin[aria-pressed="true"]{color:var(--warning)}
 /* Vastgezet en al een maand niet gesproken: dat is precies wat je anders
    pas merkt als het te laat is, dus het staat boven de lijst. */
+/* ---- AI-nieuws in Kennis: zoeken, filteren, sorteren ---- */
+.nws-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px}
+.nws-tools [data-nws-q]{height:30px;font-size:12.5px;flex:1 1 200px;max-width:300px;min-width:160px}
+.nws-pijlers{display:flex;flex-wrap:wrap;gap:4px}
+.nws-pf{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);font:inherit;font-size:12px;color:var(--ink-2);cursor:pointer}
+.nws-pf span{font-size:11px;color:var(--ink-3)}
+.nws-pf:hover{border-color:var(--ink-3)}
+.nws-pf[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:var(--navy-ink)}
+.nws-pf[aria-pressed="true"] span{color:var(--navy-muted)}
+.nws-sort{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.nws-sort select{height:30px;width:auto;font-size:12.5px}
+.nws-groep{font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin:12px 0 0}
+.nws-groep:first-child{margin-top:4px}
 /* ---- dagbriefing ---- */
 .dbb{display:grid;gap:4px}
 .dbb-sum{font-size:13.5px;color:var(--ink-2);margin:-4px 0 6px}
@@ -3416,6 +3430,14 @@ const STR = {
   h_split:["Split by task","Verdeeld over taken"],
   tt_gone:["Deleted task","Verwijderde taak"],
   h_split_note:["Change the duration and the split scales along.","Pas je de duur aan, dan schaalt de verdeling mee."],
+  nws_search:["Search the news","Zoek in het nieuws"],
+  nws_pillar_f:["Filter by pillar","Filter op pijler"],
+  nws_sort:["Sort","Sorteren"],
+  nws_sort_new:["Newest first","Nieuwste eerst"],
+  nws_sort_old:["Oldest first","Oudste eerst"],
+  nws_sort_pillar:["By pillar","Per pijler"],
+  nws_shown:["{0} of {1} shown","{0} van {1} getoond"],
+  nws_none_q:["Nothing matches this search or filter.","Niets gevonden met deze zoekterm of dit filter."],
   dbb_btn:["Daily briefing","Dagbriefing"],
   dbb_hi_m:["Good morning","Goedemorgen"],
   dbb_hi_a:["Good afternoon","Goedemiddag"],
@@ -5293,6 +5315,7 @@ try {
   else if (typeof s.dbVerder === "string") UI.dbVerderOpen = [s.dbVerder];
   if ([1, 2, 4].includes(s.dbVerderModus)) UI.dbVerderModus = s.dbVerderModus;
   if (s.ppView === "lijst" || s.ppView === "overzicht") UI.ppView = s.ppView;
+  if (typeof s.nwsSort === "string") UI.nwsSort = s.nwsSort;
   if (s.nwsDicht === true) UI.nwsDicht = true;
 } catch (e) { /* ignore */ }
 const saveUI = () => {
@@ -5300,7 +5323,7 @@ const saveUI = () => {
     localStorage.setItem(KEY + ":ui", JSON.stringify({
       view: UI.view, taskView2: UI.taskView, meetView: UI.meetView, pastOpen: UI.pastOpen,
       trDicht: UI.trDicht, trMineDicht: UI.trMineDicht, nwsDicht: UI.nwsDicht, tlDicht: UI.tlDicht, fold: UI.fold, agShow: UI.agShow,
-      dbVerderOpen: UI.dbVerderOpen || [], dbVerderModus: UI.dbVerderModus || 1, ppView: UI.ppView || "overzicht" }));
+      dbVerderOpen: UI.dbVerderOpen || [], dbVerderModus: UI.dbVerderModus || 1, ppView: UI.ppView || "overzicht", nwsSort: UI.nwsSort || "new" }));
   }
   catch (e) { /* ignore */ }
 };
@@ -11245,6 +11268,12 @@ document.addEventListener("input", (e) => {
     const notes = peopleDB().notes, id = el.dataset.ppNote;
     if (el.value.trim()) notes[id] = el.value; else delete notes[id];
     clearTimeout(PP_NOTE_T); PP_NOTE_T = setTimeout(save, 400);
+  } else if (el.matches("[data-nws-q]")) {
+    UI.nwsQ = el.value;
+    const pos = el.selectionStart;
+    render();
+    const weer = document.querySelector("[data-nws-q]");
+    if (weer) { weer.focus(); try { weer.setSelectionRange(pos, pos); } catch (err) { /* type=search */ } }
   } else if (el.matches("[data-pp-q]")) {
     UI.ppQ = el.value;
     const pos = el.selectionStart;
@@ -11255,6 +11284,8 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("change", (e) => {
   if (e.target && e.target.matches && e.target.matches("[data-pp-note]")) { clearTimeout(PP_NOTE_T); save(); }
+  // Sorteren van het AI-nieuws in Kennis; de keuze blijft bewaard.
+  if (e.target && e.target.matches && e.target.matches("[data-nws-sort]")) { UI.nwsSort = e.target.value; saveUI(); render(); }
 });
 
 /* ---- ideas ------------------------------------------------------------- */
@@ -15855,6 +15886,28 @@ function webinarCard() {
    zoeken en alsnog kunt bewaren. */
 const nwsDezeWeek = (n) => mondayOf(parseD(n.firstSeen || TODAY())) === mondayOf();
 
+/* De datum van het bericht: die van de nieuwsbrief, uit de bronregel
+   ("Every, 06-12-2026"). Noemt het meer bronnen, dan telt de nieuwste. Zonder
+   datum in de bron: de dag dat het binnenkwam. */
+function nwsDatum(n) {
+  const s = `${n.source || ""} ${n.mail || ""}`;
+  const data = [];
+  for (const m of s.matchAll(/\b(\d{1,2})[-./](\d{1,2})[-./](\d{4})\b/g)) data.push(`${m[3]}-${pad2(Number(m[2]))}-${pad2(Number(m[1]))}`);
+  for (const m of s.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) data.push(`${m[1]}-${m[2]}-${m[3]}`);
+  const goed = data.filter((d) => !isNaN(Date.parse(d))).sort();
+  return goed.length ? goed[goed.length - 1] : String(n.firstSeen || "");
+}
+/* Sorteren: nieuwste eerst (standaard), oudste eerst, of per pijler met
+   daarbinnen het nieuwste eerst. Gelijke datum: de volgorde van binnenkomst. */
+const NWS_SORT = [["new", "nws_sort_new"], ["old", "nws_sort_old"], ["pillar", "nws_sort_pillar"]];
+function nwsSorteer(lijst, hoe) {
+  const metIdx = lijst.map((n, i) => ({ n, i, d: nwsDatum(n) }));
+  const pIdx = (n) => { const i = PILLARS.findIndex(([k]) => k === n.pillar); return i < 0 ? PILLARS.length : i; };
+  metIdx.sort((a, b) => (hoe === "pillar" ? pIdx(a.n) - pIdx(b.n) : 0)
+    || (hoe === "old" ? a.d.localeCompare(b.d) : b.d.localeCompare(a.d)) || a.i - b.i);
+  return metIdx.map((x) => x.n);
+}
+
 function newsAnalysisCard() {
   const alle = DB.news || [];
   if (!alle.length) return "";
@@ -15864,8 +15917,34 @@ function newsAnalysisCard() {
   const eerder = alle.filter((n) => !nwsDezeWeek(n))
     .sort((a, b) => String(b.firstSeen).localeCompare(String(a.firstSeen)));
   const view = UI.nwsView || "open";
-  const toon = view === "read" ? genegeerd : view === "past" ? eerder : open;
-  const leeg = view === "read" ? tr("nws_none_read") : view === "past" ? tr("nws_none_past") : tr("nws_none");
+  const basis = view === "read" ? genegeerd : view === "past" ? eerder : open;
+  /* Zoeken, een pijler kiezen en sorteren, binnen de lijst die je bekijkt. */
+  const q = briefNorm(UI.nwsQ || "");
+  const pijl = PILLARS.some(([k]) => k === UI.nwsPijler) ? UI.nwsPijler : "";
+  const sort = NWS_SORT.some(([k]) => k === UI.nwsSort) ? UI.nwsSort : "new";
+  const gefilterd = basis.filter((n) => (!pijl || n.pillar === pijl) &&
+    (!q || briefNorm([n.title, n.what, n.why, n.source, n.mail].join(" ")).includes(q)));
+  const toon = nwsSorteer(gefilterd, sort);
+  const filtert = Boolean(q || pijl);
+  const leeg = filtert ? tr("nws_none_q") : view === "read" ? tr("nws_none_read") : view === "past" ? tr("nws_none_past") : tr("nws_none");
+  const perPijler = new Map(PILLARS.map(([k]) => [k, basis.filter((n) => n.pillar === k).length]));
+  const gereedschap = basis.length ? `<div class="nws-tools">
+      <input class="inp" data-nws-q type="search" placeholder="${esc(tr("nws_search"))}" value="${esc(UI.nwsQ || "")}"
+        aria-label="${esc(tr("nws_search"))}">
+      <div class="nws-pijlers" role="group" aria-label="${esc(tr("nws_pillar_f"))}">
+        <button type="button" class="nws-pf" data-act="nws-pijler" data-v="" aria-pressed="${!pijl}">${esc(tr("pp_f_all"))} <span>${basis.length}</span></button>
+        ${PILLARS.filter(([k]) => perPijler.get(k)).map(([k, l]) => `<button type="button" class="nws-pf" data-act="nws-pijler" data-v="${k}"
+          aria-pressed="${pijl === k}">${esc(lbl(l))} <span>${perPijler.get(k)}</span></button>`).join("")}
+      </div>
+      <label class="nws-sort"><span class="xs mut">${esc(tr("nws_sort"))}</span>
+        <select class="inp" data-nws-sort>${NWS_SORT.map(([k, s]) => `<option value="${k}" ${sort === k ? "selected" : ""}>${esc(tr(s))}</option>`).join("")}</select></label>
+    </div>
+    ${filtert ? `<p class="xs mut" style="margin:-2px 0 6px">${esc(tr("nws_shown", toon.length, basis.length))}
+      <button type="button" class="btn sm ghost" data-act="nws-wis" style="margin-left:4px">${ico("close", "", 11)} ${esc(tr("filter_clear"))}</button></p>` : ""}` : "";
+  // Per pijler: een kopje boven elke groep.
+  const lijstHtml = (rijFn) => sort !== "pillar" ? `<ul class="divide">${toon.map(rijFn).join("")}</ul>`
+    : PILLARS.map(([k, l]) => { const g = toon.filter((n) => (PILLARS.some(([p]) => p === n.pillar) ? n.pillar : "overig") === k);
+        return g.length ? `<p class="nws-groep">${esc(lbl(l))} · ${g.length}</p><ul class="divide">${g.map(rijFn).join("")}</ul>` : ""; }).join("");
   const nwsMis = agendaStale() ? "" : newsMissing();
 
   const rij = (n) => `<li style="padding:11px 2px">
@@ -15915,8 +15994,8 @@ function newsAnalysisCard() {
     <div class="card-b"><p class="sug-d">${esc(tr("nws_d"))}</p>
       ${nwsMis ? `<p class="xs" style="color:var(--warning);margin:-4px 0 10px">
         ${esc(tr("nw_stale", nwsDag(nwsMis)))}. ${esc(tr("nw_stale_d", nwsDag(DB.newsSync.lastDate)))}</p>` : ""}
-      ${toon.length ? `<ul class="divide">${toon.map(rij).join("")}</ul>`
-        : `<p class="xs mut">${esc(leeg)}</p>`}
+      ${gereedschap}
+      ${toon.length ? lijstHtml(rij) : `<p class="xs mut">${esc(leeg)}</p>`}
       <div class="row wrap" style="gap:4px 14px;margin-top:9px">
         ${view !== "open" ? `<button class="btn sm ghost" data-act="nws-view" data-v="open" style="padding-left:0">
           ${ico("chevup", "", 12)} ${esc(tr("nws_show_open", open.length))}</button>` : ""}
@@ -16090,8 +16169,8 @@ const NWS_DASH_MAX = 6;
 function newsCard() {
   if (!viewOn("knowledge")) return "";
   const alle = DB.news || [];
-  const open = alle.filter((n) => nwsDezeWeek(n) && n.status === "open")
-    .sort((a, b) => String(b.firstSeen || "").localeCompare(String(a.firstSeen || "")));
+  // Nieuwste eerst, op de datum van de nieuwsbrief - net als in Kennis.
+  const open = nwsSorteer(alle.filter((n) => nwsDezeWeek(n) && n.status === "open"), "new");
   const knop = `<button class="btn sm ghost" data-nav="knowledge">${esc(tr("n_card_all"))}</button>`;
   if (!alle.length) return card(tr("n_card"), empty(tr("nws_dash_none"), tr("nws_dash_none_d")), tr("nws_sub"), knop);
 
@@ -20964,6 +21043,8 @@ document.addEventListener("click", (e) => {
     }
     case "pp-filter": UI.ppFilter = el.dataset.v; render(); break;
     case "pp-naam": ppNaamDialog(id); break;
+    case "nws-pijler": UI.nwsPijler = el.dataset.v || ""; render(); break;
+    case "nws-wis": UI.nwsQ = ""; UI.nwsPijler = ""; render(); break;
     case "pp-weergave": UI.ppView = el.dataset.v; saveUI(); render(); window.scrollTo(0, 0); break;
     // Een teller in het overzicht: naar de lijst, met dat filter aan.
     case "ppo-filter": UI.ppView = "lijst"; UI.ppFilter = el.dataset.v; UI.ppQ = ""; saveUI(); render(); window.scrollTo(0, 0); break;
