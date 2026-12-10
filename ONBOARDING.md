@@ -19,7 +19,7 @@ die je toevoegt zet daar een stuk automatisch in.
 |---|---|
 | Een Microsoft 365-account van Visser & Visser | Outlook, Teams, OneDrive, Power Automate |
 | Edge of Chrome | De app gebruikt een mapfunctie die Safari en Firefox niet hebben |
-| Een Copilot-licentie | Alleen voor de drie analyses; de rest werkt zonder |
+| Een Copilot-licentie | Alleen voor de analyses; de rest werkt zonder |
 | Toegang tot Power Automate | `make.powerautomate.com` |
 
 > **Let op bij de browser.** De app bewaart alles in de browser waarin je hem
@@ -130,6 +130,7 @@ beveiligde omgeving van Visser & Visser.
 | `briefing-*.json` | Copilot-briefing per afspraak |
 | `transcript-*.json` | Copilot-samenvatting van vergaderverslagen |
 | `taken-*.json` | Copilot-analyse van mogelijk vergeten taken |
+| `radar-*.json` | Copilot: toezeggingen (van jou en aan jou) en besluiten uit mail en Teams |
 | `nieuws-*.json` | Copilot-nieuwsronde uit je nieuwsbrieven, met de aangekondigde webinars |
 | `Naar Outlook/*.json` | De app zelf: een afspraak die naar Outlook moet. De stroom *Afspraken naar Outlook* haalt het weer weg |
 | `bevestiging-*.json` | *Afspraken naar Outlook*: onder welke sleutel een nieuwe afspraak in Outlook staat. De app ruimt het zelf op |
@@ -446,7 +447,7 @@ de app en kijk of Outlook meeschuift. Verwijder hem tot slot in de app.
 De stromen lezen een mail die Copilot klaarzet. Zonder die prompts blijven ze
 dus leeglopen.
 
-Er zijn vier geplande prompts. Kopieer ze **letterlijk** uit het bestaande
+Er zijn vijf geplande prompts. Kopieer ze **letterlijk** uit het bestaande
 account — dat gaat sneller dan ze opnieuw schrijven en voorkomt dat het
 afgesproken formaat verschuift.
 
@@ -456,6 +457,7 @@ afgesproken formaat verschuift.
 | Vergaderverslagen van die dag | Elke werkdag 's avonds | zoals in het origineel |
 | Mogelijk vergeten taken | Maandag 07:30 | `Joost OS taken` |
 | Nieuwsronde en webinars | Ma, wo en vr 's ochtends | `Joost OS AI nieuws` |
+| Toezeggingen en besluiten | Elke werkdag 07:30 | `Joost OS radar` |
 
 **Het onderwerp van de mail moet exact overeenkomen** met het onderwerpfilter
 in de bijbehorende stroom. Verandert er één letter, dan vindt de stroom niets
@@ -495,6 +497,36 @@ schrijf dan alleen: GEEN.
 
 Zet dit in een conceptmail aan mezelf met als onderwerp exact: Joost OS taken
 ```
+
+### Toezeggingen en besluiten
+
+Deze prompt haalt elke werkdag twee dingen uit een week mail en Teams: wat er
+is beloofd (door jou en aan jou) en wat er is besloten. De prompt staat niet
+hier, maar in de app: **Taken → Toezeggingen → Toezeggingen en besluiten
+instellen** (of **Copilot-prompt** onderaan die kaart). Daar staan je eigen
+projecten er al in, zodat Copilot de namen gebruikt zoals ze in de app heten.
+Kopieer hem opnieuw als er een project bij komt.
+
+De stroom is een kopie van de takenstroom. In Power Automate: de drie puntjes
+bij **Copilot taken** → **Opslaan als**. Pas in de kopie vier dingen aan:
+
+1. **Schema:** elke werkdag om 08:00, na de prompt.
+2. **Onderwerpfilter** van de stap die de concepten ophaalt: `Joost OS radar`.
+3. **Stukken:** vervang in de formule `'TAAK:'` door `'RADAR:'`.
+4. **Bestandsnaam:** vervang in de formule `'taken-'` door `'radar-'`.
+
+Zet de kopie aan en test hem één keer. Wat de app ermee doet:
+
+- **Toezeggingen** staan op **Taken**, onder de Copilot-analyse, in twee
+  kolommen: *Jij beloofde* en *Aan jou beloofd*. Wat jij beloofde maak je een
+  taak, met de beloofde datum als deadline. Wat een ander beloofde zet je op je
+  wachtlijst: een taak die op die persoon wacht. Ze staan ook bij de persoon
+  op **Personen**, en wat vandaag of morgen moet in de **dagbriefing**.
+- **Besluiten** komen zonder beoordeling in de **besluitenlog**: op
+  **Projecten → Besluitenlog** en op de pagina van elk project. De besluiten
+  uit je vergaderverslagen staan er ook in; daarvoor is deze prompt niet
+  nodig. Staat hetzelfde besluit in een verslag en in een mail, dan telt het
+  verslag.
 
 ### De prompt voor de nieuwsronde
 

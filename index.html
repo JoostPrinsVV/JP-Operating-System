@@ -300,6 +300,39 @@ html.rail-wide .rail-toggle{justify-content:flex-start;padding:8px 11px}
    wachten op een oordeel. Donkere kop en wat lucht erboven, zodat je dat
    verschil ziet zonder te lezen. */
 .sug-card{margin-top:22px}
+/* Toezeggingen: twee kolommen naast elkaar, jij en zij. */
+.rd-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 22px}
+.rd-groep{min-width:0}
+.rd-flits{animation:rdFlits 1.8s ease-out}
+@keyframes rdFlits{0%,40%{background:color-mix(in srgb,var(--info) 16%,transparent)}100%{background:transparent}}
+.rd-stappen{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.rd-stap{display:flex;gap:11px;align-items:flex-start}
+.rd-n{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:650;
+  background:var(--navy);color:var(--navy-ink)}
+.rd-pre{white-space:pre-wrap;font-size:11.5px;line-height:1.5;padding:10px 12px;border-radius:9px;
+  background:var(--surface-2);max-height:260px;overflow:auto;margin:0}
+/* De besluitenlog: datum links, besluit in het midden, knoppen rechts. */
+.bsl-lijst{list-style:none;margin:0;padding:0}
+.bsl-r{display:flex;gap:12px;align-items:flex-start;padding:9px 2px;border-top:1px solid var(--border)}
+.bsl-r:first-child{border-top:0}
+.bsl-d{flex:0 0 64px;font-size:11.5px;color:var(--ink-3);padding-top:2px}
+.bsl-b{flex:1;min-width:0;display:grid;gap:3px}
+.bsl-t{line-height:1.5;position:relative;padding-left:17px}
+.bsl-t::before{content:"✓";position:absolute;left:0;top:0;color:var(--success);font-weight:700}
+.bsl-m{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--ink-3);padding-left:17px}
+.bsl-m .tr-src{font-size:11.5px}
+.bsl-acts{flex:0 0 auto;display:flex;gap:2px;opacity:.55;transition:opacity .14s}
+.bsl-r:hover .bsl-acts,.bsl-acts:focus-within{opacity:1}
+@media (max-width:640px){.bsl-r{flex-wrap:wrap}.bsl-d{flex-basis:100%}}
+/* Het concept van de maandupdate leest als een document. */
+.mu-doc{max-width:760px;padding:22px 26px}
+.mu-doc h1{font-size:21px;font-weight:650;letter-spacing:-.015em;margin:0 0 6px}
+.mu-doc h2{font-size:15px;font-weight:650;margin:22px 0 7px;padding-top:12px;border-top:1px solid var(--border)}
+.mu-doc h3{font-size:13.5px;font-weight:650;margin:14px 0 4px}
+.mu-doc p{font-size:13px;line-height:1.65;margin:0 0 6px}
+.mu-doc ul{margin:0 0 8px;padding-left:20px;list-style:disc}
+.mu-doc li{font-size:13px;line-height:1.6;margin-bottom:3px;display:list-item}
+.mu-doc li::marker{color:var(--ink-3)}
 .sug-h{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:11px 16px;
   background:var(--navy);color:var(--navy-ink);
   border-radius:calc(var(--r-block) - 1px) calc(var(--r-block) - 1px) 0 0}
@@ -2803,6 +2836,77 @@ const STR = {
   sy_trbij_1:["1 verslag aangevuld","1 verslag aangevuld"],
   sy_sug:["{0} voorstellen van Copilot","{0} voorstellen van Copilot"],
   sy_sug_1:["1 voorstel van Copilot","1 voorstel van Copilot"],
+  sy_rd:["{0} new promises","{0} nieuwe toezeggingen"], sy_rd_1:["1 new promise","1 nieuwe toezegging"],
+  sy_bsl:["{0} decisions for the log","{0} besluiten voor de log"], sy_bsl_1:["1 decision for the log","1 besluit voor de log"],
+  /* toezeggingen (radar) */
+  rd_head:["Promises","Toezeggingen"],
+  rd_sub:["Copilot · every working day","Copilot · elke werkdag"],
+  rd_d:["What was promised in mail and Teams over the past week — by you and to you. What you promised becomes a task; what someone else promised goes on your waiting list. Whatever you decide does not come back.",
+        "Wat er de afgelopen week in mail en Teams is beloofd, door jou en aan jou. Wat jij beloofde wordt een taak, wat een ander beloofde gaat op je wachtlijst. Wat je beoordeelt komt niet opnieuw langs."],
+  rd_none_yet:["Copilot can pick the promises out of your mail and Teams every day: what you said you would do, and what others said they would send you. It takes one prompt and one copy of your tasks flow.",
+               "Copilot kan elke dag de toezeggingen uit je mail en Teams halen: wat jij zei te gaan doen, en wat anderen je zouden sturen. Daarvoor is één prompt nodig en één kopie van je takenstroom."],
+  rd_setup_t:["Set up promises and decisions","Toezeggingen en besluiten instellen"],
+  rd_setup_d:["One Copilot prompt and one flow for both. About ten minutes.","Eén Copilot-prompt en één stroom voor allebei. Ongeveer tien minuten."],
+  rd_prompt_copy:["Copy the prompt","Prompt kopiëren"],
+  rd_prompt:["Copilot prompt","Copilot-prompt"],
+  rd_prompt_ok:["Prompt copied — paste it into a scheduled prompt in Copilot","Prompt gekopieerd — plak hem in een geplande prompt in Copilot"],
+  rd_prompt_fail:["Copying did not work; select the text and copy it yourself","Kopiëren lukte niet; selecteer de tekst en kopieer hem zelf"],
+  rd_s1:["Scheduled prompt in Copilot","Geplande prompt in Copilot"],
+  rd_s1_d:["Every working day at 07:30. Your current projects are already in it, so Copilot uses the names as they are in the app. Copy it again when you add a project.",
+           "Elke werkdag om 07:30. Je huidige projecten staan er al in, zodat Copilot de namen gebruikt zoals ze in de app heten. Kopieer hem opnieuw als er een project bij komt."],
+  rd_s2:["A copy of the flow “Copilot taken”","Een kopie van de stroom “Copilot taken”"],
+  rd_s2_d:["In Power Automate: the three dots → Save as. Change four things in the copy:","In Power Automate: de drie puntjes → Opslaan als. Pas in de kopie vier dingen aan:"],
+  rd_s2_a:["**Schedule:** every working day at 08:00, after the prompt","**Schema:** elke werkdag om 08:00, na de prompt"],
+  rd_s2_b:["**Subject filter:** Joost OS radar","**Onderwerpfilter:** Joost OS radar"],
+  rd_s2_c:["**Stukken:** in the formula, replace 'TAAK:' with 'RADAR:'","**Stukken:** vervang in de formule 'TAAK:' door 'RADAR:'"],
+  rd_s2_d2:["**File name:** in the formula, replace 'taken-' with 'radar-'","**Bestandsnaam:** vervang in de formule 'taken-' door 'radar-'"],
+  rd_s2_e:["Then switch the copy on and test it once.","Zet de kopie daarna aan en test hem één keer."],
+  rd_s3:["Refresh in the app","Vernieuwen in de app"],
+  rd_s3_d:["Promises appear on Tasks, under the Copilot analysis. Decisions go into the decision log on Projects and on the page of each project.",
+           "Toezeggingen staan op Taken, onder de Copilot-analyse. Besluiten komen in de besluitenlog op Projecten en op de pagina van elk project."],
+  rd_late:["was due {0}","beloofd voor {0}"], rd_by:["by {0}","uiterlijk {0}"],
+  rd_to:["to {0}","aan {0}"], rd_from:["from {0}","van {0}"],
+  rd_task_done:["Task done","Taak afgerond"],
+  rd_wait:["Wait for it","Op wachtlijst"],
+  rd_wait_t:["Makes a task that waits on this person","Maakt een taak die op deze persoon wacht"],
+  rd_kept:["Already done","Al gedaan"], rd_in:["Received","Al binnen"], rd_wrong:["Not right","Klopt niet"],
+  rd_mine:["You promised","Jij beloofde"], rd_theirs:["Promised to you","Aan jou beloofd"],
+  rd_mine_none:["Nothing open that you promised.","Niets open wat jij beloofde."],
+  rd_theirs_none:["Nothing open that others promised you.","Niets open wat anderen je beloofden."],
+  rd_none_done:["Nothing settled yet.","Nog niets afgehandeld."],
+  pp_src_rd:["promise · {0}","toezegging · {0}"],
+  /* besluitenlog */
+  bsl_head:["Decisions","Besluiten"], bsl_log:["Decision log","Besluitenlog"],
+  bsl_sub:["What was decided per initiative — from your meeting reports, and from mail and Teams through Copilot.",
+           "Wat er per initiatief is besloten — uit je vergaderverslagen, en via Copilot uit mail en Teams."],
+  bsl_d:["From meeting reports and Copilot","Uit verslagen en Copilot"],
+  bsl_none_p:["No decisions for this project yet. They come from the reports of meetings linked to this project, and from Copilot.",
+              "Nog geen besluiten bij dit project. Ze komen uit de verslagen van afspraken die aan dit project hangen, en uit Copilot."],
+  bsl_all:["Show all {0}","Alle {0} tonen"],
+  bsl_q:["Search decisions","Zoek in besluiten"], bsl_per:["Period","Periode"],
+  bsl_count:["{0} decisions","{0} besluiten"],
+  bsl_none:["No decisions yet","Nog geen besluiten"],
+  bsl_none_d:["Decisions come from the Decisions heading in your meeting reports, and from mail and Teams once the Copilot prompt runs.",
+              "Besluiten komen uit het kopje Besluiten in je vergaderverslagen, en uit mail en Teams zodra de Copilot-prompt draait."],
+  bsl_none_f:["Nothing in this selection","Niets in deze selectie"],
+  bsl_nop:["No initiative","Zonder initiatief"],
+  bsl_nop_d:["Link the meeting to a project, or pick one per decision with the project button.","Koppel de afspraak aan een project, of kies er per besluit een met de projectknop."],
+  bsl_prj:["Other initiative","Ander initiatief"], bsl_weg:["Remove from the log","Uit de log halen"],
+  bsl_from_mail:["mail or Teams","mail of Teams"],
+  bsl_u:["Remove decision","Besluit weghalen"], bsl_weg_ok:["Removed from the log","Uit de log gehaald"],
+  /* maandupdate */
+  mu_btn:["Monthly update","Maandupdate"], mu_title:["Monthly update","Maandupdate"],
+  mu_sub:["A draft from what the app knows: results and decisions per initiative, KPIs, time and what is coming. Copy it or open it in Word to polish.",
+          "Een concept uit wat de app weet: resultaten en besluiten per initiatief, KPI's, tijd en wat eraan komt. Kopieer het of open het in Word om bij te schaven."],
+  mu_back:["Back to the review","Terug naar de review"],
+  mu_prev:["Previous month","Vorige maand"], mu_next:["Next month","Volgende maand"],
+  mu_copy:["Copy","Kopiëren"], mu_word:["Word file","Word-bestand"],
+  mu_empty:["Little was recorded this month; the draft is mostly empty.","Er is deze maand weinig vastgelegd; het concept is nog grotendeels leeg."],
+  mu_note:["Built fresh every time you open it, so it is never stored. Copy pastes with headings into Word, Outlook or Teams.",
+           "Wordt elke keer opnieuw opgebouwd en dus nergens bewaard. Kopiëren plakt met kopjes in Word, Outlook of Teams."],
+  mu_copied:["Copied — paste it into Word or a mail","Gekopieerd — plak het in Word of een mail"],
+  mu_copy_fail:["Copying did not work; use the Word file","Kopiëren lukte niet; gebruik het Word-bestand"],
+  mu_saved:["Saved: {0}","Opgeslagen: {0}"], mu_save_fail:["Could not save the file","Bestand opslaan lukte niet"],
   sy_nws:["{0} nieuwsitems","{0} nieuwsitems"],
   sy_nws_1:["1 nieuwsitem","1 nieuwsitem"],
   zk_ph:["Search everything or jump to…","Zoek in alles of ga direct naar…"],
@@ -5125,6 +5229,7 @@ function migrate() {
   DB.meetings.forEach((m) => { if (normaliseAllDay(m)) changed = true; });
   if (!Array.isArray(DB.transcripts)) { DB.transcripts = []; changed = true; }
   if (!Array.isArray(DB.suggestions)) { DB.suggestions = []; changed = true; }
+  if (!Array.isArray(DB.radar)) { DB.radar = []; changed = true; }
   /* Voorstellen die met <Person>-labels zijn binnengekomen, en de taken en
      agendapunten die je er al van maakte, worden alsnog schoongemaakt. */
   const metLabel = (v) => typeof v === "string" && /<\/?Person\b/i.test(v);
@@ -6335,6 +6440,416 @@ function suggestionCard() {
     `</div></section>`;
 }
 
+/* ---- toezeggingen en besluiten (de radar) --------------------------------
+   Copilot leest elke werkdag een week mail en Teams terug en haalt er twee
+   dingen uit die nu vooral in iemands hoofd staan: wat er is beloofd - door
+   jou of aan jou - en wat er is besloten. Eén prompt en één stroom voor
+   allebei: de markering RADAR: knipt de stukken, de regel "Soort:" zegt wat
+   het is.
+
+   Een toezegging beoordeel je één keer, net als een voorstel uit de
+   Copilot-analyse: wat jij beloofde wordt een taak, wat een ander beloofde
+   een wachtpunt. Een besluit hoeft niet beoordeeld te worden; dat gaat
+   meteen de besluitenlog in, bij het initiatief waar het over gaat.
+------------------------------------------------------------------------- */
+const RADAR_SECTIES = [
+  ["soort",      ["Type","Soort"],            ["soort", "type"]],
+  ["initiatief", ["Initiative","Initiatief"], ["initiatief", "initiative", "project"]],
+  ["deadline",   ["Due","Wanneer"],           ["wanneer", "deadline", "uiterlijk", "due", "termijn"]],
+  ["datum",      ["Date","Datum"],            ["datum", "date"]],
+  ["wie",        ["Who","Wie"],               ["wie", "who", "persoon"]],
+  ["bron",       ["Source","Bron"],           ["bron", "source"]],
+];
+
+/* "12-12", "12-12-2026" of "2026-12-12" wordt een datum. Zonder jaartal het
+   jaar dat het meest waarschijnlijk is: wat gezegd is ligt in het verleden,
+   een deadline in de toekomst. */
+function radarDatum(s, verleden) {
+  const t = String(s || "");
+  let j, m, d;
+  const isoM = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+  const nlM = !isoM && /(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2,4}))?/.exec(t);
+  if (isoM) [j, m, d] = [Number(isoM[1]), Number(isoM[2]), Number(isoM[3])];
+  else if (nlM) {
+    [d, m] = [Number(nlM[1]), Number(nlM[2])];
+    j = nlM[3] ? Number(nlM[3].length === 2 ? `20${nlM[3]}` : nlM[3]) : new Date().getFullYear();
+  } else return "";
+  if (m < 1 || m > 12 || d < 1 || d > 31) return "";
+  let uit = `${j}-${pad2(m)}-${pad2(d)}`;
+  if (!(isoM || (nlM && nlM[3]))) {
+    if (verleden && uit > addDays(7)) uit = `${j - 1}-${pad2(m)}-${pad2(d)}`;
+    if (!verleden && uit < addDays(-120)) uit = `${j + 1}-${pad2(m)}-${pad2(d)}`;
+  }
+  return uit;
+}
+
+/* Tekst zonder hoofdletters, accenten en leestekens, met een spatie aan
+   beide kanten: dan is "ai cockpit" te vinden als heel woord. */
+const rdNorm = (s) => ` ${String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/[^a-z0-9]+/g, " ").trim()} `;
+
+/* Bij welk project iets hoort. Eerst op wat Copilot als initiatief opgaf -
+   de prompt noemt je projecten bij naam - en anders op een projectnaam die
+   letterlijk in de tekst staat. Bij twijfel niets: een besluit zonder
+   initiatief is beter dan een besluit bij het verkeerde. */
+function prjVoor(initiatief, ...ook) {
+  const ini = rdNorm(initiatief).trim();
+  let best = null, score = 0;
+  DB.projects.forEach((p) => {
+    const n = rdNorm(p.name).trim();
+    if (n.length < 3) return;
+    let sc = 0;
+    if (ini && ini === n) sc = 1000;
+    else if (ini.length >= 4 && (` ${n} `.includes(` ${ini} `) || ` ${ini} `.includes(` ${n} `))) sc = 500 + Math.min(ini.length, n.length);
+    else if (ook.some((t) => rdNorm(t).includes(` ${n} `))) sc = 10 + n.length;
+    if (sc > score) { score = sc; best = p; }
+  });
+  return best;
+}
+
+function radarParse(tekst) {
+  const regels = sugSchoon(tekst).replace(/\r/g, "").split("\n");
+  const titel = [];
+  let i = 0;
+  while (i < regels.length && !regels[i].trim()) i++;
+  while (i < regels.length) {
+    const r = regels[i].trim();
+    if (!r) { i++; if (titel.length) break; continue; }
+    // De eerste regel is altijd de tekst zelf, ook als er een dubbele punt in staat.
+    const k = titel.length && KOP_RE.exec(r);
+    if (k && kopSleutel(k[1].trim().toLowerCase(), RADAR_SECTIES)) break;
+    titel.push(r); i++;
+  }
+  const text = titel.join(" ").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  if (!text || /^(geen|none|niets|niet relevant)\.?$/i.test(text)) return null;
+
+  const s = {};
+  let huidig = null;
+  regels.slice(i).forEach((regel) => {
+    const k = KOP_RE.exec(regel);
+    const sl = k && kopSleutel(k[1].trim().toLowerCase(), RADAR_SECTIES);
+    if (sl) { huidig = sl; s[sl] = (k[2] || "").trim(); return; }
+    if (huidig && regel.trim()) s[huidig] = `${s[huidig]} ${regel.trim()}`.trim();
+  });
+  Object.keys(s).forEach((k) => { s[k] = s[k].replace(/\*\*/g, "").trim(); });
+
+  const st = (s.soort || "").toLowerCase();
+  const soort = /besl|decis/.test(st) ? "besluit"
+    : /aan mij|aan jou|to me|anderen|ander\b|others|van hen|by them/.test(st) ? "zij" : "ik";
+  const leeg = (v) => (/^(leeg|geen|onbekend|n\.?v\.?t\.?|none|-|—)$/i.test(v || "") ? "" : v || "");
+  return {
+    soort, text,
+    wie: leeg(s.wie),
+    deadline: soort === "besluit" ? "" : radarDatum(s.deadline, false),
+    datum: radarDatum(s.datum, true) || radarDatum(s.bron, true),
+    initiatief: leeg(s.initiatief),
+    bron: leeg(s.bron),
+  };
+}
+
+function radarImport(raw) {
+  const items = Array.isArray(raw) ? raw : ((raw && (raw.items || raw.radar)) || []);
+  DB.radar = DB.radar || [];
+  let tz = 0, bs = 0, bekend = 0;
+  items.forEach((i) => {
+    const p = radarParse(typeof i === "string" ? i : String((i && (i.text || i.body)) || ""));
+    if (!p) return;
+    const key = `${p.soort}|${sugKey(p.text)}`;
+    /* Al gezien? Dan niet nog eens, ook niet als je hem al hebt beoordeeld:
+       Copilot leest elke dag een week terug, dus alles komt een paar keer langs. */
+    const b = DB.radar.find((r) => r.soort === p.soort && (r.key === key || sugLijkt(p.text, r.text)));
+    if (b) {
+      b.lastSeen = TODAY();
+      ["deadline", "wie", "bron", "datum", "initiatief"].forEach((k) => { if (!b[k] && p[k]) b[k] = p[k]; });
+      bekend++;
+      return;
+    }
+    DB.radar.push({ id: uid(), key, ...p, status: "open", taskId: null, firstSeen: TODAY(), lastSeen: TODAY() });
+    if (p.soort === "besluit") bs++; else tz++;
+  });
+  /* Toezeggingen die je beoordeelde, mogen na een half jaar weg. Besluiten
+     zijn een logboek en blijven twee jaar. */
+  const grens = addDays(-183), grensB = addDays(-730);
+  DB.radar = DB.radar.filter((r) => (r.soort === "besluit"
+    ? String(r.datum || r.firstSeen) >= grensB
+    : r.status === "open" || String(r.lastSeen || "9999") >= grens));
+  if (tz || bs || bekend) save();
+  return { tz, bs };
+}
+
+async function radarRead(dir) {
+  try {
+    let tz = 0, bs = 0;
+    const bestanden = await agendaFiles(dir, /^radar-.*\.json$/i, 7);
+    for (const file of bestanden.reverse()) {
+      try {
+        const r = radarImport(JSON.parse(String(await file.text()).replace(/^﻿/, "")));
+        tz += r.tz; bs += r.bs;
+      } catch (e) { /* een kapot bestand houdt de rest niet tegen */ }
+    }
+    return { tz, bs };
+  } catch (e) { return null; }
+}
+
+/* Het project van een radarpunt: wat je zelf koos, anders wat de app vindt. */
+const rdProject = (r) => (r.prjZelf !== undefined ? r.prjZelf
+  : ((prjVoor(r.initiatief, r.text) || {}).id || null));
+
+/* De prompt voor Copilot, met je projecten erin: dan schrijft hij het
+   initiatief zoals het in de app heet, en hoeft de app niet te raden. */
+function radarPrompt() {
+  const naam = String((DB.profile && DB.profile.name) || "").trim();
+  const projecten = DB.projects.filter((p) => p.status !== "done").map((p) => p.name).filter(Boolean);
+  return [
+    `Analyseer mijn mailbox (ontvangen én verzonden), mijn Teams-chats en mijn Teams-kanaalberichten van de afgelopen 7 dagen${naam ? `. Ik ben ${naam}` : ""}.`,
+    "",
+    "Zoek naar twee soorten dingen:",
+    "1. Toezeggingen: iemand belooft concreet iets te doen of te sturen, met of zonder datum. Zowel wat ik zelf heb toegezegd (\"ik stuur je vrijdag\", \"ik kom erop terug\", \"ik regel het\") als wat anderen mij hebben toegezegd (\"ik stuur het je morgen\", \"je hoort volgende week van me\").",
+    "2. Besluiten: iets wat is afgesproken of besloten en waar het werk op verdergaat (\"we gaan door met …\", \"akkoord op …\", \"we kiezen voor …\", \"dat doen we niet\").",
+    "",
+    "Laat weg: toezeggingen die aantoonbaar al zijn nagekomen, beleefdheden zonder inhoud (\"ik kijk ernaar\"), nieuwsbrieven, automatische meldingen, vergaderuitnodigingen en accepteer/afwijsberichten.",
+    "",
+    "Schrijf per punt exact dit formaat, zonder opsommingstekens, zonder kopjes, zonder inleiding of afsluiting:",
+    "",
+    "RADAR: <één zin: wat er concreet beloofd of besloten is>",
+    "Soort: <Toezegging van mij, Toezegging aan mij, of Besluit>",
+    "Wie: <bij een toezegging van mij: aan wie; bij een toezegging aan mij: wie het beloofde; bij een besluit: wie besloot of in welk overleg>",
+    "Wanneer: <de beloofde datum als dd-mm-jjjj, of leeg>",
+    "Datum: <wanneer het gezegd of besloten is, als dd-mm-jjjj>",
+    `Initiatief: <${projecten.length ? `één van: ${projecten.join("; ")}; of een korte naam als het er geen van is` : "het project of initiatief waar het over gaat, kort"}; of Overig>`,
+    "Bron: <mail of Teams, van wie, dd-mm>",
+    "",
+    "Maximaal 25 punten, de belangrijkste eerst. Zijn er geen punten, schrijf dan alleen: GEEN.",
+    "",
+    "Zet dit in een conceptmail aan mezelf met als onderwerp exact: Joost OS radar",
+  ].join("\n");
+}
+
+function radarSetup() {
+  const stap = (n, titel, inhoud) => `<li class="rd-stap"><span class="rd-n">${n}</span>
+    <div style="min-width:0;flex:1"><p class="sm2" style="font-weight:600">${esc(titel)}</p>${inhoud}</div></li>`;
+  openDialog({
+    title: tr("rd_setup_t"),
+    desc: tr("rd_setup_d"),
+    wide: true,
+    submit: tr("rd_prompt_copy"),
+    cancelLabel: tr("close"),
+    body: `<ol class="rd-stappen">
+      ${stap(1, tr("rd_s1"), `<p class="xs mut" style="margin:3px 0 8px;line-height:1.55">${esc(tr("rd_s1_d"))}</p>
+        <pre class="rd-pre">${esc(radarPrompt())}</pre>`)}
+      ${stap(2, tr("rd_s2"), `<p class="xs mut" style="margin:3px 0 6px;line-height:1.55">${esc(tr("rd_s2_d"))}</p>
+        <ul class="brief-ul" style="margin:0">${["rd_s2_a", "rd_s2_b", "rd_s2_c", "rd_s2_d2", "rd_s2_e"]
+          .map((k) => `<li class="xs">${mdLite(tr(k))}</li>`).join("")}</ul>`)}
+      ${stap(3, tr("rd_s3"), `<p class="xs mut" style="margin-top:3px;line-height:1.55">${esc(tr("rd_s3_d"))}</p>`)}
+    </ol>`,
+    onSubmit: () => { void rdKopieer(); return false; },
+  });
+}
+async function rdKopieer() {
+  try { await navigator.clipboard.writeText(radarPrompt()); toast(tr("rd_prompt_ok")); }
+  catch (e) {
+    // Geen klembord: de prompt in het venster selecteren en zo kopiëren.
+    const el = document.querySelector(".rd-pre");
+    let gelukt = false;
+    if (el) {
+      const sel = window.getSelection(), r = document.createRange();
+      r.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(r);
+      try { gelukt = document.execCommand("copy"); } catch (err) { gelukt = false; }
+    }
+    toast(tr(gelukt ? "rd_prompt_ok" : "rd_prompt_fail"));
+  }
+}
+
+const RD_AF = [
+  ["task",    ["Task made","Taak gemaakt"], "info"],
+  ["waiting", ["On waiting list","Op wachtlijst"], "info"],
+  ["done",    ["Settled","Afgehandeld"], "success"],
+  ["ignored", ["Not right","Klopt niet"], "neutral"],
+];
+
+function rdDeadline(r) {
+  if (!r.deadline) return "";
+  const d = daysUntil(r.deadline);
+  const k = d < 0 ? "warn" : d <= 1 ? "info" : "";
+  const t = d < 0 ? tr("rd_late", fmtDate(r.deadline)) : d === 0 ? tr("today") : d === 1 ? tr("tomorrow") : tr("rd_by", fmtDate(r.deadline));
+  return `<span class="tchip ${k}">${esc(t)}</span>`;
+}
+
+function rdRij(r) {
+  const taak = r.taskId && DB.tasks.find((t) => t.id === r.taskId);
+  const wie = r.wie ? tr(r.soort === "ik" ? "rd_to" : "rd_from", r.wie) : "";
+  const p = DB.projects.find((x) => x.id === rdProject(r));
+  return `<li class="row sug-row" id="rd-${r.id}" style="gap:10px;padding:9px 2px;align-items:flex-start">
+    <span style="flex:1 1 260px;min-width:0">
+      <span class="sm2" style="display:block;line-height:1.5">${esc(r.text)}</span>
+      <span class="row wrap xs mut" style="gap:6px;margin-top:4px;align-items:center">${rdDeadline(r)}
+        ${wie ? `<span>${esc(wie)}</span>` : ""}
+        ${p ? `<span class="tr-tag">${ico("projects", "", 11)}${esc(p.name)}</span>` : ""}
+        ${r.bron ? `<span style="font-style:italic">${esc(r.bron)}</span>` : ""}</span>
+    </span>
+    ${r.status !== "open"
+      ? `<span class="row" style="gap:6px;flex:0 0 auto">
+          ${taak ? `<button class="btn sm ghost" data-act="edit-task" data-id="${taak.id}">${ico("tasks", "", 11)} ${esc(taak.status === "done"
+            ? tr("rd_task_done") : lbl(meta(RD_AF, r.status)[1]))}</button>` : badge(RD_AF, r.status)}
+          <button class="btn sm ghost" data-act="rd-open" data-id="${r.id}">${ico("back", "", 11)} ${esc(tr("sg_back"))}</button>
+        </span>`
+      : `<span class="row sug-acts" style="gap:4px;flex:0 0 auto">
+          ${r.soort === "ik"
+            ? `<button class="btn sm outline" data-act="rd-task" data-id="${r.id}">${ico("plus", "", 11)} ${esc(tr("sg_make"))}</button>`
+            : `<button class="btn sm outline" data-act="rd-wait" data-id="${r.id}" title="${esc(tr("rd_wait_t"))}">${ico("hours", "", 11)} ${esc(tr("rd_wait"))}</button>`}
+          <button class="btn sm ghost" data-act="rd-done" data-id="${r.id}">${ico("check", "", 11)} ${esc(tr(r.soort === "ik" ? "rd_kept" : "rd_in"))}</button>
+          <button class="btn sm ghost" data-act="rd-ignore" data-id="${r.id}">${esc(tr("rd_wrong"))}</button>
+        </span>`}
+  </li>`;
+}
+
+/* Het eerst wat het eerst moet: op datum, en wat geen datum heeft het
+   nieuwste eerst. */
+const rdVolgorde = (a, b) => String(a.deadline || "9999").localeCompare(String(b.deadline || "9999"))
+  || String(b.firstSeen || "").localeCompare(String(a.firstSeen || ""));
+
+function radarCard() {
+  const alle = (DB.radar || []).filter((r) => r.soort !== "besluit");
+  const besluiten = (DB.radar || []).some((r) => r.soort === "besluit");
+  const kop = `<div class="sug-h">${ico("send", "ico", 15)}
+      <h2 class="sug-t">${esc(tr("rd_head"))}</h2>
+      <span class="sug-bar"></span>
+      <span class="sug-sub">${esc(tr("rd_sub"))}</span>
+    </div>`;
+  // Nog nooit iets binnengekomen: dan alleen hoe je het aanzet.
+  if (!alle.length) {
+    return besluiten ? "" : `<section class="card sug-card">${kop}
+      <div class="card-b"><p class="sug-d">${esc(tr("rd_none_yet"))}</p>
+        <button class="btn sm outline" data-act="rd-setup">${ico("sparkle", "", 12)} ${esc(tr("rd_setup_t"))}</button></div></section>`;
+  }
+  const open = alle.filter((r) => r.status === "open").sort(rdVolgorde);
+  const af = alle.filter((r) => r.status !== "open")
+    .sort((a, b) => String(b.lastSeen || "").localeCompare(String(a.lastSeen || "")));
+  const groep = (titel, lijst, leeg) => `<div class="rd-groep">
+    <p class="eyebrow" style="margin-bottom:2px">${esc(titel)} · ${lijst.length}</p>
+    ${lijst.length ? `<ul class="divide">${lijst.map(rdRij).join("")}</ul>` : `<p class="xs mut" style="padding:6px 2px">${esc(leeg)}</p>`}
+  </div>`;
+  return `<section class="card sug-card" id="rd-kaart">${kop}
+    <div class="card-b"><p class="sug-d">${esc(tr("rd_d"))}</p>
+      ${UI.rdAf
+        ? (af.length ? `<ul class="divide">${af.map(rdRij).join("")}</ul>` : `<p class="xs mut">${esc(tr("rd_none_done"))}</p>`)
+        : `<div class="rd-cols">
+            ${groep(tr("rd_mine"), open.filter((r) => r.soort === "ik"), tr("rd_mine_none"))}
+            ${groep(tr("rd_theirs"), open.filter((r) => r.soort === "zij"), tr("rd_theirs_none"))}
+          </div>`}
+      <div class="row wrap" style="gap:6px;margin-top:9px">
+        ${af.length || UI.rdAf ? `<button class="btn sm ghost" data-act="rd-toggle" style="padding-left:0">
+          ${ico(UI.rdAf ? "chevup" : "chevdown", "", 12)} ${esc(UI.rdAf ? tr("sg_show_open", open.length) : tr("sg_show_done", af.length))}</button>` : ""}
+        <button class="btn sm ghost" data-act="rd-setup" style="margin-left:auto">${ico("sparkle", "", 12)} ${esc(tr("rd_prompt"))}</button>
+      </div>
+    </div></section>`;
+}
+
+/* ---- de besluitenlog ------------------------------------------------------
+   Twee bronnen. De vergaderverslagen hebben al een kopje Besluiten; elk
+   besluit daaruit hoort bij het project van die afspraak. De radar vult aan
+   met wat er in mail en chat werd besloten. Staat hetzelfde besluit rond
+   dezelfde dag in een verslag, dan telt het verslag.
+
+   Wat je hier aanpast - een ander initiatief, of weg ermee - wordt per
+   besluit onthouden, los van de bron: een verslag kan opnieuw binnenkomen
+   zonder dat je keuze verdwijnt.
+------------------------------------------------------------------------- */
+const besluitMeta = () => (DB.besluitMeta = DB.besluitMeta || {});
+
+function besluitenAlle() {
+  const meta = besluitMeta(), uit = [];
+  const pas = (b) => {
+    const m = meta[b.id] || {};
+    if (m.weg) return;
+    if (m.projectId !== undefined) b.projectId = m.projectId;
+    uit.push(b);
+  };
+  (DB.transcripts || []).forEach((t) => {
+    const lijst = trBesluiten((t.secties || {}).besluiten || "");
+    if (!lijst.length) return;
+    const mt = trMeeting(t);
+    const p = (mt && mt.projectId && DB.projects.find((x) => x.id === mt.projectId)) || prjVoor("", t.title);
+    lijst.forEach((tekst, i) => pas({ id: `tr:${t.id}:${i}`, tekst, datum: t.day, wie: t.title || tr("tr_untitled"),
+      bron: "", trId: t.id, projectId: p ? p.id : null }));
+  });
+  const uitVerslag = uit.slice();
+  const dagen = (a, b) => Math.abs((parseD(a) - parseD(b)) / 864e5);
+  (DB.radar || []).filter((r) => r.soort === "besluit" && r.status !== "ignored").forEach((r) => {
+    const datum = r.datum || r.firstSeen;
+    if (uitVerslag.some((b) => dagen(b.datum, datum) <= 3 && sugLijkt(b.tekst, r.text))) return;
+    pas({ id: `rd:${r.id}`, tekst: r.text, datum, wie: r.wie, bron: r.bron, radarId: r.id, projectId: rdProject(r) });
+  });
+  return uit.sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
+}
+
+function besluitRij(b, metProject) {
+  const p = metProject && b.projectId && DB.projects.find((x) => x.id === b.projectId);
+  const herkomst = b.trId
+    ? `<button class="tr-src" data-act="tr-open" data-id="${b.trId}">${ico("mic", "", 11)} ${esc(b.wie)}</button>`
+    : `<span>${ico("send", "", 11)} ${esc([b.wie, b.bron].filter(Boolean).join(" · ") || tr("bsl_from_mail"))}</span>`;
+  return `<li class="bsl-r">
+    <span class="bsl-d tab">${esc(fmtDate(b.datum))}</span>
+    <span class="bsl-b">
+      <span class="sm2 bsl-t">${esc(b.tekst)}</span>
+      <span class="bsl-m">${p ? `<span class="tr-tag">${ico("projects", "", 11)}${esc(p.name)}</span>` : ""}${herkomst}</span>
+    </span>
+    <span class="bsl-acts">
+      <button class="btn icon sm ghost" data-act="bsl-prj" data-v="${esc(b.id)}" title="${esc(tr("bsl_prj"))}" aria-label="${esc(tr("bsl_prj"))}">${ico("projects", "", 12)}</button>
+      <button class="btn icon sm ghost" data-act="bsl-weg" data-v="${esc(b.id)}" title="${esc(tr("bsl_weg"))}" aria-label="${esc(tr("bsl_weg"))}">${ico("close", "", 12)}</button>
+    </span>
+  </li>`;
+}
+
+// Op de pagina van een project: de besluiten van dat project, het nieuwste eerst.
+function besluitenKaart(p) {
+  const lijst = besluitenAlle().filter((b) => b.projectId === p.id);
+  const alles = UI.bslAlle === p.id;
+  const toon = alles ? lijst : lijst.slice(0, 6);
+  return cardF("prj-bsl", `${tr("bsl_head")}${lijst.length ? ` (${lijst.length})` : ""}`, lijst.length
+    ? `<ul class="bsl-lijst">${toon.map((b) => besluitRij(b, false)).join("")}</ul>
+       ${lijst.length > 6 ? `<button class="btn sm ghost" data-act="bsl-alle" data-id="${p.id}" style="margin-top:6px;padding-left:0">
+         ${esc(alles ? tr("pp_less") : tr("bsl_all", lijst.length))}</button>` : ""}`
+    : `<p class="xs mut" style="line-height:1.55">${esc(tr("bsl_none_p"))}</p>`, tr("bsl_d"));
+}
+
+// De hele log, op de projectenpagina: per initiatief, met zoeken en een periode.
+const BSL_PER = [["30", ["Last 30 days","Laatste 30 dagen"]], ["90", ["Last 3 months","Laatste 3 maanden"]],
+  ["365", ["Last year","Afgelopen jaar"]], ["all", ["Everything","Alles"]]];
+function besluitenLog() {
+  const per = UI.bslPer || "90", q = String(UI.bslQ || "").trim().toLowerCase();
+  const vanaf = per === "all" ? "" : addDays(-Number(per));
+  const alle = besluitenAlle();
+  const lijst = alle.filter((b) => String(b.datum) >= vanaf
+    && (!q || `${b.tekst} ${b.wie} ${b.bron}`.toLowerCase().includes(q)));
+  const groepen = new Map();
+  lijst.forEach((b) => { const k = b.projectId || ""; if (!groepen.has(k)) groepen.set(k, []); groepen.get(k).push(b); });
+  const volgorde = [...groepen.keys()].sort((a, b) => (a === "") - (b === "")
+    || String(groepen.get(b)[0].datum).localeCompare(String(groepen.get(a)[0].datum)));
+
+  const balk = `<div class="row wrap" style="gap:8px;margin-bottom:14px">
+    <input class="inp" type="search" data-bsl-q placeholder="${esc(tr("bsl_q"))}" value="${esc(UI.bslQ || "")}"
+      style="height:29px;font-size:12px;max-width:240px;flex:1;min-width:150px" aria-label="${esc(tr("bsl_q"))}">
+    <select class="inp" data-bsl-per style="height:29px;font-size:12px;width:auto" aria-label="${esc(tr("bsl_per"))}">
+      ${opts(BSL_PER.map(([v, l]) => [v, lbl(l)]), per)}</select>
+    <span class="xs mut" style="margin-left:auto">${esc(tr("bsl_count", lijst.length))}</span>
+    <button class="btn sm ghost" data-act="rd-setup">${ico("sparkle", "", 12)} ${esc(tr("rd_prompt"))}</button>
+  </div>`;
+  if (!alle.length) return balk + empty(tr("bsl_none"), tr("bsl_none_d"),
+    `<button class="btn sm outline" data-act="rd-setup" style="margin-top:10px">${ico("sparkle", "", 12)} ${esc(tr("rd_setup_t"))}</button>`);
+  if (!lijst.length) return balk + empty(tr("bsl_none_f"));
+  return balk + volgorde.map((k) => {
+    const p = k && DB.projects.find((x) => x.id === k);
+    const items = groepen.get(k);
+    return `<section class="card" style="margin-bottom:12px">
+      <div class="card-h"><h2 class="card-t">${p ? `<button class="tsk-t" data-act="open-project" data-id="${p.id}" style="width:auto;font:inherit">${esc(p.name)}</button>`
+        : esc(tr("bsl_nop"))}</h2><span class="xs mut tab">${items.length}</span></div>
+      <div class="card-b">${!p ? `<p class="xs mut" style="margin-bottom:6px">${esc(tr("bsl_nop_d"))}</p>` : ""}
+        <ul class="bsl-lijst">${items.map((b) => besluitRij(b, false)).join("")}</ul></div>
+    </section>`;
+  }).join("");
+}
+
 function viewTasks() {
   const all = filteredTasks(), f = UI.taskFilter;
   const seg = (v, l) => `<button data-act="task-view" data-v="${v}" aria-pressed="${UI.taskView === v}">${l}</button>`;
@@ -6366,7 +6881,7 @@ function viewTasks() {
       ${[["open", tr("t_open")], ["done", tr("t_done")], ["all", tr("t_all")]].map(([v, l]) =>
         `<option value="${v}" ${f.show === v ? "selected" : ""}>${esc(l)}</option>`).join("")}
     </select>
-  </div>${chipRow()}${body}${suggestionCard()}`;
+  </div>${chipRow()}${body}${suggestionCard()}${radarCard()}`;
 }
 
 /* Every applied preset gets a removable chip, so a filtered list never looks
@@ -6881,8 +7396,16 @@ function viewProjects() {
     .map(([k, naam]) => ({ k, naam, items: zichtbaar.filter((p) => pDomain(p) === k) }))
     .filter((grp) => grp.items.length);
 
+  /* Twee weergaven: de projecten zelf, en wat er per project is besloten. */
+  const tabs = `<div class="seg" style="margin-bottom:14px">${[["projects", tr("nav_projects")], ["besluiten", tr("bsl_log")]]
+    .map(([v, l]) => `<button data-act="prj-tab" data-v="${v}" aria-pressed="${(UI.prjTab || "projects") === v}">${esc(l)}</button>`).join("")}</div>`;
+  if (UI.prjTab === "besluiten") {
+    return pageHead(tr("nav_projects"), tr("bsl_sub"),
+      `<button class="btn sm" data-act="new-project">${ico("plus")} ${esc(tr("pr_new"))}</button>`) + tabs + besluitenLog();
+  }
+
   return pageHead(tr("nav_projects"), tr("pr_sub", open),
-    `<button class="btn sm" data-act="new-project">${ico("plus")} ${esc(tr("pr_new"))}</button>`) +
+    `<button class="btn sm" data-act="new-project">${ico("plus")} ${esc(tr("pr_new"))}</button>`) + tabs +
   `<div class="row wrap" style="gap:8px;margin-bottom:16px">
     <div class="seg">${[["open", tr("pr_f_open")], ["done", tr("pr_f_done")], ["all", tr("t_all")]]
       .map(([v, l]) => `<button data-act="proj-filter" data-v="${v}"
@@ -10810,6 +11333,19 @@ function ppOpenIndex() {
     else if (p.name && !p.name.includes("@")) voorHen(p.name, null, item);
   }));
 
+  /* Toezeggingen uit de radar die je nog niet hebt beoordeeld. Wat je al
+     doorzette staat er al als taak. */
+  (DB.radar || []).filter((r) => r.status === "open" && r.soort !== "besluit" && r.wie).forEach((r) => {
+    const item = { key: `rd:${r.id}`, soort: "radar", text: r.text, act: "rd-peek", id: r.id,
+      due: r.deadline || "", dag: r.datum || r.firstSeen };
+    if (r.soort === "zij") voorHen(r.wie, null, item);
+    else {
+      const res = ppResolve(r.wie);
+      if (res.p) zet(res.p.id, "mine", item);
+      else ppFind(r.wie).forEach((p) => zet(p.id, "mine", item));
+    }
+  });
+
   // Bespreekpunten voor een overleg dat nog komt. Hangt er een taak aan,
   // dan staat die er al als taak.
   (DB.agendaPoints || []).filter((p) => p.status === "open" && !p.taskId).forEach((pt) => {
@@ -11174,6 +11710,7 @@ function ppItem(it) {
     : it.soort === "tr" ? tr("pp_src_tr", it.bron, fmtDate(it.dag))
     : it.soort === "point" ? tr("pp_src_point", it.bron, fmtDate(it.dag))
     : it.soort === "mail" ? tr("pp_src_mail", fmtDate(it.dag))
+    : it.soort === "radar" ? tr("pp_src_rd", fmtDate(it.dag))
     : tr("pp_src_act", it.bron);
   const laat = it.due && overdue(it.due);
   return `<li class="pp-it">
@@ -11280,12 +11817,21 @@ document.addEventListener("input", (e) => {
     render();
     const weer = document.querySelector("[data-pp-q]");
     if (weer) { weer.focus(); try { weer.setSelectionRange(pos, pos); } catch (err) { /* type=search */ } }
+  } else if (el.matches("[data-bsl-q]")) {
+    // Zoeken in de besluitenlog; de cursor blijft staan waar hij stond.
+    UI.bslQ = el.value;
+    const pos = el.selectionStart;
+    render();
+    const weer = document.querySelector("[data-bsl-q]");
+    if (weer) { weer.focus(); try { weer.setSelectionRange(pos, pos); } catch (err) { /* type=search */ } }
   }
 });
 document.addEventListener("change", (e) => {
   if (e.target && e.target.matches && e.target.matches("[data-pp-note]")) { clearTimeout(PP_NOTE_T); save(); }
   // Sorteren van het AI-nieuws in Kennis; de keuze blijft bewaard.
   if (e.target && e.target.matches && e.target.matches("[data-nws-sort]")) { UI.nwsSort = e.target.value; saveUI(); render(); }
+  // De periode van de besluitenlog.
+  if (e.target && e.target.matches && e.target.matches("[data-bsl-per]")) { UI.bslPer = e.target.value; render(); }
 });
 
 /* ---- ideas ------------------------------------------------------------- */
@@ -12173,10 +12719,12 @@ document.addEventListener("submit", (e) => {
 
 function viewReview() {
   if (UI.wc) return wcView(UI.wc);
+  if (UI.mu) return muView(UI.mu);
   const wk = mondayOf(), r = DB.reviews[wk];
   return pageHead(tr("nav_review"),
     `${tr("r_week", fmtDate(wk))}${r?.generatedAt ? " · " + tr("r_drafted") : ""}`,
     `${wcKnop()}
+     <button class="btn sm outline" data-act="mu-open">${ico("book", "", 13)} ${esc(tr("mu_btn"))}</button>
      ${r ? `<button class="btn sm outline" data-act="edit-review">${ico("pencil")} ${esc(tr("edit"))}</button>` : ""}
      <button class="btn sm" data-act="gen-review">${ico("sparkle")} ${esc(r ? tr("r_rebuild") : tr("r_build"))}</button>`) +
   (r ? `<div class="grid cols2">${RSECT.map(([k, l], i) => `<section class="card" ${i === 4 ? 'style="grid-column:1/-1"' : ""}>
@@ -12189,6 +12737,247 @@ function viewReview() {
 }
 /* Minimal markdown: **bold** and nothing else. Input is escaped first. */
 const mdLite = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+
+/* ---- maandupdate -----------------------------------------------------------
+   Een concept voor je maandupdate, met één klik: wat er af is en wat er is
+   besloten per initiatief, de stand van je KPI's, waar je tijd heen ging, en
+   wat er volgende maand aankomt. Alles uit wat de app al weet; geen model.
+
+   Het is een concept om in Word of in een mail verder te schaven, dus het
+   wordt niet bewaard: het wordt elke keer opnieuw opgebouwd uit wat er dan
+   staat. Kopiëren geeft opgemaakte tekst, en het Word-bestand opent met de
+   kopjes al als kopjes.
+------------------------------------------------------------------------- */
+const muNu = () => TODAY().slice(0, 7);
+/* In de eerste week van de maand schrijf je over de vorige. */
+const muStandaard = () => {
+  const d = new Date();
+  if (d.getDate() > 7) return muNu();
+  d.setDate(1); d.setMonth(d.getMonth() - 1);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+};
+const muSchuif = (ym, n) => {
+  const [j, m] = ym.split("-").map(Number);
+  const d = new Date(j, m - 1 + n, 1);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+};
+const muNaam = (ym) => {
+  const [j, m] = ym.split("-").map(Number);
+  return new Date(j, m - 1, 1).toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
+};
+
+/* Waar een stuk geboekte tijd heen ging: het project, en via het project
+   (of de taak) het doel. Een focusblok is al per taak verdeeld. */
+function muTijd(entries) {
+  const perDoel = new Map(), perProject = new Map();
+  const tel = (map, k, min) => map.set(k, (map.get(k) || 0) + min);
+  entries.forEach((e) => {
+    const delen = Array.isArray(e.taken) && e.taken.length
+      ? e.taken.map((x) => ({ taskId: x.taskId, min: x.minutes || 0 }))
+      : [{ taskId: e.taskId, min: e.minutes || 0 }];
+    delen.forEach(({ taskId, min }) => {
+      const t = taskId && DB.tasks.find((x) => x.id === taskId);
+      const pid = (t && t.projectId) || e.projectId || "";
+      const p = pid && DB.projects.find((x) => x.id === pid);
+      const gid = (t && t.goalId) || (p && p.goalId) || "";
+      tel(perProject, pid, min);
+      tel(perDoel, gid, min);
+    });
+  });
+  return { perDoel, perProject };
+}
+
+function muDoc(ym) {
+  const NL = LANG === "nl";
+  const L = (nl, en) => (NL ? nl : en);
+  const inMaand = (s) => String(s || "").slice(0, 7) === ym;
+  const maand = muNaam(ym);
+  const blokken = [];
+  const h = (niveau, x) => blokken.push({ t: niveau, x });
+  const p = (x) => x && blokken.push({ t: "p", x });
+  const ul = (items) => items.length && blokken.push({ t: "ul", items });
+  const meer = (n, een, veel) => `${n} ${n === 1 ? een : veel}`;
+
+  const af = DB.tasks.filter((t) => t.status === "done" && inMaand(t.completedAt));
+  const besluiten = besluitenAlle().filter((b) => inMaand(b.datum));
+  const entries = DB.timeEntries.filter((e) => inMaand(e.date));
+  const minuten = entries.reduce((s, e) => s + (e.minutes || 0), 0);
+  const { perDoel, perProject } = muTijd(entries);
+  const overleg = DB.meetings.filter((m) => !m.cancelled && !m.taskId && !isAllDay(m) && inMaand(m.startsAt));
+  const overlegMin = overleg.reduce((s, m) => s + Math.max(0, Math.round((Date.parse(m.endsAt || m.startsAt) - Date.parse(m.startsAt)) / 60000)), 0);
+
+  h("h1", L(`Maandupdate ${maand}`, `Monthly update ${maand}`));
+
+  // Samenvatting: in de ik-vorm, want het is jouw update.
+  const projectenGeraakt = new Set([...af.map((t) => t.projectId), ...besluiten.map((b) => b.projectId)].filter(Boolean));
+  const topDoel = [...perDoel].filter(([k]) => k).sort((a, b) => b[1] - a[1])[0];
+  const g = topDoel && DB.goals.find((x) => x.id === topDoel[0]);
+  h("h2", L("Samenvatting", "Summary"));
+  p(L(
+    `In ${maand} heb ik ${meer(af.length, "taak", "taken")} afgerond${projectenGeraakt.size ? ` binnen ${meer(projectenGeraakt.size, "initiatief", "initiatieven")}` : ""}` +
+      `${besluiten.length ? `, en zijn er ${meer(besluiten.length, "besluit", "besluiten")} genomen` : ""}.` +
+      `${minuten ? ` Ik heb ${fmtH(minuten)} geboekt${g && minuten ? `; het meeste ging naar ${g.code} ${g.title} (${Math.round((topDoel[1] / minuten) * 100)}%)` : ""}.` : ""}` +
+      `${overleg.length ? ` Daarnaast zat ik in ${meer(overleg.length, "overleg", "overleggen")}, samen ${fmtH(overlegMin)}.` : ""}`,
+    `In ${maand} I completed ${meer(af.length, "task", "tasks")}${projectenGeraakt.size ? ` across ${meer(projectenGeraakt.size, "initiative", "initiatives")}` : ""}` +
+      `${besluiten.length ? `, and ${meer(besluiten.length, "decision was", "decisions were")} made` : ""}.` +
+      `${minuten ? ` I logged ${fmtH(minuten)}${g ? `, most of it on ${g.code} ${g.title} (${Math.round((topDoel[1] / minuten) * 100)}%)` : ""}.` : ""}` +
+      `${overleg.length ? ` I also attended ${meer(overleg.length, "meeting", "meetings")}, ${fmtH(overlegMin)} in total.` : ""}`));
+
+  // Per initiatief: wat er af is en wat er besloten is, samen.
+  h("h2", L("Resultaten per initiatief", "Results by initiative"));
+  const pids = [...new Set([...af.map((t) => t.projectId || ""), ...besluiten.map((b) => b.projectId || "")])];
+  const volgorde = pids.filter(Boolean).map((id) => DB.projects.find((x) => x.id === id)).filter(Boolean)
+    .sort((a, b) => (af.filter((t) => t.projectId === b.id).length + besluiten.filter((x) => x.projectId === b.id).length)
+      - (af.filter((t) => t.projectId === a.id).length + besluiten.filter((x) => x.projectId === a.id).length));
+  if (!volgorde.length && !af.length && !besluiten.length) p(L("Deze maand is er niets afgevinkt en geen besluit vastgelegd.", "Nothing was completed or decided this month."));
+  volgorde.forEach((pr) => {
+    const taken = af.filter((t) => t.projectId === pr.id);
+    const bs = besluiten.filter((b) => b.projectId === pr.id);
+    const tijd = perProject.get(pr.id) || 0;
+    h("h3", pr.name);
+    p([taken.length ? L(`${meer(taken.length, "taak", "taken")} afgerond`, `${meer(taken.length, "task", "tasks")} completed`) : "",
+      bs.length ? L(meer(bs.length, "besluit", "besluiten"), meer(bs.length, "decision", "decisions")) : "",
+      tijd ? L(`${fmtH(tijd)} geboekt`, `${fmtH(tijd)} logged`) : ""].filter(Boolean).join(" · "));
+    if (taken.length) { p(`**${L("Afgerond", "Completed")}**`); ul(taken.map((t) => t.title)); }
+    if (bs.length) { p(`**${L("Besloten", "Decided")}**`); ul(bs.map((b) => b.tekst)); }
+  });
+  const losTaken = af.filter((t) => !t.projectId);
+  const losBs = besluiten.filter((b) => !b.projectId);
+  if (losTaken.length || losBs.length) {
+    h("h3", L("Overig", "Other"));
+    if (losTaken.length) { p(`**${L("Afgerond", "Completed")}**`); ul(losTaken.map((t) => t.title)); }
+    if (losBs.length) { p(`**${L("Besloten", "Decided")}**`); ul(losBs.map((b) => b.tekst)); }
+  }
+
+  // KPI's: deze maand, het jaar tot nu, en of dat op schema ligt.
+  if (DB.kpis.length) {
+    const [jaar, mnd] = ym.split("-").map(Number);
+    // De lopende maand is nog niet om: dan het tempo van vandaag, niet van het eind van de maand.
+    const lopend = ym === muNu();
+    const tempo = lopend ? yearElapsed() : Math.round((mnd / 12) * 100);
+    h("h2", L("KPI's", "KPIs"));
+    const vandaag = new Date().toLocaleDateString(LOCALE, { day: "numeric", month: "long" });
+    p(L(`Stand ${lopend ? `op ${vandaag}` : `eind ${maand}`}. Op schema betekent: minstens ${tempo}% van het jaardoel.`,
+      `Position ${lopend ? `on ${vandaag}` : `at the end of ${maand}`}. On track means at least ${tempo}% of the annual target.`));
+    ul(DB.kpis.map((k) => {
+      const e = kpiEntries(k.id).filter((x) => String(x.period).startsWith(String(jaar)) && x.period <= ym);
+      // Nog nooit gemeten dit jaar is iets anders dan nul gehaald.
+      if (!e.length) return `**${k.name}**: ${L("nog geen meting dit jaar", "nothing recorded this year yet")}`;
+      const deze = e.filter((x) => x.period === ym).reduce((s, x) => s + Number(x.value), 0);
+      const tot = e.reduce((s, x) => s + Number(x.value), 0);
+      const pct = k.target ? Math.round((tot / k.target) * 100) : null;
+      return `**${k.name}**: ${num(deze, 1)} ${k.unit || ""} ${L("deze maand", "this month")}, ${num(tot, 1)} ${L("dit jaar", "year to date")}` +
+        (pct !== null ? ` (${pct}% ${L("van", "of")} ${num(k.target)}; ${pct >= tempo ? L("op schema", "on track") : L(`${tempo - pct} punten achter`, `${tempo - pct} points behind`)})` : "");
+    }));
+  }
+
+  // Tijd per doel, met de projecten die de meeste tijd kregen.
+  if (minuten) {
+    h("h2", L("Waar de tijd heen ging", "Where the time went"));
+    ul([...perDoel].sort((a, b) => b[1] - a[1]).map(([gid, min]) => {
+      const doel = gid && DB.goals.find((x) => x.id === gid);
+      return `**${doel ? `${doel.code} ${doel.title}` : L("Niet aan een doel gekoppeld", "Not linked to a goal")}**: ${fmtH(min)} (${Math.round((min / minuten) * 100)}%)`;
+    }));
+    const topP = [...perProject].filter(([k]) => k).sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .map(([pid, min]) => { const pr = DB.projects.find((x) => x.id === pid); return pr ? `${pr.name} (${fmtH(min)})` : ""; }).filter(Boolean);
+    if (topP.length) p(L(`Meeste tijd per project: ${topP.join(", ")}.`, `Most time by project: ${topP.join(", ")}.`));
+  }
+
+  // Aandachtspunten: wat vastzit of te laat is, op het moment dat je dit maakt.
+  const zorgen = [
+    ...DB.projects.filter((x) => x.status !== "done" && (x.status === "blocked" || x.health === 2))
+      .map((x) => `${x.status === "blocked" ? L("Geblokkeerd", "Blocked") : L("Risico", "At risk")}: ${x.name}${x.risks ? ` — ${String(x.risks).split(/[.\n]/)[0].trim()}` : ""}`),
+    ...(DB.radar || []).filter((r) => r.status === "open" && r.soort === "zij" && r.deadline && r.deadline < TODAY())
+      .map((r) => L(`Wacht nog op ${r.wie || "een toezegging"}: ${r.text} (beloofd voor ${fmtDate(r.deadline)})`,
+        `Still waiting on ${r.wie || "a promise"}: ${r.text} (due ${fmtDate(r.deadline)})`)),
+    ...DB.tasks.filter((t) => t.status === "waiting" && overdue(t.dueDate))
+      .map((t) => L(`Wacht nog op ${t.waitingOn || "een ander"}: ${t.title} (verwacht ${fmtDate(t.dueDate)})`,
+        `Still waiting on ${t.waitingOn || "someone"}: ${t.title} (expected ${fmtDate(t.dueDate)})`)),
+  ];
+  const teLaat = DB.tasks.filter((t) => t.status !== "done" && t.status !== "cancelled" && t.status !== "waiting" && overdue(t.dueDate)).length;
+  if (zorgen.length || teLaat) {
+    h("h2", L("Aandachtspunten", "Points of attention"));
+    ul(zorgen);
+    if (teLaat) p(L(`Er ${teLaat === 1 ? "staat 1 taak" : `staan ${teLaat} taken`} over de deadline.`, `${meer(teLaat, "task is", "tasks are")} past their deadline.`));
+  }
+
+  // Vooruit: deadlines van projecten en taken in de maand hierna.
+  const volgende = muSchuif(ym, 1);
+  const inVolgende = (s) => String(s || "").slice(0, 7) === volgende;
+  const vooruit = [
+    ...DB.projects.filter((x) => x.status !== "done" && inVolgende(x.deadline)).map((x) => ({ d: x.deadline, t: `**${x.name}** — ${L("deadline", "deadline")} ${fmtDate(x.deadline)}` })),
+    ...(DB.milestones || []).filter((m) => !m.done && inVolgende(m.due || m.date)).map((m) => ({ d: m.due || m.date, t: `${m.title || m.name} — ${fmtDate(m.due || m.date)}` })),
+    ...DB.tasks.filter((t) => t.status !== "done" && t.status !== "cancelled" && inVolgende(t.dueDate) && (t.priority === "high" || t.priority === "critical" || t.projectId))
+      .map((t) => ({ d: t.dueDate, t: `${t.title} — ${fmtDate(t.dueDate)}` })),
+  ].sort((a, b) => String(a.d).localeCompare(String(b.d))).slice(0, 10);
+  if (vooruit.length) {
+    h("h2", L(`Vooruitblik ${muNaam(volgende)}`, `Looking ahead to ${muNaam(volgende)}`));
+    ul(vooruit.map((x) => x.t));
+  }
+
+  // Naar opgemaakte tekst, en naar platte tekst voor wat geen opmaak kan plakken.
+  const html = blokken.map((b) => b.t === "ul"
+    ? `<ul>${b.items.map((x) => `<li>${mdLite(x)}</li>`).join("")}</ul>`
+    : `<${b.t}>${mdLite(b.x)}</${b.t}>`).join("\n");
+  const plat = (s) => String(s).replace(/\*\*/g, "");
+  const tekst = blokken.map((b) => b.t === "ul" ? b.items.map((x) => `- ${plat(x)}`).join("\n")
+    : b.t === "p" ? plat(b.x) : `${b.t === "h1" ? "# " : b.t === "h2" ? "## " : "### "}${plat(b.x)}`).join("\n\n");
+  return { html, tekst, leeg: !af.length && !besluiten.length && !minuten };
+}
+
+function muView(ym) {
+  const d = muDoc(ym);
+  return `<button class="btn sm ghost" data-act="mu-close" style="margin-bottom:8px;padding-left:0">${ico("back", "", 13)} ${esc(tr("mu_back"))}</button>` +
+  pageHead(tr("mu_title"), tr("mu_sub"),
+    `<span class="seg">
+       <button data-act="mu-maand" data-v="-1" aria-label="${esc(tr("mu_prev"))}">${ico("chevleft", "", 13)}</button>
+       <button aria-pressed="true" style="pointer-events:none;min-width:120px">${esc(muNaam(ym))}</button>
+       <button data-act="mu-maand" data-v="1" aria-label="${esc(tr("mu_next"))}" ${ym >= muNu() ? "disabled" : ""}>${ico("chevright", "", 13)}</button>
+     </span>
+     <button class="btn sm outline" data-act="mu-copy">${ico("copy", "", 13)} ${esc(tr("mu_copy"))}</button>
+     <button class="btn sm" data-act="mu-word">${ico("download", "", 13)} ${esc(tr("mu_word"))}</button>`) +
+  (d.leeg ? `<p class="xs mut" style="margin:-4px 0 12px">${esc(tr("mu_empty"))}</p>` : "") +
+  `<section class="card"><div class="card-b mu-doc">${d.html}</div></section>
+   <p class="xs mut" style="margin-top:10px;line-height:1.55">${esc(tr("mu_note"))}</p>`;
+}
+
+async function muKopieer(ym) {
+  const d = muDoc(ym);
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([d.html], { type: "text/html" }),
+        "text/plain": new Blob([d.tekst], { type: "text/plain" }),
+      })]);
+    } else await navigator.clipboard.writeText(d.tekst);
+    toast(tr("mu_copied"));
+  } catch (e) {
+    /* Geen toegang tot het klembord (een ingesloten venster, een strenge
+       browser): dan het concept op de pagina selecteren en kopiëren zoals
+       met Ctrl+C. Ook dat houdt de kopjes. */
+    const el = document.querySelector(".mu-doc");
+    let gelukt = false;
+    if (el) {
+      const sel = window.getSelection(), r = document.createRange();
+      r.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(r);
+      try { gelukt = document.execCommand("copy"); } catch (err) { gelukt = false; }
+      sel.removeAllRanges();
+    }
+    toast(tr(gelukt ? "mu_copied" : "mu_copy_fail"));
+  }
+}
+
+/* Word opent een html-bestand met de extensie .doc als document, met de
+   kopjes als echte kopjes. Geen bibliotheek nodig. */
+function muWord(ym) {
+  const d = muDoc(ym);
+  const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${esc(tr("mu_title"))} ${esc(muNaam(ym))}</title>
+<style>body{font-family:Arial,sans-serif;font-size:10.5pt;line-height:1.45}h1{font-size:18pt}h2{font-size:13pt;margin-top:16pt}h3{font-size:11pt;margin-top:10pt}li{margin-bottom:2pt}</style>
+</head><body>${d.html}</body></html>`;
+  const naam = `${LANG === "nl" ? "Maandupdate" : "Monthly update"} ${ym}.doc`;
+  toast(downloadText(naam, "﻿" + doc, "application/msword") ? tr("mu_saved", naam) : tr("mu_save_fail"));
+}
 
 /* ---- settings ---------------------------------------------------------- */
 function viewSettings() {
@@ -13326,8 +14115,18 @@ function dagBriefingHtml(nu = Date.now()) {
       <span class="dbb-b"><span class="dbb-n">${esc(x.subject || tr("wa_nosubject"))}</span><span class="dbb-m">${esc(waWie(x))}</span></span>
     </button></li>`).join("")}</ul>` : "";
 
-  // Voor morgen (of de eerstvolgende werkdag): wat je vandaag al moet regelen.
+  /* Toezeggingen met een datum: wat jij beloofde voor vandaag of morgen, en
+     wat een ander beloofde en nog niet kwam. */
   const morgen = dbVolgendeWerkdag(dag);
+  const beloofd = (DB.radar || []).filter((r) => r.status === "open" && r.deadline
+    && (r.soort === "ik" ? r.deadline <= morgen : r.soort === "zij" && r.deadline < dag)).sort(rdVolgorde);
+  const beloofdHtml = beloofd.length ? `<ul class="dbb-lijst">${beloofd.slice(0, 5).map((r) => `<li><button type="button" class="dbb-r" data-act="rd-peek" data-id="${r.id}">
+      <span class="dbb-t">${rdDeadline(r)}</span>
+      <span class="dbb-b"><span class="dbb-n">${esc(r.text)}</span>
+        <span class="dbb-m">${esc(r.wie ? tr(r.soort === "ik" ? "rd_to" : "rd_from", r.wie) : tr(r.soort === "ik" ? "rd_mine" : "rd_theirs"))}</span></span>
+    </button></li>`).join("")}</ul>` : "";
+
+  // Voor morgen (of de eerstvolgende werkdag): wat je vandaag al moet regelen.
   const isMorgen = daysUntil(morgen) === 1;
   const groot = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const dagNaam = groot(isMorgen ? tr("tomorrow") : fmtDate(morgen));
@@ -13358,6 +14157,7 @@ function dagBriefingHtml(nu = Date.now()) {
     <p class="dbb-sum">${esc(kern)}</p>
     ${sectie(`${ico("meetings", "", 14)} ${esc(tr("dbb_today"))}`, agenda)}
     ${sectie(`${ico("tasks", "", 14)} ${esc(tr("dbb_do"))}`, takenHtml)}
+    ${beloofdHtml ? sectie(`${ico("check", "", 14)} ${esc(tr("rd_head"))}`, beloofdHtml) : ""}
     ${mailHtml ? sectie(`${ico("send", "", 14)} ${esc(tr("dbb_follow"))}`, mailHtml) : ""}
     ${sectie(`${ico("alert", "", 14)} ${esc(tr("dbb_tomorrow", isMorgen ? tr("tomorrow").toLowerCase() : dagNaam))}`, morgenHtml, " morgen")}
   </div>`;
@@ -14705,6 +15505,7 @@ function viewProjectDetail(id) {
         "", `<button class="btn sm ghost" data-act="new-task" data-project="${p.id}">${ico("plus", "", 13)} ${esc(tr("pr_addtask"))}</button>`,
         "prj-open")}
       ${subprojectCard(p)}
+      ${besluitenKaart(p)}
       ${projectTimeline(p)}
       ${/* Afgerond is geschiedenis: standaard dicht, en open zie je ze allemaal,
            het nieuwste eerst. */
@@ -19415,6 +20216,7 @@ async function agendaLees(loud) {
     await briefRead(AGENDA_DIR);
     const trR = await trRead(AGENDA_DIR);
     const sgR = await sugRead(AGENDA_DIR);
+    const rdR = await radarRead(AGENDA_DIR);
     const nwWas = newsMissing();
     const nwR = await nwsRead(AGENDA_DIR);
     // Vóór de agenda: een bevestiging geeft de sleutel waarop die afspraak straks binnenkomt.
@@ -19427,6 +20229,8 @@ async function agendaLees(loud) {
       trR && trR.nieuw ? tr(trR.nieuw === 1 ? "sy_tr_1" : "sy_tr", trR.nieuw) : "",
       trR && trR.bij ? tr(trR.bij === 1 ? "sy_trbij_1" : "sy_trbij", trR.bij) : "",
       sgR && sgR.nieuw ? tr(sgR.nieuw === 1 ? "sy_sug_1" : "sy_sug", sgR.nieuw) : "",
+      rdR && rdR.tz ? tr(rdR.tz === 1 ? "sy_rd_1" : "sy_rd", rdR.tz) : "",
+      rdR && rdR.bs ? tr(rdR.bs === 1 ? "sy_bsl_1" : "sy_bsl", rdR.bs) : "",
       nwR && nwR.nieuw ? tr(nwR.nieuw === 1 ? "sy_nws_1" : "sy_nws", nwR.nieuw) : "",
       nwR && nwR.webinars ? tr(nwR.webinars === 1 ? "sy_wbn_1" : "sy_wbn", nwR.webinars) : "",
       ctR && ctR.nieuw ? tr(ctR.nieuw === 1 ? "sy_cat_1" : "sy_cat", ctR.nieuw) : "",
@@ -21314,11 +22118,101 @@ document.addEventListener("click", (e) => {
       save(); render(); break;
     }
 
+    /* ---- maandupdate ---- */
+    case "mu-open": UI.wc = null; UI.mu = muStandaard(); go("review"); break;
+    case "mu-close": UI.mu = null; render(); window.scrollTo(0, 0); break;
+    case "mu-maand": {
+      const nieuw = muSchuif(UI.mu || muStandaard(), Number(el.dataset.v) || 0);
+      if (nieuw <= muNu()) { UI.mu = nieuw; render(); }
+      break;
+    }
+    case "mu-copy": void muKopieer(UI.mu || muStandaard()); break;
+    case "mu-word": muWord(UI.mu || muStandaard()); break;
+
+    /* ---- toezeggingen en besluiten ---- */
+    case "rd-setup": radarSetup(); break;
+    case "rd-toggle": UI.rdAf = !UI.rdAf; render(); break;
+    /* Wat jij beloofde wordt een taak, met de beloofde datum als deadline. */
+    case "rd-task": {
+      const r = (DB.radar || []).find((x) => x.id === id);
+      if (!r) break;
+      taskDialog(null, { title: r.text, dueDate: r.deadline, projectId: rdProject(r) || "", onSaved: (taak) => {
+        r.status = "task"; r.taskId = taak.id; save(); render();
+      } });
+      break;
+    }
+    /* Wat een ander beloofde wordt een wachtpunt: een taak die op die persoon
+       wacht, zodat hij in je weekafsluiting en bij de persoon terugkomt. */
+    case "rd-wait": {
+      const r = (DB.radar || []).find((x) => x.id === id);
+      if (!r) break;
+      taskDialog(null, { title: r.text, status: "waiting", waitingOn: r.wie, dueDate: r.deadline,
+        projectId: rdProject(r) || "", onSaved: (taak) => {
+          r.status = "waiting"; r.taskId = taak.id; save(); render();
+        } });
+      break;
+    }
+    case "rd-done":
+    case "rd-ignore": {
+      const r = (DB.radar || []).find((x) => x.id === id);
+      if (!r) break;
+      r.status = act === "rd-done" ? "done" : "ignored";
+      save(); render();
+      break;
+    }
+    case "rd-open": {
+      const r = (DB.radar || []).find((x) => x.id === id);
+      if (!r) break;
+      r.status = "open"; r.taskId = null; save(); render();
+      break;
+    }
+    // Vanaf een persoon of de dagbriefing: naar de toezegging op de takenpagina.
+    case "rd-peek": {
+      if (dlg.open) dlg.close();
+      UI.rdAf = false;
+      go("tasks");
+      setTimeout(() => {
+        const rij = document.getElementById(`rd-${id}`);
+        if (!rij) return;
+        rij.scrollIntoView({ block: "center", behavior: "smooth" });
+        rij.classList.add("rd-flits");
+        setTimeout(() => rij.classList.remove("rd-flits"), 1800);
+      }, 60);
+      break;
+    }
+    case "prj-tab": UI.prjTab = el.dataset.v === "besluiten" ? "besluiten" : "projects"; render(); break;
+    case "bsl-alle": UI.bslAlle = UI.bslAlle === id ? null : id; render(); break;
+    case "bsl-prj": {
+      const bid = el.dataset.v;
+      const b = besluitenAlle().find((x) => x.id === bid);
+      if (!b) break;
+      openDialog({
+        title: tr("bsl_prj"),
+        desc: truncate(b.tekst, 140),
+        submit: tr("save"),
+        body: field(tr("th_project"), `<select class="inp" name="projectId">${projOptions(b.projectId || "")}</select>`),
+        onSubmit: (f) => {
+          const m = besluitMeta();
+          m[bid] = { ...(m[bid] || {}), projectId: f.projectId || null };
+          save(); render();
+        },
+      });
+      break;
+    }
+    case "bsl-weg": {
+      const bid = el.dataset.v;
+      checkpoint(tr("bsl_u"));
+      const m = besluitMeta();
+      m[bid] = { ...(m[bid] || {}), weg: true };
+      save(); render(); toast(tr("bsl_weg_ok"), true);
+      break;
+    }
+
     /* ---- weekafsluiting ---- */
     case "wc-open": {
       const wk = el.dataset.v || wcDoelWeek();
       wcRec(wk, true);
-      UI.wc = wk;
+      UI.wc = wk; UI.mu = null;
       save(); go("review"); break;
     }
     case "wc-stop": UI.wc = null; render(); window.scrollTo(0, 0); toast(tr("wc_stopped")); break;
