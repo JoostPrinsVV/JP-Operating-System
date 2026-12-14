@@ -1615,6 +1615,10 @@ a.btn{text-decoration:none}
 .ap .lbl{color:var(--ink-2)}
 .ap>p>svg{color:var(--info)}
 .ap-leeg{margin:-4px 0 9px}
+/* Een bespreekpunt is aan te klikken om het aan te passen. */
+.ap-tx{text-align:left;cursor:text;border-radius:5px;margin:-1px -4px;padding:1px 4px;width:calc(100% + 8px)}
+.ap-tx:hover{background:color-mix(in srgb,var(--info) 9%,transparent)}
+.ap-inp{height:30px;font-size:13px;font-weight:500;margin:-3px 0 -2px}
 .ap-leeg:last-child,.ap:last-child{margin-bottom:0}
 
 /* Het vierkantje dat een categorie aanduidt, ook in de lijst en de popup. */
@@ -2135,6 +2139,10 @@ const STR = {
   ap_from_task:["task","taak"],
   ap_done:["Discussed","Besproken"],
   ap_del:["Remove","Weghalen"],
+  ap_edit_t:["Click to edit","Klik om aan te passen"],
+  ap_edit_a:["Edit: {0}","Aanpassen: {0}"],
+  ap_edited:["Point updated","Bespreekpunt aangepast"],
+  ap_edited_vast:["Point updated, also for the next meetings","Bespreekpunt aangepast, ook voor de volgende keren"],
   ap_vast:["Bring this up every time","Elke keer terug laten komen"],
   ap_vast_d:["The point then sits on each next meeting in this series, until you remove it.",
              "Het punt staat dan bij elke volgende keer van dit overleg, tot je het weghaalt."],
@@ -10869,6 +10877,44 @@ function pointDialog(meetingId) {
   });
 }
 
+/* Een punt bijschaven: klik op de tekst en hij wordt een invoerveld, op zijn
+   plek, op de pagina en in het venster. Enter of wegklikken bewaart, Escape
+   laat het zoals het was. Een leeg veld bewaart niets: weghalen gaat met het
+   kruisje, zodat een punt niet per ongeluk verdwijnt.
+
+   Bij een vast punt verandert de tekst ook voor de keren hierna; wat bij
+   eerdere overleggen is besproken blijft staan zoals het toen heette. */
+function pointEdit(knop) {
+  const p = (DB.agendaPoints || []).find((x) => x.id === knop.dataset.id);
+  if (!p || pointTask(p)) return;
+  const veld = document.createElement("input");
+  veld.className = "inp ap-inp";
+  veld.maxLength = 400;
+  veld.value = p.text || "";
+  veld.setAttribute("aria-label", tr("ap_text"));
+  knop.replaceWith(veld);
+  veld.focus(); veld.select();
+  let klaar = false;
+  const sluit = (bewaar) => {
+    if (klaar) return;
+    klaar = true;
+    const tekst = veld.value.replace(/\s+/g, " ").trim();
+    if (bewaar && tekst && tekst !== p.text) {
+      p.text = tekst;
+      const s = standingOf(p);
+      if (s && p.status === "open") s.text = tekst;
+      toast(tr(s && p.status === "open" ? "ap_edited_vast" : "ap_edited"));
+    }
+    pointsRefresh(p.meetingId);
+  };
+  veld.addEventListener("keydown", (e) => {
+    // Niet het venster versturen of sluiten: dit veld gaat voor.
+    if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); sluit(true); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sluit(false); }
+  });
+  veld.addEventListener("blur", () => sluit(true));
+}
+
 /* Na een vinkje of een weggehaald punt: de pagina opnieuw, en staat dezelfde
    afspraak open in het venster, dan het blok daarin ook. Anders zie je je
    vinkje pas na het sluiten. */
@@ -10907,7 +10953,9 @@ function pointsBlock(m) {
       <span style="flex:1;min-width:0">
         ${t ? `<button type="button" class="tsk-t sm2" data-act="edit-task" data-id="${t.id}"
             style="display:block;font-weight:500;line-height:1.45;${af ? doorhalen : ""}">${esc(t.title)}</button>`
-          : `<span class="sm2" style="display:block;font-weight:500;line-height:1.45;${af ? doorhalen : ""}">${esc(p.text)}</span>`}
+          : `<button type="button" class="tsk-t sm2 ap-tx" data-act="pt-edit" data-id="${p.id}" title="${esc(tr("ap_edit_t"))}"
+              aria-label="${esc(tr("ap_edit_a", p.text))}"
+              style="display:block;font-weight:500;line-height:1.45;${af ? doorhalen : ""}">${esc(p.text)}</button>`}
         ${p.why && !af ? `<span class="xs mut" style="display:block;margin-top:2px;line-height:1.5">${esc(p.why)}</span>` : ""}
         ${vast ? `<span class="xs rp-tag" style="display:flex;margin-top:2px;color:var(--info)">${ico("repeat", "", 11)}${esc(tr("ap_vast_tag"))}</span>` : ""}
         ${bron ? `<span class="xs mut" style="display:block;margin-top:1px;font-style:italic">${esc(bron)}</span>` : ""}
@@ -21735,6 +21783,7 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "pt-add": pointDialog(id); break;
+    case "pt-edit": pointEdit(el); break;
     case "pt-toggle": {
       const p = DB.agendaPoints.find((x) => x.id === id); if (!p) break;
       p.status = p.status === "done" ? "open" : "done";
