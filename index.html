@@ -2118,6 +2118,44 @@ dialog.paneel::backdrop{background:rgba(16,29,79,.3);backdrop-filter:none}
 .tbar{background:var(--verloop);border:0;border-radius:16px 16px 16px 36px;
   --navy-muted:rgba(255,255,255,.88);--navy-border:rgba(255,255,255,.26)}
 .tb-main:hover{background:rgba(255,255,255,.12)}
+
+/* ---- het taakpaneel: eerst lezen, dan wijzigen ---------------------------
+   Feiten als tegels, de score in balkjes van één kleur met het getal erbij,
+   en de stappen als ronde vinkjes. Daaronder pas het formulier. */
+.dlg-h .hero-tag{position:relative;margin-bottom:10px}
+.tk-sam{display:grid;gap:16px}
+.tk-feiten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tk-feit{min-width:0;padding:10px 14px 12px 16px;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:12px 12px 12px 22px}
+.tk-feit.breed{grid-column:1/-1}
+.tk-feit span{display:block;font-size:11.5px;color:var(--ink-2)}
+.tk-feit b{display:block;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}
+.tk-feit.sig b{color:var(--signal-text)}
+.tk-blok-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.tk-blok-h .eyebrow-mono{margin:0}
+.tk-score-n{font-family:var(--font-display);font-weight:800;font-size:26px;line-height:1}
+.tk-bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;font-size:12.5px}
+.tk-bar{height:8px;border-radius:var(--r-pill);background:var(--surface-3);overflow:hidden}
+.tk-bar i{display:block;height:100%;border-radius:var(--r-pill);background:var(--primary);
+  transition:width var(--t-slow) var(--ease)}
+.tk-pt{font-size:11.5px;color:var(--ink-2);text-align:right}
+.tk-kop{margin:8px 0 -2px;padding-top:16px;border-top:1px solid var(--border)}
+#tk-stappen{margin-top:4px}
+.st-l{display:grid;gap:2px}
+.st-r{display:flex;align-items:center;gap:10px;min-height:32px}
+.st-ck{width:20px;height:20px;flex:0 0 auto;padding:0;border-radius:50%;border:1.5px solid var(--axis);
+  background:var(--surface);color:transparent;display:grid;place-items:center;cursor:pointer;
+  transition:background var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease)}
+.st-ck:hover{border-color:var(--accent)}
+.st-r.af .st-ck{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.st-t{flex:1;min-width:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.st-r.af .st-t{color:var(--ink-2);text-decoration:line-through}
+.st-x{width:26px;height:26px;flex:0 0 auto;padding:0;border:0;border-radius:50%;background:none;
+  color:var(--ink-2);display:grid;place-items:center;cursor:pointer;opacity:.6}
+.st-x:hover,.st-x:focus-visible{opacity:1;background:var(--surface-2);color:var(--ink)}
+.st-nieuw{display:flex;gap:8px;margin-top:6px}
+.st-nieuw .btn{height:34px}
+@media (max-width:420px){.tk-feiten{grid-template-columns:minmax(0,1fr)}}
 </style>
 
 <div class="app">
@@ -3390,6 +3428,15 @@ const STR = {
   dl_task_d:["Linking a task to a project or goal raises its priority score.",
              "Een taak koppelen aan een project of doel verhoogt de prioriteitsscore."],
   dl_create_task:["Create task","Taak aanmaken"], dl_save_changes:["Save changes","Wijzigingen opslaan"],
+  /* het taakpaneel: samenvatting, score en stappen */
+  tk_nodue:["No deadline","Geen deadline"], tk_est:["Estimate","Schatting"],
+  tk_spent:["{0} spent","{0} besteed"], tk_spent_of:["{0} spent of {1}","{0} besteed van {1}"],
+  tk_goal:["Contributes to","Draagt bij aan"],
+  tk_score:["Priority score","Prioriteitsscore"], tk_of:["{0} of {1}","{0} van {1}"],
+  tk_steps:["Steps","Stappen"], tk_steps_n:["{0} of {1} done","{0} van {1} klaar"],
+  tk_step_ph:["Add a step…","Stap toevoegen…"], tk_step_add:["Add","Toevoegen"],
+  tk_step_done:["Tick off step","Stap afvinken"], tk_step_del:["Remove step","Stap verwijderen"],
+  tk_edit:["Edit","Bewerken"],
   dl_title:["Title","Titel"], dl_notes:["Notes","Notities"], dl_due:["Due date","Deadline"],
   dl_est:["Estimate (minutes)","Schatting (minuten)"], dl_energy:["Energy","Type werk"],
   dl_deep:["Deep work","Diep werk"], dl_shallow:["Shallow","Oppervlakkig"],
@@ -4505,16 +4552,23 @@ function urgency(due) {
   if (d <= 21) return .15;
   return .05;
 }
-function scoreTask(t) {
-  if (t.status === "done") return 0;
+/* De score per onderdeel: [tekstsleutel, punten, maximum]. Het taakpaneel
+   laat hiermee zien waar een score vandaan komt; scoreTask telt ze op, zodat
+   de balkjes en het getal nooit uit elkaar kunnen lopen. */
+function scoreParts(t) {
   const proj = t.projectId ? DB.projects.find((p) => p.id === t.projectId) : null;
   const sv = proj ? proj.strategicValue : 0;
-  const raw =
-    urgency(t.dueDate) * W.urgency +
-    (FLAG[t.priority] ?? .45) * W.flag +
-    (sv > 0 ? ((sv - 1) / 4) * W.strategic : 0) +
-    (t.goalId ? W.goal : 0) +
-    (MOMENTUM[t.status] ?? 0) * W.momentum;
+  return [
+    ["s_w_urg", urgency(t.dueDate) * W.urgency, W.urgency],
+    ["s_w_flag", (FLAG[t.priority] ?? .45) * W.flag, W.flag],
+    ["s_w_str", sv > 0 ? ((sv - 1) / 4) * W.strategic : 0, W.strategic],
+    ["s_w_goal", t.goalId ? W.goal : 0, W.goal],
+    ["s_w_mom", (MOMENTUM[t.status] ?? 0) * W.momentum, W.momentum],
+  ];
+}
+function scoreTask(t) {
+  if (t.status === "done") return 0;
+  const raw = scoreParts(t).reduce((s, p) => s + p[1], 0);
   return Math.round(clamp(raw, 0, 100) * 100) / 100;
 }
 /* Een stoplicht: hoog is rood, midden oranje, laag groen. Grijs voor de
@@ -10893,6 +10947,8 @@ function taskRepeat(t) {
     priority: t.priority || "medium", energy: t.energy || "shallow", dueDate: due,
     estimate: t.estimate ?? null, projectId: t.projectId || null, subId: t.subId || null,
     goalId: t.goalId || null, waitingOn: "", repeat: t.repeat, repeatDom: t.repeatDom || null,
+    // De stappen gaan mee naar de volgende keer, maar weer open.
+    steps: (t.steps || []).map((s) => ({ id: uid(), text: s.text, done: false })),
     createdAt: TODAY(), completedAt: null };
   DB.tasks.unshift(nieuw);
   t.repeatNextId = nieuw.id;
@@ -17800,7 +17856,8 @@ function peekVerversen() {
 }
 
 function openDialog({ title, desc = "", body, submit = "Save", del = null, onSubmit,
-                     danger = false, delLabel = "", wide = false, cancelLabel = "", side = false }) {
+                     danger = false, delLabel = "", wide = false, cancelLabel = "", side = false,
+                     tag = "" }) {
   onSubmitFn = onSubmit; onDeleteFn = del;
   // showModal() throws if the dialog is already open, e.g. opening a task
   // straight from the search panel.
@@ -17812,7 +17869,7 @@ function openDialog({ title, desc = "", body, submit = "Save", del = null, onSub
   // Een paneel vanaf rechts in plaats van een venster in het midden.
   dlg.classList.toggle("paneel", Boolean(side));
   dlg.innerHTML = `<form id="dlg-form" method="dialog">
-    <div class="dlg-h"><h2 class="dlg-t">${esc(title)}</h2>
+    <div class="dlg-h">${tag ? `<span class="hero-tag">${esc(tag)}</span>` : ""}<h2 class="dlg-t">${esc(title)}</h2>
       ${desc ? `<p class="card-d">${esc(desc)}</p>` : ""}
       <button type="button" class="dlg-x" id="dlg-x" aria-label="Sluiten">${ico("close", "", 16)}</button>
     </div>
@@ -18256,6 +18313,110 @@ function qaSneltoets(e) {
   return !(document.activeElement && document.activeElement.isContentEditable);
 }
 
+/* ---- het taakpaneel -------------------------------------------------------
+   Een taak die je opent, wil je eerst lezen en dan pas wijzigen. Bovenaan
+   staan daarom de feiten, de prioriteitsscore per onderdeel en de stappen;
+   het formulier staat eronder. Bij een nieuwe taak is er nog niets te lezen
+   en begint het paneel met het formulier.
+------------------------------------------------------------------------- */
+function taakSamenvatting(t) {
+  const d = daysUntil(t.dueDate), open = t.status !== "done";
+  const teLaat = open && d !== null && d < 0;
+  const goal = t.goalId ? DB.goals.find((g) => g.id === t.goalId) : null;
+  const est = Number(t.estimate) || 0;
+  const tt = t.id && viewOn("hours") ? taakTijd(t.id) : null;
+  const besteed = tt && tt.min ? fmtH(tt.min) : "";
+  const feit = (label, waarde, cls = "") =>
+    `<div class="tk-feit${cls}"><span>${esc(label)}</span><b>${esc(waarde)}</b></div>`;
+  const score = scoreTask(t), b = band(score);
+  return `<div class="tk-feiten">
+      ${feit(tr("dl_due"), !t.dueDate ? tr("tk_nodue")
+        : teLaat ? tr("tl_late_on", fmtDate(t.dueDate)) : fmtDate(t.dueDate), teLaat ? " sig" : "")}
+      ${feit(tr("tk_est"), est ? (besteed ? tr("tk_spent_of", besteed, fmtH(est)) : fmtH(est))
+        : besteed ? tr("tk_spent", besteed) : "–")}
+      ${feit(tr("tk_goal"), goal ? `${goal.code} · ${goal.title}` : tr("dl_nogoal"), " breed")}
+      ${t.status === "waiting" && String(t.waitingOn || "").trim()
+        ? feit(tr("dl_waiting"), t.waitingOn, " breed") : ""}
+    </div>
+    ${open ? `<div class="tk-blok">
+      <div class="tk-blok-h"><span class="eyebrow-mono">${esc(tr("tk_score"))}</span>
+        <span class="row" style="gap:8px"><span class="badge ${b[1]}">${esc(lbl(b[0]))}</span>
+          <b class="tk-score-n tab">${Math.round(score)}</b></span></div>
+      <div class="tk-bars">${scoreParts(t).map(([k, v, max]) => `<span>${esc(tr(k))}</span>
+        <span class="tk-bar"><i style="width:${Math.round((v / max) * 100)}%"></i></span>
+        <span class="tk-pt tab">${esc(tr("tk_of", Math.round(v), max))}</span>`).join("")}</div>
+    </div>` : ""}`;
+}
+/* Een stap is één regel met een rondje. Wat je hier aanvinkt of toevoegt,
+   gaat pas mee als je het paneel opslaat - net als de rest van het formulier. */
+const stapRij = (s) => `<li class="st-r${s.done ? " af" : ""}" data-id="${esc(s.id)}">
+    <button type="button" class="st-ck" role="checkbox" aria-checked="${Boolean(s.done)}"
+      aria-label="${esc(tr("tk_step_done"))}">${ico("check", "", 12)}</button>
+    <span class="st-t">${esc(s.text)}</span>
+    <button type="button" class="st-x" aria-label="${esc(tr("tk_step_del"))}">${ico("close", "", 13)}</button></li>`;
+const stappenHtml = (steps) => `<div class="tk-blok" id="tk-stappen">
+    <div class="tk-blok-h"><span class="eyebrow-mono">${esc(tr("tk_steps"))}</span>
+      <span class="xs mut" id="tk-st-n"></span></div>
+    <ul class="st-l">${steps.map(stapRij).join("")}</ul>
+    <div class="st-nieuw"><input class="inp" id="tk-st-in" maxlength="200"
+        placeholder="${esc(tr("tk_step_ph"))}" aria-label="${esc(tr("tk_step_ph"))}">
+      <button type="button" class="btn sm outline" id="tk-st-add">${esc(tr("tk_step_add"))}</button></div>
+  </div>`;
+/* Wat er nu in het paneel staat, plus een stap die nog in het invoerveld
+   stond: wie typt en meteen opslaat, bedoelde die stap ook. */
+function leesStappen(vorm) {
+  const uit = [...vorm.querySelectorAll("#tk-stappen .st-r")].map((r) => ({
+    id: r.dataset.id, text: r.querySelector(".st-t").textContent, done: r.classList.contains("af") }));
+  const inp = vorm.querySelector("#tk-st-in"), rest = inp ? inp.value.trim() : "";
+  if (rest) uit.push({ id: uid(), text: rest, done: false });
+  return uit;
+}
+const taakPaneelBody = (task, t, velden) => task
+  ? `<div class="tk-sam" id="tk-sam">${taakSamenvatting(t)}</div>${stappenHtml(t.steps || [])}
+     <p class="eyebrow-mono tk-kop">${esc(tr("tk_edit"))}</p>${velden}`
+  : velden + stappenHtml([]);
+function taakPaneelKoppel(vorm, task) {
+  const box = vorm.querySelector("#tk-stappen");
+  if (box) {
+    const lijst = box.querySelector(".st-l"), inp = box.querySelector("#tk-st-in"), tel = box.querySelector("#tk-st-n");
+    const telOp = () => {
+      const n = lijst.children.length;
+      tel.textContent = n ? tr("tk_steps_n", lijst.querySelectorAll(".af").length, n) : "";
+    };
+    const voegToe = () => {
+      const tekst = inp.value.trim();
+      if (!tekst) return;
+      lijst.insertAdjacentHTML("beforeend", stapRij({ id: uid(), text: tekst, done: false }));
+      inp.value = ""; inp.focus(); telOp();
+    };
+    box.addEventListener("click", (e) => {
+      const r = e.target.closest(".st-r");
+      if (r && e.target.closest(".st-ck")) {
+        r.querySelector(".st-ck").setAttribute("aria-checked", r.classList.toggle("af")); telOp();
+      } else if (r && e.target.closest(".st-x")) { r.remove(); telOp(); }
+      else if (e.target.closest("#tk-st-add")) voegToe();
+    });
+    // Enter in het stapveld voegt de stap toe; het slaat het paneel niet op.
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); voegToe(); } });
+    telOp();
+  }
+  if (!task) return;
+  /* De samenvatting rekent mee terwijl je wijzigt: een doel of een eerdere
+     deadline kiezen laat meteen zien wat dat met de score doet. */
+  const sam = vorm.querySelector("#tk-sam"), form = vorm.querySelector("#dlg-form");
+  const kop = vorm.querySelector(".dlg-t"), label = vorm.querySelector(".dlg-h .hero-tag");
+  form.addEventListener("change", () => {
+    const f = leesDlg(), s = f.subId ? subOf(f.subId) : null;
+    sam.innerHTML = taakSamenvatting({ ...task, status: f.status, priority: f.priority,
+      dueDate: f.dueDate || null, estimate: f.estimate, goalId: f.goalId || null,
+      projectId: (s && s.projectId) || f.projectId || null, waitingOn: f.waitingOn || "" });
+    if (label) label.textContent = lbl(meta(STATUSES, f.status)[1]);
+  });
+  form.querySelector('[name="title"]').addEventListener("input", (e) => {
+    kop.textContent = e.target.value.trim() || task.title;
+  });
+}
+
 function taskDialog(task, defaults = {}) {
   const t = task || {
     // Een voorgestelde taak komt met zijn tekst al ingevuld binnen.
@@ -18266,9 +18427,14 @@ function taskDialog(task, defaults = {}) {
   // Op welke agenda deze taak nu staat, als hij nog besproken moet worden.
   const apNu = task ? ((pointForTask(task.id) || {}).meetingId || "") : "";
   const apKeuze = agendaOptions(apNu, [t.title, t.waitingOn].join(" "), t.projectId);
+  const proj = t.projectId ? DB.projects.find((p) => p.id === t.projectId) : null;
+  const sub = t.subId ? subOf(t.subId) : null;
   openDialog({
-    title: task ? tr("dl_task_edit") : tr("dl_task_new"),
-    desc: tr("dl_task_d"),
+    /* Een bestaande taak heet in de kop zoals hij heet, met zijn status
+       erboven en zijn project eronder. */
+    title: task ? t.title : tr("dl_task_new"),
+    tag: task ? lbl(meta(STATUSES, t.status)[1]) : "",
+    desc: task && proj ? [proj.name, sub && sub.name].filter(Boolean).join(" · ") : tr("dl_task_d"),
     side: true,
     submit: task ? tr("dl_save_changes") : tr("dl_create_task"),
     delLabel: task ? tr("conf_del_task") : "",
@@ -18277,7 +18443,7 @@ function taskDialog(task, defaults = {}) {
       DB.tasks = DB.tasks.filter((x) => x.id !== task.id);
       save(); render(); toast(tr("dl_deleted"), true);
     } : null,
-    body: field(tr("dl_title"), `<input class="inp" name="title" required maxlength="300" value="${esc(t.title)}"
+    body: taakPaneelBody(task, t, field(tr("dl_title"), `<input class="inp" name="title" required maxlength="300" value="${esc(t.title)}"
         placeholder="e.g. Prepare Copilot rollout session for the audit teams">`) +
       `<div class="f2">
         ${field(tr("th_status"), `<select class="inp" name="status">${opts(STATUSES, t.status)}</select>`)}
@@ -18305,10 +18471,11 @@ function taskDialog(task, defaults = {}) {
         </div>`;
       })() : "") +
       workDayPicker(t) +
-      field(tr("dl_notes"), `<textarea class="inp" name="notes" rows="3" placeholder="Context, links, next step…">${esc(t.notes)}</textarea>`),
+      field(tr("dl_notes"), `<textarea class="inp" name="notes" rows="3" placeholder="Context, links, next step…">${esc(t.notes)}</textarea>`)),
     onSubmit: (f) => {
       if (!f.title.trim()) return false;
       const patch = {
+        steps: leesStappen(dlg),
         title: f.title.trim(), notes: f.notes, status: f.status, priority: f.priority, energy: f.energy,
         dueDate: f.dueDate || null, estimate: f.estimate === "" ? null : Number(f.estimate),
         projectId: f.projectId || null, goalId: f.goalId || null, waitingOn: f.waitingOn || "",
@@ -18351,6 +18518,7 @@ function taskDialog(task, defaults = {}) {
     },
   });
   subVeldenKoppel(dlg);
+  taakPaneelKoppel(dlg, task);
 }
 
 function projectDialog(project) {
