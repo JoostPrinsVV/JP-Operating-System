@@ -1967,6 +1967,157 @@ a.btn{text-decoration:none}
 
 kbd{font-family:var(--mono);font-size:10px;background:var(--surface-2);border:1px solid var(--border);
   border-radius:4px;padding:1px 4px}
+
+/* ============================================================================
+   Huisstijl 2026
+   Deze laag zet de Visser & Visser-stijl van 2026 over de app heen, uit
+   dezelfde bron als de offertestraat: het verloop (donkerblauw met een
+   turquoise gloed rechtsboven en een rode linksonder), de dunne lijnvorm, de
+   grote ronde hoek linksonder en het kopfont.
+
+   Het verloop staat op wat je aankijkt als je binnenkomt of iets opent - het
+   menu, het blok bovenaan het dashboard, de kop van een venster, de
+   timerband. Niet op de werkpagina's zelf: daar zit je de hele dag, en die
+   blijven licht en rustig. Schaduwen blijven weg.
+
+   Hij staat als laatste in het stijlblad, zodat hij wint van wat erboven
+   staat zonder dat daar iets hoeft te veranderen.
+   ========================================================================== */
+/* Het kopfont van de huisstijl. Ontbreekt het bestand, dan valt elke kop
+   terug op Georgia, zoals het merkplatform voorschrijft. */
+@font-face{font-family:"Blacker Pro Display";src:url("fonts/BlackerProDisplay.woff2") format("woff2");
+  font-weight:200 900;font-style:normal;font-display:swap}
+:root{
+  --bg:#F1F8FA; --surface-2:#F1F8FA; --surface-3:#E3EEF2; --border:#DCE7EA; --grid:#E6EEF1;
+  --r-input:10px;
+  --verloop:
+    radial-gradient(ellipse 55% 65% at 26% 108%,#FF0044 0%,rgba(239,23,77,.6) 28%,rgba(239,23,77,0) 68%),
+    radial-gradient(ellipse 55% 70% at 88% -12%,#00898C 0%,rgba(0,137,140,.55) 35%,rgba(0,137,140,0) 72%),
+    linear-gradient(160deg,#03204F 0%,#0B1B4F 45%,#1E0B3E 75%,#290A32 100%);
+  --verloop-staand:
+    radial-gradient(ellipse 150% 26% at 30% 104%,rgba(239,23,77,.62) 0%,rgba(239,23,77,0) 72%),
+    radial-gradient(ellipse 150% 28% at 85% -6%,rgba(0,137,140,.75) 0%,rgba(0,137,140,0) 72%),
+    linear-gradient(180deg,#03204F 0%,#0B1B4F 55%,#290A32 100%);
+  /* De lijnvorm: een pilaar als dunne omtrek, schuin in beeld. */
+  --lijn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Crect x='-150' y='40' width='440' height='240' rx='120' fill='none' stroke='%2300B49C' stroke-width='1.4' transform='rotate(45 70 160)'/%3E%3C/svg%3E");
+  /* De hoek linksonder, in drie maten: tegel, kaart en groot vlak. */
+  --hoek-s:14px 14px 14px 24px; --hoek-m:14px 14px 14px 32px; --hoek-l:18px 18px 18px 48px;
+}
+
+/* ---- menu: het staande verloop ------------------------------------------
+   Op het verloop is grijsblauw te zwak, zeker onderin waar het rood wordt;
+   daarom is alle tekst in het menu wit. Het tabblad waar je bent is een witte
+   pil, zoals het menu van de offertepagina. */
+.rail{background:var(--verloop-staand);border-right:0;
+  --navy-muted:rgba(255,255,255,.88);--navy-border:rgba(255,255,255,.24)}
+.nav-label{opacity:1}
+.nav-btn{border-radius:var(--r-pill)}
+.nav-btn:hover,.brand:hover,.rail-toggle:hover{background:rgba(255,255,255,.13)}
+.nav-btn[aria-current="page"]{background:#fff;color:var(--vv-donkerblauw);font-weight:700}
+.nav-btn[aria-current="page"]::before{display:none}
+.brand-mark{background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.who-av{background:#fff;color:var(--vv-donkerblauw);font-weight:700}
+
+/* ---- paginakop ----------------------------------------------------------- */
+.topbar{border-bottom-color:transparent}
+.topbar .btn.icon.ghost{background:var(--surface);border-color:var(--border)}
+.topbar .btn.icon.ghost:hover{border-color:var(--ink)}
+.page-h{padding-bottom:0}
+.page-h::after{display:none}
+.page-t{font-family:var(--font-display);font-weight:800;font-size:32px;letter-spacing:-.005em;line-height:1.15}
+.page-d{font-size:13px}
+.eyebrow-mono,.jmp-g{font-family:var(--font);font-size:11px;letter-spacing:.1em;color:var(--accent-text)}
+
+/* ---- vlakken: vlak, met de ronde hoek linksonder ------------------------- */
+.card,.tlist,.tbl-wrap{border-radius:var(--hoek-m)}
+.tile,.tsum-c,.empty,.db-mini,.fbar{border-radius:var(--hoek-s)}
+/* De donkere kop van een dichtgeklapte kaart volgt de hoek van zijn kaart. */
+.sug-fold[aria-expanded="false"]{border-radius:13px 13px 13px 31px}
+.card-h .pilaar{display:none}
+.tile::after{display:none}
+.tile-v,.tsum-t{font-family:var(--font-display);font-weight:800;letter-spacing:0}
+.tile-v{font-size:30px}
+.tsum-t{font-size:19px}
+.badge{border-radius:var(--r-pill);padding:2px 10px}
+.toast{background:var(--verloop);border-radius:var(--hoek-s);padding:11px 18px 11px 20px}
+
+/* ---- het blok bovenaan het dashboard -------------------------------------
+   Begroeting, de dag in één zin, en de vier tellers. De tellers zijn hier
+   glas op het verloop; wat aan staat wordt wit, zodat je het in één blik
+   terugvindt. Rood alleen op het icoon van wat te laat is. */
+.hero{position:relative;overflow:hidden;background:var(--verloop);color:#fff;
+  border-radius:16px 16px 16px 56px;padding:30px 34px 30px 42px;margin-bottom:16px;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.hero::before{content:"";position:absolute;right:20%;top:-150px;width:380px;height:380px;
+  background:var(--lijn) center/contain no-repeat;transform:scaleX(-1);pointer-events:none}
+.hero-top{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;
+  justify-content:space-between;gap:18px}
+.hero-tag{display:inline-flex;padding:3px 14px;border-radius:var(--r-pill);
+  background:var(--vv-turquoise);color:var(--vv-donkerblauw);font-size:12px;font-weight:700}
+.hero-t{font-family:var(--font-display);font-weight:800;font-size:38px;line-height:1.1;
+  letter-spacing:-.005em;margin:14px 0 8px;color:#fff}
+/* Een eigen regel voor de kop: als inline-blok schoof hij naast het datumlabel. */
+.hero-t.page-t-edit{display:flex}
+.hero-d{font-size:15px;line-height:1.5;max-width:62ch;color:#fff}
+.hero-acts{display:flex;flex-wrap:wrap;gap:8px}
+.hero .btn{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.45);font-weight:700}
+.hero .btn:hover{background:rgba(255,255,255,.22);border-color:#fff;filter:none}
+.hero .btn.wit{background:#fff;color:var(--vv-donkerblauw);border-color:#fff}
+.hero .btn.wit:hover{background:#E7EBF3;border-color:#E7EBF3}
+.hero .btn:focus-visible,.hero .tile:focus-visible,.hero .page-pen:focus-visible{outline-color:#fff}
+.hero .page-pen{color:#fff}
+.hero .page-pen:hover{color:#fff;background:rgba(255,255,255,.16)}
+.hero .tiles{position:relative;margin:24px 0 0}
+.hero .tile{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.3);color:#fff;
+  border-radius:14px 14px 14px 26px}
+.hero .tile :is(.tile-l,.tile-u,.tile-hint,.mut){color:#fff}
+.hero .ico-tile{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+.hero .tile.sig .ico-tile{background:var(--vv-rood);box-shadow:none}
+.hero button.tile:hover{background:rgba(255,255,255,.18);border-color:#fff}
+.hero button.tile[aria-pressed="true"]{background:#fff;border-color:#fff;color:var(--vv-donkerblauw)}
+.hero button.tile[aria-pressed="true"] :is(.tile-l,.tile-u,.tile-hint){color:var(--vv-donkerblauw)}
+.hero button.tile[aria-pressed="true"]:not(.sig) .ico-tile{box-shadow:inset 0 0 0 1px var(--vv-donkerblauw)}
+@media (max-width:700px){
+  .hero{padding:22px 18px 22px 24px;border-radius:14px 14px 14px 40px}
+  .hero-t{font-size:28px}
+  .hero::before{right:-120px}
+}
+
+/* ---- vensters -------------------------------------------------------------
+   De kop van elk venster draagt het verloop, met de titel in het kopfont. Een
+   venster scrolt zelf als het lang is; de ronde hoek knipt de inhoud mee af. */
+dialog{border-radius:var(--hoek-l)}
+.dlg-h{position:relative;overflow:hidden;background:var(--verloop);color:#fff;border-bottom:0;
+  border-radius:0 0 0 30px;padding:20px 60px 22px 24px}
+.dlg-h::before{content:"";position:absolute;right:-70px;top:-170px;width:320px;height:320px;
+  background:var(--lijn) center/contain no-repeat;pointer-events:none}
+.dlg-t{position:relative;font-family:var(--font-display);font-weight:800;font-size:23px;
+  letter-spacing:0;line-height:1.2}
+.dlg-h .card-d{position:relative;color:#fff;font-size:12.5px;margin-top:5px}
+.dlg-x{top:16px;right:16px;width:32px;height:32px;border-radius:50%;color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
+.dlg-x:hover{background:rgba(255,255,255,.18);color:#fff}
+.dlg-x:focus-visible{outline-color:#fff}
+.dlg-b{padding:18px 24px}
+.dlg-f{padding:14px 24px 20px;border-top:0}
+/* Een taak opent als paneel vanaf rechts, over de volle hoogte: het formulier
+   is lang, en zo blijft de lijst waar je vandaan komt ernaast in beeld. */
+dialog.paneel{margin:0 0 0 auto;width:min(560px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;
+  border-radius:28px 0 0 28px;animation:paneel-in var(--t-slow) var(--ease)}
+dialog.paneel form{min-height:100%;display:flex;flex-direction:column}
+dialog.paneel .dlg-h{border-radius:0 0 0 40px;padding-top:24px}
+dialog.paneel .dlg-b{flex:1 1 auto;overflow:visible}
+dialog.paneel .dlg-f{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);
+  padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+/* Achter een paneel blijft de pagina leesbaar: gedimd, niet vervaagd. */
+dialog.paneel::backdrop{background:rgba(16,29,79,.3);backdrop-filter:none}
+@keyframes paneel-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+@media (max-width:600px){dialog.paneel{border-radius:0}}
+
+/* ---- lopende timer: een band in het verloop ------------------------------ */
+.tbar{background:var(--verloop);border:0;border-radius:16px 16px 16px 36px;
+  --navy-muted:rgba(255,255,255,.88);--navy-border:rgba(255,255,255,.26)}
+.tb-main:hover{background:rgba(255,255,255,.12)}
 </style>
 
 <div class="app">
@@ -2214,6 +2365,7 @@ const STR = {
 
   /* dashboard */
   hello:["Good to see you","Fijn dat je er bent"],
+  db_hero_q:["What counts today?","Wat telt vandaag?"],
   due_today:["Due today","Deadline vandaag"], in_progress:["In progress","Onderhanden"],
   committed7:["Committed next 7 days","Ingepland komende 7 dagen"], inbox:["Inbox","Inbox"],
   nothing_overdue:["Nothing overdue","Niets te laat"], needs_triage:["Needs triage","Moet gesorteerd"],
@@ -5567,6 +5719,25 @@ function pageHead(title, desc, actions = "") {
   </div><div class="row wrap">${actions}</div></div>`;
 }
 
+/* De kop van het dashboard: geen streep met een titel, maar een blok in het
+   verloop van de huisstijl. Hij neemt de plek van pageHead in en doet daarom
+   hetzelfde met RENAMABLE: een eigen naam voor het tabblad vervangt de groet,
+   en het potloodje om hem te hernoemen blijft. */
+function dashHero(title, tag, sub, actions = "", tiles = "") {
+  const key = RENAMABLE; RENAMABLE = null;
+  const own = key ? String(((DB.profile || {}).viewNames || {})[key] || "").trim() : "";
+  return `<section class="hero">
+    <div class="hero-top"><div style="min-width:0;flex:1 1 380px">
+      <span class="hero-tag">${esc(tag)}</span>
+      <h1 class="hero-t${key ? " page-t-edit" : ""}">${esc(own || title)}${key
+        ? `<button class="page-pen" data-act="rename-view" data-v="${key}"
+            title="${esc(tr("v_rename"))}" aria-label="${esc(tr("v_rename"))}">${ico("pencil", "", 13)}</button>` : ""}</h1>
+      ${sub ? `<p class="hero-d">${esc(sub)}</p>` : ""}
+    </div><div class="hero-acts">${actions}</div></div>
+    ${tiles}
+  </section>`;
+}
+
 function renameViewDialog(v) {
   const names = (DB.profile.viewNames = DB.profile.viewNames || {});
   const fallback = tr(TITLE_KEY[v] || "nav_dashboard");
@@ -5958,7 +6129,10 @@ function viewDashboard() {
   const layout = dashLayout();
   const pick = (c) => layout.filter((b) => b.col === c).map((b) => ({ key: b.key, html: B[b.key] || "" }))
     .filter((x) => x.html);
-  const top = pick("top").map((x) => x.html);
+  /* De tellers horen in het blok bovenaan zolang ze bij "Bovenaan" staan.
+     Wie ze verbergt, houdt het blok over zonder tellers. */
+  const heroTiles = layout.some((b) => b.key === "tiles" && b.col === "top") ? B.tiles : "";
+  const top = pick("top").filter((x) => !(heroTiles && x.key === "tiles")).map((x) => x.html);
 
   /* Een rij: blokken naast elkaar en even hoog. Focus krijgt meer breedte,
      want daar staat de meeste tekst; meer dan drie naast elkaar wordt te
@@ -6022,15 +6196,27 @@ function viewDashboard() {
 
   const rijen = rij("today", pick("today")) + rij("follow", pick("follow")) + verderHtml;
 
-  return pageHead(first ? `${tr("hello")}, ${first}` : tr("nav_dashboard"),
-    dateLine,
+  /* Het blok bovenaan: de groet van het moment met de vraag van de dag, en
+     daaronder je dag in één zin - dezelfde telling als de dagbriefing. */
+  const uur = new Date().getHours();
+  const groet = tr(uur < 12 ? "dbb_hi_m" : uur < 18 ? "dbb_hi_a" : "dbb_hi_e");
+  const dagZin = [
+    viewOn("meetings") ? (meetingsToday.length
+      ? tr(meetingsToday.length === 1 ? "dbb_s_m1" : "dbb_s_m", meetingsToday.length) : tr("dbb_s_m0")) : "",
+    viewOn("tasks") && w.dueToday ? tr(w.dueToday === 1 ? "dbb_s_t1" : "dbb_s_t", w.dueToday) : "",
+    viewOn("tasks") && w.overdue ? tr("dbb_s_late", w.overdue) : "",
+  ].filter(Boolean).join(" · ");
+
+  return dashHero(`${groet}${first ? `, ${first}` : ""}. ${tr("db_hero_q")}`,
+    `${dateLine} · ${tr("db_m_week", isoWeekNo(mondayOf()))}`, dagZin,
     /* Dezelfde knop als op de agendapagina: alles uit je map opnieuw inlezen.
        Hij staat hier omdat dit de pagina is waar je begint. */
-    `${FS_OK && AGENDA_DIR ? `<button class="btn sm ghost" data-act="agenda-read"
+    `${viewOn("meetings") ? `<button class="btn sm wit" data-act="dagbriefing">${ico("sun")} ${esc(tr("dbb_btn"))}</button>` : ""}
+     ${FS_OK && AGENDA_DIR ? `<button class="btn sm" data-act="agenda-read"
         title="${esc(tr("sy_refresh_d"))}">${ico("refresh")} ${esc(tr("sy_refresh"))}</button>` : ""}
-     ${viewOn("meetings") ? `<button class="btn sm outline" data-act="dagbriefing">${ico("sun")} ${esc(tr("dbb_btn"))}</button>` : ""}
-     <button class="btn sm ghost" data-act="dash-setup">${ico("dashboard")} ${esc(tr("db_setup"))}</button>
-     ${viewOn("review") ? `<button class="btn sm outline" data-nav="review">${ico("review")} ${esc(tr("nav_review"))}</button>` : ""}`) +
+     <button class="btn sm" data-act="dash-setup">${ico("dashboard")} ${esc(tr("db_setup"))}</button>
+     ${viewOn("review") ? `<button class="btn sm" data-nav="review">${ico("review")} ${esc(tr("nav_review"))}</button>` : ""}`,
+    heroTiles) +
     agendaStaleBanner() + weekCloseBanner() +
     `<div class="db">${top.join("")}${rijen}</div>` +
     (rijen || top.length ? "" : empty(tr("db_empty"), tr("db_empty_d"),
@@ -6212,9 +6398,12 @@ function tile(label, value, unit, hint, icon, accent, filter) {
       : hint ? `<span class="xs mut">${esc(hint)}</span>` : ""}`;
 
   const style = accent ? ` style="--tile-accent:${accent}"` : "";
-  if (!filter) return `<div class="tile"${style}>${inner}</div>`;
+  /* Een tegel in de signaalkleur krijgt een eigen klasse: op het verloop van
+     het dashboardblok is dat de enige tegel die zijn kleur houdt. */
+  const cls = accent === "var(--signal)" ? "tile sig" : "tile";
+  if (!filter) return `<div class="${cls}"${style}>${inner}</div>`;
 
-  return `<button type="button" class="tile"${style} data-act="${filter.act}" data-v="${filter.v}"
+  return `<button type="button" class="${cls}"${style} data-act="${filter.act}" data-v="${filter.v}"
     aria-pressed="${filter.on}"
     title="${filter.on ? esc(tr("filter_clear")) : `${esc(tr("filter_on"))}: ${esc(label)}`}">${inner}</button>`;
 }
@@ -17611,7 +17800,7 @@ function peekVerversen() {
 }
 
 function openDialog({ title, desc = "", body, submit = "Save", del = null, onSubmit,
-                     danger = false, delLabel = "", wide = false, cancelLabel = "" }) {
+                     danger = false, delLabel = "", wide = false, cancelLabel = "", side = false }) {
   onSubmitFn = onSubmit; onDeleteFn = del;
   // showModal() throws if the dialog is already open, e.g. opening a task
   // straight from the search panel.
@@ -17620,6 +17809,8 @@ function openDialog({ title, desc = "", body, submit = "Save", del = null, onSub
   delete dlg.dataset.peek;
   // Een venster dat een hele pagina samenvat heeft meer breedte nodig.
   dlg.classList.toggle("wide", Boolean(wide));
+  // Een paneel vanaf rechts in plaats van een venster in het midden.
+  dlg.classList.toggle("paneel", Boolean(side));
   dlg.innerHTML = `<form id="dlg-form" method="dialog">
     <div class="dlg-h"><h2 class="dlg-t">${esc(title)}</h2>
       ${desc ? `<p class="card-d">${esc(desc)}</p>` : ""}
@@ -18005,7 +18196,7 @@ function quickDialog(begin = "") {
   if (!viewOn("tasks")) return;
   onSubmitFn = null; onDeleteFn = null;
   if (dlg.open) dlg.close();
-  dlg.classList.remove("wide");
+  dlg.classList.remove("wide", "paneel");
   delete dlg.dataset.peek;
   dlg.innerHTML = `<div class="jmp-h qa-h">
       ${ico("bolt", "", 17)}
@@ -18078,6 +18269,7 @@ function taskDialog(task, defaults = {}) {
   openDialog({
     title: task ? tr("dl_task_edit") : tr("dl_task_new"),
     desc: tr("dl_task_d"),
+    side: true,
     submit: task ? tr("dl_save_changes") : tr("dl_create_task"),
     delLabel: task ? tr("conf_del_task") : "",
     del: task ? () => {
@@ -21261,7 +21453,7 @@ function jumpDialog() {
   onSubmitFn = null; onDeleteFn = null;
   if (dlg.open) dlg.close();
   // Wat het vorige venster achterliet, hoort niet bij de zoekbalk.
-  dlg.classList.remove("wide");
+  dlg.classList.remove("wide", "paneel");
   delete dlg.dataset.peek;
   dlg.innerHTML = `<div class="jmp-h zk-h">
       ${ico("search", "ico mut", 17)}

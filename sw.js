@@ -11,16 +11,17 @@
    never leaves the browser; this file only caches the program.
    ========================================================================= */
 
-/* Verhoogd toen het logo veranderde, en opnieuw toen de huisstijlletter erbij
-   kwam: iconen en lettertypen worden cache-eerst geserveerd, dus zonder nieuwe
-   versie blijft de oude versie staan. */
-const VERSION = "joost-os-v3";
+/* Verhoogd toen het logo veranderde, toen de huisstijlletter erbij kwam, en
+   opnieuw bij het kopfont van de huisstijl 2026: iconen en lettertypen worden
+   cache-eerst geserveerd, dus zonder nieuwe versie blijft de oude staan. */
+const VERSION = "joost-os-v4";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./fonts/IBMPlexSans-Regular.woff2",
   "./fonts/IBMPlexSans-Bold.woff2",
+  "./fonts/BlackerProDisplay.woff2",
   "./icon-192.png",
   "./icon-512.png",
   "./icon-maskable-512.png",
