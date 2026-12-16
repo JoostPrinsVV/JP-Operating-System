@@ -311,8 +311,9 @@ wat je in de app maakt, wijzigt of weggooit, gaat naar Outlook. Dat geldt voor:
   klikt.
 
 Uitnodigingen van anderen en afspraken die je in Outlook maakte, blijven van
-Outlook. Deelnemers gaan bewust niet mee: anders stuurt Outlook hun een
-uitnodiging.
+Outlook. Deelnemers gaan standaard niet mee: anders stuurt Outlook hun een
+uitnodiging. Wil je dat juist, dan nodig je per afspraak uit; zie
+[Uitnodigen met deelnemers en Teams](#uitnodigen-met-deelnemers-en-teams).
 
 **Hoe het werkt.** Bij elke wijziging zet de app een klein bestand in
 `/AI operating system/Agenda/Naar Outlook`. De stroom maakt, wijzigt of
@@ -417,6 +418,55 @@ De stroom bouwt de adressen zelf op en gebruikt uit het bestand alleen de
 gegevens van de afspraak. Een bestand in die map kan dus nooit iets anders
 doen dan een afspraak in je eigen agenda maken, wijzigen of verwijderen.
 
+### Uitnodigen met deelnemers en Teams
+
+Open een eigen afspraak die nog moet komen en klik in de kaart **Deelnemers**
+op **Uitnodigen via Outlook**. Je ziet eerst wie de uitnodiging krijgt en
+kiest of er een Teams-vergadering bij moet. Pas na **Verstuur** gaat het
+bestand naar de stroom. Outlook mailt de deelnemers vanuit je eigen agenda en
+maakt de Teams-link.
+
+- **Alleen wie een adres heeft, krijgt een uitnodiging.** Zet deelnemers in
+  het afsprakenvenster als `Naam <adres>`.
+- **De uitnodiging haal je niet terug.** Zodra de stroom het bestand oppakt,
+  is de mail weg.
+- **Een wijziging wacht op je akkoord.** Verschuif of wijzig je een afspraak
+  waarvoor je hebt uitgenodigd, dan staat hij op *Wijziging nog niet
+  verstuurd*. Klik bovenaan de afspraak op **Wijziging versturen**; pas dan
+  krijgen de deelnemers de nieuwe versie.
+- **Verwijderen zegt af.** De app vraagt het eerst.
+- **Met Teams gaat de agendatekst één keer mee**, bij het versturen. Outlook
+  zet daarna het blok met de Teams-link in de tekst, en een wijziging die de
+  tekst vervangt, haalt dat blok weg. Pas je de agenda later aan, doe dat dan
+  in Outlook.
+- **Een reeks nodig je per keer uit.** Elke keer is een losse afspraak in
+  Outlook.
+
+In het bestand staan dan twee dingen extra in `event`:
+
+```json
+"attendees": [
+  { "emailAddress": { "address": "sam@voorbeeld.nl", "name": "Sam de Vries" }, "type": "required" }
+],
+"isOnlineMeeting": true,
+"onlineMeetingProvider": "teamsForBusiness"
+```
+
+**Aan de stroom hoeft niets te veranderen**, zolang `Maken` en `Wijzigen` de
+hele `event` doorgeven zoals hierboven staat.
+
+**Optioneel: de Teams-link meteen terug.** Zonder deze stap komt de link bij
+de volgende agendaronde in de app. Wil je hem al na een paar minuten, vervang
+dan de **Bestandsinhoud** van `Bevestiging` door:
+
+```
+string(setProperty(setProperty(setProperty(setProperty(json('{}'), 'appId', outputs('Verzoek')?['appId']), 'eventId', body('Maken')?['id']), 'iCalUId', body('Maken')?['iCalUId']), 'joinUrl', coalesce(body('Maken')?['onlineMeeting']?['joinUrl'], '')))
+```
+
+**Test:** nodig eerst alleen een collega uit die ervan weet, of een eigen
+tweede adres. Kijk of de uitnodiging aankomt, of de Teams-link werkt, en of
+een verschoven tijd pas na **Wijziging versturen** bij de ander verandert.
+
 ### Wat je in de app ziet
 
 Bij een webinar, en onderaan de pagina van een afspraak:
@@ -428,6 +478,8 @@ Bij een webinar, en onderaan de pagina van een afspraak:
 - *Wacht op je stroom*: na een half uur is het bestand nog niet opgepakt.
   Kijk dan of de stroom aan staat en of de laatste run rood is.
 - *Alleen in de app*: er ging nog niets heen. Klik op **Naar Outlook sturen**.
+- *Wijziging nog niet verstuurd*: je hebt uitgenodigd en daarna iets
+  gewijzigd. Klik op **Wijziging versturen**.
 
 De app kijkt drie en tien minuten na het versturen zelf of de stroom klaar
 is, en verder bij elke keer inlezen.

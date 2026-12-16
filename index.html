@@ -2782,6 +2782,37 @@ const STR = {
           "Nieuwe afspraken blijven in de app. Wat al in Outlook staat, wordt nog wel bijgewerkt."],
   ol_add:["Also put in Outlook","Ook in Outlook zetten"],
   ol_lbl:["Outlook:","Outlook:"],
+  ol_inv_btn:["Invite via Outlook","Uitnodigen via Outlook"],
+  ol_inv_t:["Send invitation","Uitnodiging versturen"],
+  ol_inv_d:["Outlook mails these people an invitation from your own calendar.",
+            "Outlook mailt deze mensen een uitnodiging vanuit je eigen agenda."],
+  ol_inv_teams:["Add a Teams meeting","Teams-vergadering toevoegen"],
+  ol_inv_teams_d:["Outlook makes the link and puts it in the invitation.",
+                  "Outlook maakt de link en zet hem in de uitnodiging."],
+  ol_inv_teams_has:["This appointment already has a link. Tick this only if Outlook should make a Teams meeting as well.",
+                    "Deze afspraak heeft al een link. Vink dit alleen aan als Outlook er ook een Teams-vergadering bij moet maken."],
+  ol_inv_nomail:["No address, gets no invitation: {0}","Geen adres, krijgt geen uitnodiging: {0}"],
+  ol_inv_none:["Nobody here has an e-mail address. Add them with Edit, as Name <address>.",
+               "Niemand hier heeft een e-mailadres. Zet ze erbij via Wijzigen, als Naam <adres>."],
+  ol_inv_note:["The invitation leaves as soon as your flow picks up the file, usually within a few minutes. After that you cannot stop it.",
+               "De uitnodiging gaat weg zodra je stroom het bestand oppakt, meestal binnen een paar minuten. Daarna houd je hem niet meer tegen."],
+  ol_inv_go:["Send to {0} people","Verstuur naar {0} mensen"],
+  ol_inv_go1:["Send to 1 person","Verstuur naar 1 persoon"],
+  ol_inv_sent:["Invitation is on its way to Outlook","Uitnodiging is onderweg naar Outlook"],
+  ol_inv_tag:["Invited","Uitgenodigd"],
+  ol_inv_lbl:["Invited via Outlook: {0}","Uitgenodigd via Outlook: {0}"],
+  ol_inv_teams_tag:["with Teams","met Teams"],
+  ol_inv_upd:["Send change","Wijziging versturen"],
+  ol_inv_upd_t:["Send this change to the attendees?","Deze wijziging naar de deelnemers sturen?"],
+  ol_inv_upd_d:["Outlook mails the attendees an updated invitation. Anyone you removed gets a cancellation.",
+                "Outlook mailt de deelnemers een bijgewerkte uitnodiging. Wie je hebt weggehaald, krijgt een afzegging."],
+  ol_inv_upd_sent:["Change is on its way to Outlook","Wijziging is onderweg naar Outlook"],
+  ol_inv_held:["{0} changed. The attendees do not know yet: open the appointment to send it.",
+               "{0} is gewijzigd. De deelnemers weten het nog niet: open de afspraak om het te versturen."],
+  ol_inv_del:["Delete this appointment and cancel it with the attendees?",
+              "Deze afspraak verwijderen en afzeggen bij de deelnemers?"],
+  ol_hold_d:["You changed this appointment after inviting. Outlook and the attendees still have the old version.",
+             "Je hebt deze afspraak gewijzigd na het uitnodigen. Outlook en de deelnemers hebben nog de oude versie."],
   m_what:["What needs doing","Wat moet er gebeuren"],
   rel_busy:["In progress","Bezig"],
   rel_in_min:["in {0} min","over {0} min"],
@@ -9216,6 +9247,7 @@ function viewMeetingDetail(id) {
   return `<button class="btn sm ghost" data-nav="meetings" style="margin-bottom:8px;padding-left:0">${ico("back", "", 13)} ${esc(tr("m_back"))}</button>` +
   pageHead(m.title, fmtDateTime(m.startsAt),
     `${m.cancelled ? `<span class="badge warning">${esc(tr("m_cancelled"))}</span>` : ""}
+     ${olInvKop(m)}
      <span class="badge neutral">${esc(lbl(kind[1]))}</span>
      ${meetingBooked(m.id)
        ? `<span class="badge success">${ico("check", "", 11)} ${esc(tr("h_book_done"))}</span>`
@@ -9642,9 +9674,12 @@ function attendeeCard(m) {
     }).join("")}
   </ul>`,
     `${list.length} ${tr("m_attendees")}${extern ? ` · ${tr("m_att_extern", extern)}` : ""}`,
-    list.some(attEmail)
+    (olKanUitnodigen(m)
+      ? `<button class="btn sm outline" data-act="ol-invite" data-id="${m.id}">
+           ${ico("meetings", "", 13)} ${esc(tr("ol_inv_btn"))}</button>` : "") +
+    (list.some(attEmail)
       ? `<button class="btn sm ghost" data-act="mail-attendees" data-id="${m.id}">
-           ${ico("send", "", 13)} ${esc(tr("m_att_mailall"))}</button>` : "");
+           ${ico("send", "", 13)} ${esc(tr("m_att_mailall"))}</button>` : ""));
 }
 
 /* De mail die bij deze vergadering hoort. Elke regel vertelt waaróm hij er
@@ -16521,6 +16556,7 @@ const OL_ST = [
   ["sent",    ["Sent to Outlook","Naar Outlook gestuurd"], "info"],
   ["wait",    ["Waiting for your flow","Wacht op je stroom"], "warning"],
   ["local",   ["Only in this app","Alleen in de app"], "warning"],
+  ["hold",    ["Change not sent yet","Wijziging nog niet verstuurd"], "warning"],
   ["gone",    ["Removed from your calendar","Uit je agenda gehaald"], "neutral"],
   ["ignored", ["Not for me","Niet voor mij"], "neutral"],
   ["open",    ["Open","Open"], "neutral"],
@@ -16578,37 +16614,91 @@ const OL_MAP = "Naar Outlook";
 const olSync = () => (DB.olSync = DB.olSync && typeof DB.olSync === "object" ? DB.olSync : {});
 const olAan = () => Boolean(agendaSync().toOutlook);
 
-/* Wat Outlook van een afspraak krijgt, al in de vorm die Microsoft Graph
-   verwacht. Deelnemers gaan bewust niet mee: dan stuurt Outlook ze een
-   uitnodiging, en dat is niet wat je hier vraagt. */
-function olEvent(m) {
-  const utc = (ms) => new Date(ms).toISOString().slice(0, 19);
-  const a = Date.parse(m.startsAt);
+/* ---- uitnodigen ----------------------------------------------------------
+   Een eigen afspraak gaat zonder deelnemers naar Outlook, want met deelnemers
+   stuurt Outlook hun een uitnodiging. Dat gebeurt alleen als je er per
+   afspraak om vraagt: dan krijgt hij m.inv, en gaan de deelnemers met een
+   adres mee - en, als je dat aanvinkt, het verzoek om een Teams-vergadering.
+
+   Vanaf dat moment mailt Outlook de deelnemers ook bij elke wijziging. Daarom
+   gaat een wijziging pas de deur uit na jouw akkoord: olSync()[id].ok is de
+   vingerafdruk waar je ja op zei. Verschilt de afspraak daarvan, dan blijft
+   hij staan tot je op Wijziging versturen klikt.
+------------------------------------------------------------------------- */
+const olTeams = (m) => Boolean(m.inv && m.inv.teams);
+/* Wie een uitnodiging krijgt: wie een adres heeft, elk adres één keer. */
+function olGenodigden(m) {
+  const gezien = new Set();
+  return (m.attendees || []).filter((a) => {
+    const adres = attEmail(a).trim().toLowerCase();
+    if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(adres) || gezien.has(adres)) return false;
+    gezien.add(adres);
+    return true;
+  });
+}
+const olZonderAdres = (m) => (m.attendees || []).filter((a) => attName(a) && !olGenodigden({ attendees: [a] }).length);
+const olKort = (t) => {
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+  return `${(h >>> 0).toString(36)}.${t.length.toString(36)}`;
+};
+
+function olBody(m) {
   const w = m.webinarId && (DB.webinars || []).find((x) => x.id === m.webinarId);
-  const link = m.onlineUrl ? `<a href="${esc(m.onlineUrl)}">${esc(m.onlineUrl)}</a>` : "";
+  // Bij een Teams-uitnodiging zet Outlook de link er zelf in.
+  const link = m.onlineUrl && !olTeams(m) ? `<a href="${esc(m.onlineUrl)}">${esc(m.onlineUrl)}</a>` : "";
   const regels = (w
     ? [w.what && esc(w.what), link, w.source && `${esc(tr("wb_src"))}: ${esc(w.source)}`]
     : [link, m.agenda && esc(m.agenda).replace(/\n/g, "<br>")]).filter(Boolean);
-  const plek = m.location && !/^online$/i.test(m.location) ? m.location : (m.onlineUrl || m.location || "");
+  return { contentType: "HTML", content: regels.map((r) => `<p>${r}</p>`).join("") };
+}
+
+/* Wat Outlook van een afspraak krijgt, al in de vorm die Microsoft Graph
+   verwacht. Deelnemers gaan alleen mee als je hebt uitgenodigd.
+
+   Met Teams hoort de tekst er niet bij: die gaat één keer mee, bij het maken
+   (olWrite). Outlook zet daarna zelf het blok met de Teams-link in de tekst,
+   en een wijziging die de tekst vervangt, haalt dat blok en daarmee de
+   vergadering weg. */
+function olEvent(m) {
+  const utc = (ms) => new Date(ms).toISOString().slice(0, 19);
+  const a = Date.parse(m.startsAt);
+  const teams = olTeams(m);
+  const plek = teams
+    ? (m.location && !/^(online|teams|microsoft teams.*)$/i.test(m.location.trim()) ? m.location : "")
+    : m.location && !/^online$/i.test(m.location) ? m.location : (m.onlineUrl || m.location || "");
   return {
     subject: m.title,
-    body: { contentType: "HTML", content: regels.map((r) => `<p>${r}</p>`).join("") },
+    ...(teams ? {} : { body: olBody(m) }),
     start: { dateTime: utc(a), timeZone: "UTC" },
     end: { dateTime: utc(a + meetingMinutes(m) * 60000), timeZone: "UTC" },
-    // Online staat de link op de plek van de locatie: dan zit hij in elke herinnering.
-    location: { displayName: plek },
+    /* Online staat de link op de plek van de locatie: dan zit hij in elke
+       herinnering. Met Teams en zonder eigen plek vult Outlook hem zelf in. */
+    ...(teams && !plek ? {} : { location: { displayName: plek } }),
     categories: (m.categories || []).slice(0, 8),
     /* Een taakblok is tijd die je vasthoudt: bezet, ook voor wie je agenda
        bekijkt. Alleen bij taakblokken, zodat de vingerafdruk van bestaande
        afspraken niet verandert en ze niet allemaal opnieuw worden verstuurd. */
     ...(m.taskId ? { showAs: "busy" } : {}),
+    ...(m.inv ? { attendees: olGenodigden(m).map((x) => (
+      { emailAddress: { address: attEmail(x).trim(), name: attName(x) }, type: "required" })) } : {}),
+    ...(teams ? { isOnlineMeeting: true, onlineMeetingProvider: "teamsForBusiness" } : {}),
   };
 }
-const olHash = (m) => JSON.stringify(olEvent(m));
+/* De vingerafdruk. Bij deelnemers telt alleen wie hem krijgt, niet hoe de
+   naam geschreven is. */
+function olHash(m) {
+  const e = olEvent(m);
+  if (e.attendees) e.attendees = e.attendees.map((x) => x.emailAddress.address.toLowerCase()).sort();
+  return JSON.stringify(e);
+}
+/* Mag wat er nu staat naar de deelnemers? Zonder uitnodiging altijd. */
+const olAkkoord = (m, hash) => !m.inv || (olSync()[m.id] || {}).ok === olKort(hash || olHash(m));
 const olDoet = (m) => m.ol && !m.cancelled && !isAllDay(m);
 
 function olStatus(m) {
   const s = olSync()[m.id];
+  if (m.inv && !(s && s.hash === olHash(m)) && !olAkkoord(m)) return "hold";
   if (s && s.file) return s.pickedAt ? "picked" : Date.now() - Date.parse(s.sentAt) > 30 * 60000 ? "wait" : "sent";
   if (s && s.next) return "picked";
   if (s && s.eventId && s.hash !== olHash(m)) return "local";       // wijziging nog niet verstuurd
@@ -16648,13 +16738,14 @@ async function olWrite(map, id, action, m, zelfde) {
   const stempel = Date.now().toString(36);
   const naam = zelfde || `${action}-${id}-${stempel}.json`;
   const receipt = (zelfde && s.receipt) || `bevestiging-${id}-${stempel}.json`;
-  const verzoek = { version: 2, action, appId: id, eventId: s.eventId || "", receipt,
-    event: action === "delete" ? null : olEvent(m) };
+  const event = action === "delete" ? null : olEvent(m);
+  if (event && action === "create" && olTeams(m)) event.body = olBody(m);
+  const verzoek = { version: 2, action, appId: id, eventId: s.eventId || "", receipt, event };
   const fh = await map.getFileHandle(naam, { create: true });
   const uit = await fh.createWritable();
   await uit.write(JSON.stringify(verzoek, null, 2));
   await uit.close();
-  Object.assign(s, { file: naam, action, receipt, sentAt: new Date().toISOString(), pickedAt: "", next: "" });
+  Object.assign(s, { file: naam, action, receipt, sentAt: new Date().toISOString(), pickedAt: "", next: "", held: false });
   if (m) s.hash = olHash(m);
 }
 
@@ -16674,6 +16765,7 @@ async function olReconcile(vraag) {
   if (!eigen.length && !Object.keys(st).length) return "ok";
   OL_BUSY = true;
   let geschreven = false, veranderd = false;
+  const vast = [];
   try {
     const map = await olMap(vraag);
     if (typeof map === "string") return map;
@@ -16687,12 +16779,18 @@ async function olReconcile(vraag) {
           await map.removeEntry(s.file);                       // Outlook wist nog van niets
           Object.assign(s, { weg: false, goneAt: "", file: "", action: "" });
         } else if (s.goneAt) {
-          delete st[m.id]; s = null; m.outlookUid = null;      // al weg in Outlook: opnieuw maken
+          // Al weg in Outlook: opnieuw maken. Een uitnodiging vraagt dan opnieuw je akkoord.
+          delete st[m.id]; s = null; m.outlookUid = null;
         } else { s.weg = false; if (s.next === "delete") s.next = ""; }
         veranderd = true;
       }
       const hash = olHash(m);
       if (s && s.hash === hash) continue;
+      // Uitgenodigd: Outlook mailt de deelnemers, dus pas na jouw akkoord.
+      if (!olAkkoord(m, hash)) {
+        if (s && !s.held) { s.held = true; veranderd = true; vast.push(m); }
+        continue;
+      }
       // Het verleden hoeft niet meer naar Outlook, een wijziging erin wel.
       if (!s && Date.parse(m.startsAt) + meetingMinutes(m) * 60000 < nu) continue;
       s = st[m.id] = st[m.id] || {};
@@ -16734,6 +16832,7 @@ async function olReconcile(vraag) {
   } finally {
     if (geschreven || veranderd) olBewaar();
     if (geschreven) olLater();
+    if (vast.length && !vraag) { render(); toast(tr("ol_inv_held", mtgKort(vast[0]))); }
     OL_BUSY = false;
     if (OL_AGAIN) { OL_AGAIN = false; olSoon(false); }
   }
@@ -16767,6 +16866,7 @@ async function olCheck(dir) {
         file: "", action: "", pickedAt: "" });
       const m = DB.meetings.find((x) => x.id === b.appId);
       if (m && s.uid) m.outlookUid = s.uid;
+      if (m && olTeams(m) && !m.onlineUrl && /^https:\/\/\S+$/.test(String(b.joinUrl || ""))) m.onlineUrl = String(b.joinUrl);
       if (s.next) opvolgen = true;
       veranderd = true;
     }
@@ -16812,6 +16912,7 @@ function olVanOutlook(m, e, fileAt) {
   if (eind) m.endsAt = eind;
   m.title = e.title || m.title;
   s.hash = olHash(m);                 // dit kwam uit Outlook, dus niet terugsturen
+  if (m.inv) { s.ok = olKort(s.hash); s.held = false; }
   return true;
 }
 
@@ -16841,15 +16942,94 @@ function olAdopt(e) {
 function olFooter(m) {
   if (m.ol) {
     const st = olStatus(m);
+    const wie = m.inv ? `${olGenodigden(m).length} ${tr("m_attendees")}${olTeams(m) ? ` · ${tr("ol_inv_teams_tag")}` : ""}` : "";
     return `<span class="row wrap" style="gap:6px;align-items:center">${esc(tr("ol_lbl"))}
-      <span title="${esc(st === "wait" ? tr("wb_wait_d") : st === "local" ? tr("wb_local_d") : "")}">${badge(OL_ST, st)}</span>
-      ${st === "local" ? `<button class="btn sm outline" data-act="ol-send" data-id="${m.id}">${ico("send", "", 11)} ${esc(tr("wb_send"))}</button>` : ""}</span>`;
+      <span title="${esc(st === "wait" ? tr("wb_wait_d") : st === "local" ? tr("wb_local_d") : st === "hold" ? tr("ol_hold_d") : "")}">${badge(OL_ST, st)}</span>
+      ${st === "local" ? `<button class="btn sm outline" data-act="ol-send" data-id="${m.id}">${ico("send", "", 11)} ${esc(tr("wb_send"))}</button>` : ""}
+      ${st === "hold" ? `<button class="btn sm outline" data-act="ol-inv-upd" data-id="${m.id}">${ico("send", "", 11)} ${esc(tr("ol_inv_upd"))}</button>` : ""}
+      ${wie ? `<span>${esc(tr("ol_inv_lbl", wie))}</span>` : ""}</span>`;
   }
   if (m.outlookUid) return `${ico("meetings", "", 11)} ${esc(tr("m_imported_tag"))}`;
   const kan = FS_OK && AGENDA_DIR && !m.cancelled && !isAllDay(m) &&
     Date.parse(m.startsAt) + meetingMinutes(m) * 60000 > Date.now();
   return `<span class="row wrap" style="gap:8px;align-items:center">${esc(tr("m_outlook"))}
     ${kan ? `<button class="btn sm outline" data-act="ol-add" data-id="${m.id}">${ico("send", "", 11)} ${esc(tr("ol_add"))}</button>` : ""}</span>`;
+}
+
+/* Uitnodigen kan bij een eigen afspraak die nog moet komen, zodra je
+   agendamap gekoppeld is. Wat uit Outlook kwam, is daar al geregeld. */
+const olKanUitnodigen = (m) => FS_OK && Boolean(AGENDA_DIR) && !m.inv && (!m.outlookUid || Boolean(m.ol)) &&
+  !m.cancelled && !isAllDay(m) && Date.parse(m.startsAt) + meetingMinutes(m) * 60000 > Date.now();
+
+/* Bovenaan de pagina: dat er is uitgenodigd, of dat er nog een wijziging op
+   je akkoord wacht. Dat laatste mag je niet missen. */
+function olInvKop(m) {
+  if (!m.inv || !m.ol) return "";
+  return olStatus(m) === "hold"
+    ? `<button class="btn sm" data-act="ol-inv-upd" data-id="${m.id}" title="${esc(tr("ol_hold_d"))}">
+        ${ico("send", "", 12)} ${esc(tr("ol_inv_upd"))}</button>`
+    : `<span class="badge info">${ico("send", "", 11)} ${esc(tr("ol_inv_tag"))}</span>`;
+}
+
+/* Eerst zien wie hem krijgt, dan pas versturen: een uitnodiging haal je niet
+   terug. */
+function olInviteDialog(m) {
+  const wie = olGenodigden(m), zonder = olZonderAdres(m);
+  if (!wie.length) { toast(tr("ol_inv_none")); return; }
+  const eind = localIso(new Date(Date.parse(m.startsAt) + meetingMinutes(m) * 60000));
+  openDialog({
+    title: tr("ol_inv_t"), desc: tr("ol_inv_d"),
+    submit: wie.length === 1 ? tr("ol_inv_go1") : tr("ol_inv_go", wie.length),
+    body: `<p class="sm2" style="font-weight:600">${esc(m.title)}</p>
+      <p class="xs mut" style="margin-top:2px">${esc(fmtDateTime(m.startsAt))} – ${esc(fmtTime(eind))}</p>
+      <ul class="grid" style="gap:1px;margin-top:12px">${wie.map((a) => `
+        <li class="row" style="gap:9px;padding:4px 0;align-items:baseline">
+          <span class="att-dot" style="background:var(--c1)"></span>
+          <span style="min-width:0"><span class="sm2">${esc(attName(a))}</span>
+            <span class="xs mut" style="word-break:break-all">${esc(attEmail(a))}</span></span></li>`).join("")}</ul>
+      ${zonder.length ? `<p class="xs" style="margin-top:8px;color:var(--warning)">
+        ${ico("alert", "", 11)} ${esc(tr("ol_inv_nomail", zonder.map(attName).join(", ")))}</p>` : ""}
+      <label class="row" style="gap:8px;margin-top:16px">
+        <input type="checkbox" name="teams" ${m.onlineUrl ? "" : "checked"} style="width:16px;height:16px">
+        <span class="sm2">${esc(tr("ol_inv_teams"))}</span></label>
+      <p class="xs mut" style="margin-top:4px">${esc(m.onlineUrl ? tr("ol_inv_teams_has") : tr("ol_inv_teams_d"))}</p>
+      <p class="xs mut" style="margin-top:16px">${esc(tr("ol_inv_note"))}</p>`,
+    onSubmit: (f) => { void olUitnodigen(m.id, Boolean(f.teams)); },
+  });
+}
+async function olUitnodigen(id, teams) {
+  const m = DB.meetings.find((x) => x.id === id);
+  if (!m || m.inv || !olGenodigden(m).length) return;
+  m.ol = true;
+  m.inv = { teams: Boolean(teams), at: new Date().toISOString() };
+  olGeefAkkoord(m);
+  save(); render();
+  // Direct, en vanuit de klik: dan mag de browser nog om toestemming vragen.
+  const uit = await olReconcile(true);
+  render();
+  toast(uit === "ok" ? tr("ol_inv_sent") : tr(`wb_err_${uit}`));
+}
+/* Jouw ja op de afspraak zoals hij nu is. */
+function olGeefAkkoord(m) {
+  const s = (olSync()[m.id] = olSync()[m.id] || {});
+  s.ok = olKort(olHash(m));
+  s.held = false;
+}
+function olWijzigingDialog(m) {
+  openDialog({
+    title: tr("ol_inv_upd_t"), desc: mtgKort(m), submit: tr("ol_inv_upd"),
+    body: `<p class="sm2 mut">${esc(tr("ol_inv_upd_d"))}</p>`,
+    onSubmit: () => { void olWijzigingSturen(m.id); },
+  });
+}
+async function olWijzigingSturen(id) {
+  const m = DB.meetings.find((x) => x.id === id);
+  if (!m || !m.inv) return;
+  olGeefAkkoord(m);
+  olBewaar();
+  const uit = await olReconcile(true);
+  render();
+  toast(uit === "ok" ? tr("ol_inv_upd_sent") : tr(`wb_err_${uit}`));
 }
 
 async function wbnApprove(w) {
@@ -18682,7 +18862,8 @@ function meetingDialog(meeting, defaults) {
     title: meeting ? tr("dl_meet_edit") : tr("dl_meet_new"),
     desc: tr("dl_meet_d"),
     submit: meeting ? tr("dl_save_changes") : tr("m_new"),
-    delLabel: meeting ? tr("conf_del_meet") : "",
+    // Staat de uitnodiging al in Outlook, dan zegt verwijderen hem ook af.
+    delLabel: meeting ? tr(meeting.inv && (olSync()[meeting.id] || {}).hash ? "ol_inv_del" : "conf_del_meet") : "",
     del: meeting ? () => {
       checkpoint(tr("u_meeting"));
       // Met het vinkje aan gaan de keren erna mee; de keren ervoor blijven.
@@ -19745,6 +19926,8 @@ function importEvents(events, from, to, fileAt) {
        nieuwer is dan dat. Dan kan hij in Outlook zijn verschoven. */
     const eigenM = e.uid && eigenUid.get(e.uid);
     if (eigenM) {
+      // De Teams-link maakt Outlook; hier komt hij voor het eerst binnen.
+      if (olTeams(eigenM) && !eigenM.onlineUrl) { const url = findMeetingUrl(e); if (url) { eigenM.onlineUrl = url; filled++; } }
       if (olVanOutlook(eigenM, e, fileAt)) ownMoved++; else skipped++;
       return;
     }
@@ -22225,6 +22408,8 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "ol-send": void olNuSturen(); break;
+    case "ol-invite": { const m = DB.meetings.find((x) => x.id === id); if (m && olKanUitnodigen(m)) olInviteDialog(m); break; }
+    case "ol-inv-upd": { const m = DB.meetings.find((x) => x.id === id); if (m && m.inv) olWijzigingDialog(m); break; }
     /* Een bestaande afspraak uit de app er alsnog bij zetten. Per afspraak,
        zodat er nooit ongevraagd een hele agenda naar Outlook gaat. */
     case "ol-add": {
