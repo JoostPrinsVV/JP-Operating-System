@@ -124,6 +124,7 @@ beveiligde omgeving van Visser & Visser.
 |---|---|
 | `*.ics` | Agenda |
 | `categorieen-*.json` | Agenda: je lijst met categorieën uit Outlook |
+| `collegas-*.json` | Collegalijst: naam en adres van je collega's, om deelnemers op naam te kiezen |
 | `mail-*.json` | Mail |
 | `antwoorden-*.json` | Mail: van alle mail van de laatste weken alleen gesprek, afzender en datum, voor *Wacht op antwoord* |
 | `wachtend-*.json` | Mail: wat er in je map *01 Wachtend op antwoord* staat |
@@ -491,6 +492,55 @@ paar minuten naar Outlook. Je kunt dus beide kanten gebruiken.
 **Test:** zet **Naar Outlook** aan, maak in de app een afspraak voor morgen,
 en kijk of hij binnen een paar minuten in Outlook staat. Verschuif hem dan in
 de app en kijk of Outlook meeschuift. Verwijder hem tot slot in de app.
+
+## De collegalijst voor deelnemers
+
+In het afsprakenvenster kies je deelnemers op naam: typ een paar letters en
+kies uit de lijst. Wie al eens in je agenda stond, kent de app vanzelf. Voor
+de rest van kantoor zet deze stroom één keer per week de collegalijst in je
+agendamap.
+
+Maak een **Geplande cloudstroom** met de naam `Collegalijst`, bijvoorbeeld
+elke maandag om 06:00.
+
+1. **Office 365-gebruikers → Zoeken naar gebruikers (V2)** (*Office 365
+   Users → Search for users (V2)*), naam `Collegas`.
+   - **Zoekterm:** leeg laten.
+   - **Top:** `999`.
+   - Heeft kantoor meer dan 999 accounts? Zet dan bij **Instellingen** van de
+     actie **Paginering** aan, met drempel `5000`.
+2. **Selecteren** (*Select*), naam `Lijst`.
+   - **Van**, via `fx`: `body('Collegas')?['value']`
+   - **Toewijzen**, vier regels, de waarde steeds via `fx`:
+
+     | Sleutel | Waarde |
+     |---|---|
+     | `naam` | `item()?['DisplayName']` |
+     | `mail` | `item()?['Mail']` |
+     | `functie` | `item()?['JobTitle']` |
+     | `AccountEnabled` | `item()?['AccountEnabled']` |
+
+   Zo staat er alleen naam, adres en functie in het bestand, en niet de rest
+   van het adresboek.
+3. **OneDrive voor Bedrijven → Bestand maken**, naam `Bestand`.
+   - **Mappad:** `/AI operating system/Agenda`
+   - **Bestandsnaam**, via `fx`:
+     `concat('collegas-', formatDateTime(utcNow(), 'yyyy-MM-dd-HH'), '.json')`
+   - **Bestandsinhoud**, via `fx`: `string(body('Lijst'))`
+
+Test de stroom één keer en klik in de app op **Vernieuwen**. De app meldt
+*"… collega's"*, en onder het veld **Deelnemers** staat hoeveel er zijn
+ingelezen.
+
+Wat de app met de lijst doet:
+
+- Het nieuwste bestand wint. Oude bestanden mag je weggooien.
+- Uitgeschakelde accounts (zalen, oud-collega's) en regels zonder adres slaat
+  hij over.
+- De lijst staat alleen in je browser en gaat niet mee in je back-up.
+  Vergeet je de agendamap in de app, dan is de lijst ook weg.
+- Externe contacten staan niet in het adresboek van kantoor. Die kent de app
+  zodra ze één keer in je agenda stonden.
 
 ---
 

@@ -516,6 +516,26 @@ button.tile[aria-pressed="true"] .tile-hint{color:var(--tile-accent,var(--ink-2)
   width:16px;height:16px;border-radius:50%;padding:0;opacity:.7}
 .chip button:hover{background:color-mix(in srgb,var(--info) 22%,transparent);opacity:1}
 
+/* Deelnemers kiezen: wie er al bij staat als pil, en typen voor de rest. */
+.dn{position:relative}
+.dn-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:38px;padding:5px 8px;
+  border-radius:var(--r-input);border:1px solid var(--border);background:var(--surface);cursor:text}
+.dn-box:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--ring)}
+.dn-in{flex:1 1 150px;min-width:120px;height:24px;border:0;outline:0;background:none;font:inherit;
+  font-size:13px;color:var(--ink);padding:0 2px}
+.dn-chip{cursor:pointer;max-width:100%}
+.dn-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dn-chip.geen{border-style:dashed;border-color:color-mix(in srgb,var(--warning) 45%,transparent);
+  background:color-mix(in srgb,var(--warning) 9%,transparent);color:var(--warning)}
+.dn-lijst{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:6;max-height:248px;overflow:auto;
+  margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px}
+.dn-opt{display:flex;align-items:baseline;gap:10px;padding:7px 10px;border-radius:8px;cursor:pointer}
+.dn-opt[aria-selected="true"]{background:var(--surface-3)}
+.dn-opt .dn-n{font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap}
+.dn-opt .dn-m{font-size:11.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dn-opt .dn-s{margin-left:auto;font-size:11px;color:var(--ink-2);white-space:nowrap}
+
 .seg{display:inline-flex;padding:3px;background:var(--surface-2);border-radius:var(--r-pill);gap:2px;
   border:1px solid var(--border)}
 .seg button{border:0;background:none;padding:5px 13px;border-radius:var(--r-pill);font-size:12px;
@@ -2891,6 +2911,15 @@ const STR = {
   m_att_ref:["(Naar aanleiding van {0}, {1}.)","(Naar aanleiding van {0}, {1}.)"],
   m_att_copied:["Adressen gekopieerd","Adressen gekopieerd"],
   dl_att_ph:["Naam <adres>, gescheiden door komma's","Naam <adres>, gescheiden door komma's"],
+  dn_ph:["Type a name or address","Typ een naam of adres"],
+  dn_hint:["Pick from the list, or type Name <address> and press Enter.","Kies uit de lijst, of typ Naam <adres> en druk op Enter."],
+  dn_hint_n:["Pick from the list, or type Name <address> and press Enter. {0} colleagues read from your agenda folder.",
+             "Kies uit de lijst, of typ Naam <adres> en druk op Enter. {0} collega's ingelezen uit je agendamap."],
+  dn_weg:["Remove {0}","{0} weghalen"],
+  dn_edit:["Click to change","Klik om te wijzigen"],
+  dn_gezien:["{0} meetings","{0} afspraken"],
+  dn_gezien1:["1 meeting","1 afspraak"],
+  sy_col:["{0} colleagues","{0} collega's"],
   /* relevante mail bij een vergadering */
   ml_title:["Relevante mail","Relevante mail"],
   ml_sub:["Gezocht in {0} berichten uit je agendamap.","Gezocht in {0} berichten uit je agendamap."],
@@ -18767,6 +18796,239 @@ function projectDialog(project) {
    staan ze gewoon in je agenda, en is elke keer los te openen en aan te
    vullen. Outlook-afspraken herhalen in Outlook; die komen al per keer binnen. */
 const MEET_REPEATS = REPEATS.filter(([k]) => k !== "year");
+/* ---- collegalijst ---------------------------------------------------------
+   Wie al eens in je agenda stond, kent de app. Voor de rest van kantoor zet
+   een stroom een bestand collegas-*.json in je agendamap: een rij met per
+   collega een naam en een adres. De app leest het nieuwste mee met de agenda.
+
+   De lijst is een kopie van een bestand en hoort dus niet in DB: hij staat
+   apart in de browser, gaat niet mee in je back-up en niet in Ongedaan maken.
+   Zo is hij er ook als de map bij het opstarten nog niet gelezen mag worden.
+------------------------------------------------------------------------- */
+const COL_KEY = KEY + ":collegas";
+let COLLEGAS;                                  // undefined = nog niet opgehaald
+function colLijst() {
+  if (COLLEGAS === undefined) {
+    try { COLLEGAS = JSON.parse(localStorage.getItem(COL_KEY) || "null"); } catch (e) { COLLEGAS = null; }
+    if (!COLLEGAS || !Array.isArray(COLLEGAS.list)) COLLEGAS = null;
+  }
+  return COLLEGAS ? COLLEGAS.list : [];
+}
+/* De stroom mag de velden noemen zoals het adresboek ze geeft (DisplayName,
+   Mail) of zoals de handleiding ze voorstelt (naam, mail). */
+function colNormalise(raw) {
+  const rij = Array.isArray(raw) ? raw : raw && (raw.value || raw.collegas || raw.people || raw.list);
+  if (!Array.isArray(rij)) return [];
+  const pak = (o, ...namen) => { for (const k of namen) { if (o[k] != null && String(o[k]).trim()) return String(o[k]).trim(); } return ""; };
+  const gezien = new Set(), uit = [];
+  rij.forEach((o) => {
+    if (!o || typeof o !== "object" || o.AccountEnabled === false || o.accountEnabled === false) return;
+    const email = pak(o, "mail", "Mail", "email", "Email", "adres", "userPrincipalName", "UserPrincipalName").toLowerCase();
+    if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(email) || gezien.has(email)) return;
+    gezien.add(email);
+    uit.push({ name: pak(o, "naam", "name", "displayName", "DisplayName") || nameFromEmail(email), email,
+      title: pak(o, "functie", "jobTitle", "JobTitle", "afdeling", "department", "Department") });
+  });
+  return uit.slice(0, 5000);
+}
+/* Nieuwste bestand wint. Een fout hierin houdt de agenda niet tegen. */
+async function colRead(dir) {
+  try {
+    const file = await agendaNewestFile(dir, /^collega.*\.json$/i);
+    if (!file) return null;
+    colLijst();
+    if (COLLEGAS && COLLEGAS.file === file.name && COLLEGAS.fileAt === file.lastModified) return { nieuw: 0 };
+    const list = colNormalise(JSON.parse(String(await file.text()).replace(/^\uFEFF/, "")));
+    if (!list.length) return null;
+    const was = COLLEGAS ? COLLEGAS.list.length : 0;
+    COLLEGAS = { file: file.name, fileAt: file.lastModified, list };
+    try { localStorage.setItem(COL_KEY, JSON.stringify(COLLEGAS)); } catch (e) { /* dan alleen deze sessie */ }
+    return { nieuw: was === list.length ? 0 : list.length };
+  } catch (e) { return null; }
+}
+function colVergeet() {
+  COLLEGAS = null;
+  try { localStorage.removeItem(COL_KEY); } catch (e) { /* ignore */ }
+}
+
+/* ---- deelnemers kiezen ---------------------------------------------------
+   Iedereen die je kunt uitnodigen, één keer per adres: eerst wie je uit je
+   agenda kent - met hoe vaak, want wie je vaak spreekt zoek je het vaakst -
+   en daarna de collegalijst. */
+function dnBron() {
+  const opMail = new Map();
+  ppRegister().list.forEach((p) => {
+    if (!p.email || ppIsMe(p.name, p.email)) return;
+    opMail.set(p.email, { name: p.name, email: p.email, sub: "", keer: p.meetings.length, eigen: Boolean(p.eigenNaam) });
+  });
+  colLijst().forEach((c) => {
+    if (ppIsMe(c.name, c.email)) return;
+    const al = opMail.get(c.email);
+    // De naam uit het adresboek is de nette; een naam die je zelf gaf, wint.
+    if (al) { if (!al.eigen) al.name = c.name; al.sub = c.title; }
+    else opMail.set(c.email, { name: c.name, email: c.email, sub: c.title, keer: 0, eigen: false });
+  });
+  return [...opMail.values()].map((x) => ({ ...x, norm: ppNorm(x.name) }));
+}
+/* Elk getypt woord moet het begin zijn van een woord in de naam, of het
+   geheel het begin van het adres. "sa vr" vindt Sam de Vries. */
+function dnZoek(bron, tekst, al) {
+  const q = ppNorm(tekst);
+  if (!q) return [];
+  const woorden = q.split(/\s+/).filter(Boolean);
+  const ruw = String(tekst).trim().toLowerCase();
+  return bron.map((x) => {
+    if (al.has(x.email)) return null;
+    const delen = x.norm.split(/\s+/);
+    const naam = woorden.every((w) => delen.some((d) => d.startsWith(w)));
+    const adres = x.email.startsWith(ruw);
+    if (!naam && !adres) return null;
+    const score = (x.norm.startsWith(q) ? 40 : 0) + (naam ? 20 : 0) + Math.min(x.keer, 30);
+    return { x, score };
+  }).filter(Boolean)
+    .sort((a, b) => b.score - a.score || a.x.name.localeCompare(b.x.name))
+    .slice(0, 8).map((r) => r.x);
+}
+
+/* Het veld in het afsprakenvenster. Geen <label> eromheen: een klik op een
+   label drukt op de eerste knop erin, en dat is hier een kruisje. */
+function dnVeld(attendees) {
+  const lijst = (attendees || []).map((a) => ({ name: attName(a), email: attEmail(a) })).filter((a) => a.name || a.email);
+  const n = colLijst().length;
+  return `<div class="field"><span class="lbl" id="dn-lbl">${esc(tr("dl_attendees"))}</span>
+    <div class="dn" id="dn">
+      <div class="dn-box" id="dn-box"><input class="dn-in" id="dn-in" autocomplete="off" spellcheck="false"
+        role="combobox" aria-labelledby="dn-lbl" aria-autocomplete="list" aria-expanded="false"
+        aria-controls="dn-lijst" placeholder="${esc(tr("dn_ph"))}"></div>
+      <ul class="dn-lijst" id="dn-lijst" role="listbox" aria-labelledby="dn-lbl" hidden></ul>
+      <input type="hidden" name="attendeesJson" id="dn-json" value="${esc(JSON.stringify(lijst))}">
+    </div>
+    <span class="xs mut">${esc(n ? tr("dn_hint_n", n) : tr("dn_hint"))}</span></div>`;
+}
+/* Wat er bij opslaan staat, met wat je nog aan het typen was erbij. */
+function dnLees(f) {
+  let lijst;
+  try { lijst = JSON.parse(f.attendeesJson || "[]"); } catch (e) { lijst = []; }
+  if (!Array.isArray(lijst)) lijst = [];
+  const inv = document.getElementById("dn-in");
+  const rest = inv ? inv.value : "";
+  const bron = rest.trim() ? dnBron() : [];
+  rest.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean).forEach((s) => dnErbij(lijst, dnVan(s, bron)));
+  return lijst.filter((a) => a && (a.name || a.email)).map((a) => ({ name: String(a.name || ""), email: String(a.email || "") }));
+}
+/* Getypte tekst: een adres, Naam <adres>, of een naam. Een naam die precies
+   één bekende is, krijgt diens adres. */
+function dnVan(tekst, bron) {
+  const a = attParse(tekst);
+  if (a.email) return a;
+  const q = ppNorm(a.name);
+  const zelfde = bron.filter((x) => x.norm === q);
+  return zelfde.length === 1 ? { name: zelfde[0].name, email: zelfde[0].email } : a;
+}
+function dnErbij(lijst, a) {
+  const mail = String(a.email || "").toLowerCase();
+  if (mail ? lijst.some((x) => String(x.email || "").toLowerCase() === mail)
+           : lijst.some((x) => !x.email && ppNorm(x.name) === ppNorm(a.name))) return false;
+  lijst.push({ name: a.name, email: a.email || "" });
+  return true;
+}
+function dnKoppel(vorm) {
+  const box = vorm.querySelector("#dn-box"), inv = vorm.querySelector("#dn-in");
+  const ul = vorm.querySelector("#dn-lijst"), json = vorm.querySelector("#dn-json");
+  if (!box || !inv || !ul || !json) return;
+  let lijst;
+  try { lijst = JSON.parse(json.value || "[]"); } catch (e) { lijst = []; }
+  let bron = null, voorstellen = [], actief = -1;
+  const haalBron = () => (bron = bron || dnBron());
+
+  const teken = () => {
+    box.querySelectorAll(".dn-chip").forEach((c) => c.remove());
+    lijst.forEach((a, i) => {
+      const chip = document.createElement("span");
+      chip.className = `chip dn-chip${a.email ? "" : " geen"}`;
+      chip.dataset.i = i;
+      chip.title = `${a.email || tr("m_att_nomail")} · ${tr("dn_edit")}`;
+      const naam = document.createElement("span");
+      naam.textContent = a.name || a.email;
+      const weg = document.createElement("button");
+      weg.type = "button";
+      weg.setAttribute("aria-label", tr("dn_weg", a.name || a.email));
+      weg.innerHTML = ico("close", "", 10);
+      chip.append(naam, weg);
+      box.insertBefore(chip, inv);
+    });
+    json.value = JSON.stringify(lijst);
+    inv.placeholder = lijst.length ? "" : tr("dn_ph");
+  };
+  const dicht = () => {
+    voorstellen = []; actief = -1;
+    ul.hidden = true; ul.innerHTML = "";
+    inv.setAttribute("aria-expanded", "false"); inv.removeAttribute("aria-activedescendant");
+  };
+  const toon = () => {
+    const al = new Set(lijst.map((a) => String(a.email || "").toLowerCase()).filter(Boolean));
+    voorstellen = dnZoek(haalBron(), inv.value, al);
+    if (!voorstellen.length) { dicht(); return; }
+    actief = 0;
+    ul.innerHTML = voorstellen.map((x, i) => `<li class="dn-opt" role="option" id="dn-o${i}" data-i="${i}"
+      aria-selected="${i === 0}"><span class="dn-n">${esc(x.name)}</span><span class="dn-m">${esc(x.email)}</span>
+      <span class="dn-s">${esc(x.sub || (x.keer ? (x.keer === 1 ? tr("dn_gezien1") : tr("dn_gezien", x.keer)) : ""))}</span></li>`).join("");
+    ul.hidden = false;
+    inv.setAttribute("aria-expanded", "true"); inv.setAttribute("aria-activedescendant", "dn-o0");
+  };
+  const wijs = (i) => {
+    actief = (i + voorstellen.length) % voorstellen.length;
+    ul.querySelectorAll(".dn-opt").forEach((li, k) => li.setAttribute("aria-selected", String(k === actief)));
+    inv.setAttribute("aria-activedescendant", `dn-o${actief}`);
+    const li = ul.querySelector(`#dn-o${actief}`);
+    if (li) li.scrollIntoView({ block: "nearest" });
+  };
+  const kies = (x) => { dnErbij(lijst, x); inv.value = ""; dicht(); teken(); inv.focus(); };
+  const vrij = (tekst) => {
+    let iets = false;
+    String(tekst).split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)
+      .forEach((s) => { dnErbij(lijst, dnVan(s, haalBron())); iets = true; });
+    if (iets) { inv.value = ""; dicht(); teken(); }
+    return iets;
+  };
+
+  inv.addEventListener("input", () => {
+    // Geplakt rijtje, of een komma getypt: wat af is, wordt een pil.
+    if (/[;\n]/.test(inv.value) || /,\s*$/.test(inv.value)) { vrij(inv.value); return; }
+    toon();
+  });
+  inv.addEventListener("keydown", (e) => {
+    const open = !ul.hidden && voorstellen.length;
+    if (e.key === "ArrowDown" && open) { e.preventDefault(); wijs(actief + 1); }
+    else if (e.key === "ArrowUp" && open) { e.preventDefault(); wijs(actief - 1); }
+    else if (e.key === "Enter" || (e.key === "Tab" && open && inv.value.trim())) {
+      if (open && actief >= 0) { e.preventDefault(); kies(voorstellen[actief]); }
+      else if (e.key === "Enter" && inv.value.trim()) { e.preventDefault(); vrij(inv.value); }
+    } else if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); dicht(); }
+    else if (e.key === "Backspace" && !inv.value && lijst.length) { lijst.pop(); teken(); }
+  });
+  inv.addEventListener("blur", () => setTimeout(dicht, 120));
+  // mousedown, zodat het veld de focus houdt en de lijst niet eerst dichtklapt.
+  ul.addEventListener("mousedown", (e) => {
+    const li = e.target.closest(".dn-opt");
+    if (!li) return;
+    e.preventDefault();
+    kies(voorstellen[Number(li.dataset.i)]);
+  });
+  box.addEventListener("click", (e) => {
+    const chip = e.target.closest(".dn-chip");
+    if (!chip) { inv.focus(); return; }
+    const i = Number(chip.dataset.i), a = lijst[i];
+    if (!a) return;
+    lijst.splice(i, 1);
+    // Het kruisje haalt weg; een klik op de naam zet hem terug in het veld om te wijzigen.
+    if (!e.target.closest("button")) { vrij(inv.value); inv.value = attText(a); }
+    teken(); inv.focus();
+    if (inv.value) toon();
+  });
+  teken();
+}
+
 function meetingRepeat(m, rep, tot) {
   const dag = String(m.startsAt).slice(0, 10), tijd = String(m.startsAt).slice(11, 16);
   const start = parseD(dag);
@@ -18897,7 +19159,7 @@ function meetingDialog(meeting, defaults) {
         ${field(tr("th_project"), `<select class="inp" name="projectId">${projOptions(m.projectId)}</select>`)}
       </div>` + herhaalVeld +
       field(tr("m_cats"), categoryPicker(m.categories || [])) +
-      field(tr("dl_attendees"), `<input class="inp" name="attendees" value="${esc((m.attendees || []).map(attText).join(", "))}" placeholder="${esc(tr("dl_att_ph"))}">`) +
+      dnVeld(m.attendees) +
       field(tr("m_agenda"), `<textarea class="inp" name="agenda" rows="2">${esc(m.agenda)}</textarea>`) +
       field(tr("dl_notes"), `<textarea class="inp" name="notes" rows="5">${esc(m.notes)}</textarea>`) +
       field(tr("m_decisions"), `<textarea class="inp" name="decisions" rows="3" placeholder="${esc(tr("dl_dec_ph"))}">${esc(m.decisions)}</textarea>`),
@@ -18914,7 +19176,7 @@ function meetingDialog(meeting, defaults) {
       const patch = { title: f.title.trim(), kind: f.kind, startsAt, endsAt, location: f.location,
         projectId: f.projectId || null, agenda: f.agenda, notes: f.notes, decisions: f.decisions,
         onlineUrl: (f.onlineUrl || "").trim(), categories: cats.slice(0, 8),
-        attendees: f.attendees.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean).map(attParse) };
+        attendees: dnLees(f) };
       let doel = meeting, melding = meeting ? tr("dl_meet_updated") : tr("dl_meet_created");
       if (meeting) {
         const oudeTijd = String(meeting.startsAt).slice(11, 16);
@@ -18961,6 +19223,7 @@ function meetingDialog(meeting, defaults) {
      en dat venster vervangt dit formulier. */
   const vink = dlg.querySelector('[name="seriesAll"]');
   if (vink) vink.onchange = () => { ookLater = vink.checked; };
+  dnKoppel(dlg);
   /* Schuif je het begin, dan schuift het einde mee en blijft de duur gelijk -
      zoals in Outlook. Past het niet meer voor middernacht, dan tot 24:00. */
   const vanVeld = dlg.querySelector('[name="startTime"]'), totVeld = dlg.querySelector('[name="endTime"]');
@@ -20702,6 +20965,7 @@ async function agendaForget() {
   AGENDA_DIR = null; AGENDA_PERM = "unknown";
   try { await idbDel(IDB_KEY); } catch (e) { /* ignore */ }
   DB.agendaSync = { folder: "", lastAt: "", lastFile: "", auto: true };
+  colVergeet();
   save(); render(); toast(tr("ag_forgotten"));
 }
 
@@ -20810,6 +21074,7 @@ async function agendaLees(loud) {
     /* De categorielijst vóór de agenda: dan krijgt een nieuwe categorie de
        kleur uit Outlook, en niet eerst een gekozen kleur van de app. */
     const ctR = await catRead(AGENDA_DIR);
+    const clR = await colRead(AGENDA_DIR);
     // Mail en briefing eerst: dan staan ze klaar zodra de pagina opnieuw tekent.
     await mailRead(AGENDA_DIR);
     await waRead(AGENDA_DIR);
@@ -20834,6 +21099,7 @@ async function agendaLees(loud) {
       nwR && nwR.nieuw ? tr(nwR.nieuw === 1 ? "sy_nws_1" : "sy_nws", nwR.nieuw) : "",
       nwR && nwR.webinars ? tr(nwR.webinars === 1 ? "sy_wbn_1" : "sy_wbn", nwR.webinars) : "",
       ctR && ctR.nieuw ? tr(ctR.nieuw === 1 ? "sy_cat_1" : "sy_cat", ctR.nieuw) : "",
+      clR && clR.nieuw ? tr("sy_col", clR.nieuw) : "",
     ].filter(Boolean);
     /* Zonder .ics is er nog steeds nieuws te melden, dus die melding gaat voor
        op de klacht dat het agendabestand ontbreekt. */
