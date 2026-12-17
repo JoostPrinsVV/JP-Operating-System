@@ -671,17 +671,66 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 .zk-flits{animation:zk-flits 1.8s var(--ease);border-radius:9px}
 @keyframes zk-flits{0%,45%{box-shadow:0 0 0 3px var(--signal)}100%{box-shadow:0 0 0 3px transparent}}
 
-/* Een projecttegel: de hele kaart is de knop, met een kleurstreep bovenaan
-   die zegt in welk domein hij hoort. */
+/* Een projecttegel: de hele kaart is de knop. De kleur van het domein zit in
+   de voortgangsbalk en in de rand als je eroverheen gaat. */
 .prj{position:relative;overflow:hidden;display:flex;flex-direction:column;
   transition:border-color var(--t-fast) var(--ease)}
-.prj::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--prj)}
 .prj:hover{border-color:var(--prj)}
 /* Twee domeinkleuren zijn zo donker dat ze in het donkere thema wegvallen
    tegen de achtergrond. Daar krijgen ze een lichtere tint van zichzelf. */
-:root{--dom-donkerblauw:var(--vv-donkerblauw);--dom-aubergine:#290A32}
+:root{--dom-donkerblauw:var(--vv-donkerblauw);--dom-aubergine:#290A32;--dom-op-diep:#fff}
 :root[data-theme="dark"]{--dom-donkerblauw:color-mix(in srgb,var(--vv-donkerblauw) 45%,#fff);
-  --dom-aubergine:color-mix(in srgb,#290A32 45%,#fff)}
+  --dom-aubergine:color-mix(in srgb,#290A32 45%,#fff);--dom-op-diep:#101D4F}
+
+/* ---- Projecten: domeinbanden (Tegels) en domeinbord (Bord) -----------------
+   --dk is de kleur van het domein, --dkt de tekstkleur die erop leesbaar is.
+   De staande pil is de pilaar uit de huisstijl. */
+.pd-pil{flex:0 0 auto;width:12px;border-radius:999px;background:var(--dk)}
+.pd-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin-bottom:16px}
+.pd-nt{display:flex;align-items:center;gap:13px;padding:11px 16px 11px 18px;text-align:left;cursor:pointer;
+  font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--hoek-s);transition:border-color var(--t-fast) var(--ease)}
+.pd-nt:hover{border-color:var(--dk)}
+.pd-nn{flex:0 0 auto;min-width:44px;height:44px;padding:0 8px;box-sizing:border-box;display:grid;place-items:center;
+  border-radius:14px 14px 14px 22px;background:var(--dk);color:var(--dkt);
+  font-family:var(--font-display);font-weight:800;font-size:21px}
+.pd-band{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px;
+  padding:12px 16px 12px 24px;border-radius:16px 16px 16px 40px;
+  background:color-mix(in srgb,var(--dk) 13%,var(--surface))}
+.pd-band .pd-pil{height:44px}
+.pd-bn{font-family:var(--font-display);font-weight:800;font-size:23px;line-height:1.2;letter-spacing:0}
+.pd-leeg{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:16px 20px;border:1px dashed var(--ink-3);border-radius:var(--hoek-s);color:var(--ink-2);font-size:12.5px}
+.pd-vg{display:flex;flex-direction:column;gap:5px}
+.pd-vg-t{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--ink-2)}
+.pd-vg-t b{color:var(--ink)}
+.pd-bar{display:block;height:6px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.pd-bar>i{display:block;height:100%;border-radius:999px;background:var(--prj)}
+.pd-bord{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px;align-items:start}
+.pd-kol{display:flex;flex-direction:column;gap:10px;padding:10px 10px 14px;border:1px dashed transparent;
+  border-radius:26px 26px 22px 44px;background:color-mix(in srgb,var(--dk) 11%,var(--surface))}
+.pd-kol.over{border-color:var(--dk);background:color-mix(in srgb,var(--dk) 20%,var(--surface))}
+.pd-kh{display:flex;align-items:center;gap:10px;padding:8px 9px 8px 20px;border-radius:999px;
+  background:var(--dk);color:var(--dkt)}
+.pd-kn{flex:1;min-width:0;font-family:var(--font-display);font-weight:800;font-size:19px;line-height:1.2;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd-kc{flex:0 0 auto;min-width:30px;height:30px;padding:0 8px;box-sizing:border-box;display:grid;place-items:center;
+  border-radius:999px;background:#fff;color:#101D4F;font-weight:700;font-size:13px}
+.pd-ks{padding:0 12px 0 14px;font-size:11.5px;color:var(--ink-2)}
+.pd-k{background:var(--surface);border:1px solid var(--border);border-radius:var(--hoek-s);cursor:grab;
+  transition:border-color var(--t-fast) var(--ease)}
+.pd-k:hover{border-color:var(--prj)}
+.pd-k.drag{opacity:.4}
+.pd-kb{display:flex;flex-direction:column;gap:8px;width:100%;padding:12px 14px 11px 16px;text-align:left;
+  border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.pd-kf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:11.5px;color:var(--ink-2)}
+.pd-plus{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 2px 0 12px;padding:8px 14px;
+  border:1px dashed var(--ink-3);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:12px;
+  font-weight:600;cursor:pointer}
+.pd-plus:hover{border-style:solid;background:var(--surface)}
+/* Een verstreken deadline is een signaal, en dus rood. */
+.badge.pd-laat{color:var(--signal-text);background:color-mix(in srgb,var(--signal) 9%,transparent);
+  border-color:color-mix(in srgb,var(--signal) 30%,transparent)}
 /* De lijst in het venster Domeinen. */
 .dom-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .dom-r{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--border)}
@@ -692,7 +741,7 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
    onderdelen onder hangt - de kaarten in een rij blijven zo even hoog. */
 .prj-b{display:flex;flex-direction:column;gap:9px;width:100%;flex:1 1 auto;text-align:left;
   padding:16px 15px 13px;border:0;background:none;color:inherit;cursor:pointer;font:inherit}
-.prj-n{font-size:13.5px;font-weight:700;line-height:1.35;letter-spacing:-.01em}
+.prj-n{font-size:15px;font-weight:700;line-height:1.3;letter-spacing:-.01em}
 .prj-f{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
   border-top:1px solid var(--border);padding-top:10px;margin-top:2px;
   font-size:11px;color:var(--ink-2)}
@@ -2705,6 +2754,23 @@ const STR = {
   pr_domain:["Domain","Domein"],
   pr_nodomain:["Not sorted yet","Nog niet ingedeeld"],
   dom_btn:["Domains","Domeinen"],
+  pd_sub:["{0} running in {1} domains","{0} lopend in {1} domeinen"],
+  pd_view:["View","Weergave"], pd_v_tegels:["Tiles","Tegels"], pd_v_bord:["Board","Bord"],
+  pd_prog:["{0} of {1} tasks done","{0} van {1} taken klaar"],
+  pd_notasks:["No tasks yet","Nog geen taken"],
+  pd_niets:["Nothing linked yet","Nog niets gekoppeld"],
+  pd_open:["{0} open tasks","{0} open taken"], pd_open1:["1 open task","1 open taak"],
+  pd_meet:["{0} meetings","{0} afspraken"], pd_meet1:["1 meeting","1 afspraak"],
+  pd_late:["{0} overdue","{0} te laat"], pd_late1:["1 overdue","1 te laat"], pd_late0:["nothing overdue","niets te laat"],
+  pd_dl_late:["Due {0}, passed","Deadline {0} verstreken"],
+  pd_dl_late1:["1 deadline passed","1 deadline verstreken"], pd_dl_laten:["{0} deadlines passed","{0} deadlines verstreken"],
+  pd_next:["next deadline {0}","eerstvolgende deadline {0}"],
+  pd_none_sel:["Nothing in this selection","Niets in deze selectie"],
+  pd_none_dom:["No projects in {0} yet.","Nog geen projecten in {0}."],
+  pd_add:["Add project","Project toevoegen"], pd_project:["Project","Project"],
+  pd_project_in:["Project in {0}","Project in {0}"],
+  pd_open_dom:["Expand {0}","{0} uitklappen"], pd_close_dom:["Collapse {0}","{0} inklappen"],
+  pd_moved:["{0} moved to {1}","{0} staat nu in {1}"],
   dom_t:["Domains","Domeinen"],
   dom_d:["Where a project belongs. The order here is the order on the page.",
          "Waar een project thuishoort. De volgorde hier is de volgorde op de pagina."],
@@ -4588,15 +4654,17 @@ const PDOMAINS = [
 ];
 /* Alleen huisstijlkleuren. Rood blijft een signaal en staat er dus niet bij;
    de donkere variant ervan wel. */
+/* Het vierde veld is de tekstkleur die op die kleur leesbaar is, voor de
+   grote letters in een domeinkop: wit, behalve waar wit te weinig afsteekt. */
 const DOM_COLORS = [
-  ["petrol",          "var(--vv-petrolblauw)",        ["Petrol blue","Petrolblauw"]],
-  ["turquoise",       "var(--vv-turquoise)",          ["Turquoise","Turquoise"]],
-  ["donkerblauw",     "var(--dom-donkerblauw)",       ["Dark blue","Donkerblauw"]],
-  ["petrol-donker",   "var(--vv-petrolblauw-donker)", ["Dark petrol","Petrolblauw donker"]],
-  ["turquoise-donker","var(--vv-turquoise-donker)",   ["Dark turquoise","Turquoise donker"]],
-  ["rood-donker",     "var(--vv-rood-donker)",        ["Dark red","Rood donker"]],
-  ["aubergine",       "var(--dom-aubergine)",         ["Aubergine","Aubergine"]],
-  ["grijs",           "var(--ink-3)",                 ["Grey","Grijs"]],
+  ["petrol",          "var(--vv-petrolblauw)",        ["Petrol blue","Petrolblauw"],        "#fff"],
+  ["turquoise",       "var(--vv-turquoise)",          ["Turquoise","Turquoise"],            "#101D4F"],
+  ["donkerblauw",     "var(--dom-donkerblauw)",       ["Dark blue","Donkerblauw"],          "var(--dom-op-diep)"],
+  ["petrol-donker",   "var(--vv-petrolblauw-donker)", ["Dark petrol","Petrolblauw donker"], "#fff"],
+  ["turquoise-donker","var(--vv-turquoise-donker)",   ["Dark turquoise","Turquoise donker"],"#fff"],
+  ["rood-donker",     "var(--vv-rood-donker)",        ["Dark red","Rood donker"],           "#fff"],
+  ["aubergine",       "var(--dom-aubergine)",         ["Aubergine","Aubergine"],            "var(--dom-op-diep)"],
+  ["grijs",           "var(--ink-3)",                 ["Grey","Grijs"],                     "#101D4F"],
 ];
 function domeinen() {
   if (!Array.isArray(DB.domains)) DB.domains = PDOMAINS.map(([id, , color]) => ({ id, name: "", color }));
@@ -4605,6 +4673,7 @@ function domeinen() {
 const domVan = (id) => (id ? domeinen().find((d) => d.id === id) : null) || null;
 const domNaam = (d) => d.name || lbl((PDOMAINS.find(([k]) => k === d.id) || [])[1] || ["", ""]) || d.id;
 const domKleur = (d) => (DOM_COLORS.find(([k]) => k === d.color) || DOM_COLORS[0])[1];
+const domOp = (d) => (DOM_COLORS.find(([k]) => k === d.color) || DOM_COLORS[0])[3];
 /* ---- subprojecten --------------------------------------------------------
    Tussen een project en een taak zit vaak een laag die geen van beide is.
    "Copilot agents ontwikkelen" is het project; elke agent is een ding op zich
@@ -5751,6 +5820,7 @@ try {
   else if (typeof s.dbVerder === "string") UI.dbVerderOpen = [s.dbVerder];
   if ([1, 2, 4].includes(s.dbVerderModus)) UI.dbVerderModus = s.dbVerderModus;
   if (s.ppView === "lijst" || s.ppView === "overzicht") UI.ppView = s.ppView;
+  if (s.prjView === "bord" || s.prjView === "tegels") UI.prjView = s.prjView;
   if (typeof s.nwsSort === "string") UI.nwsSort = s.nwsSort;
   if (s.nwsDicht === true) UI.nwsDicht = true;
 } catch (e) { /* ignore */ }
@@ -5759,7 +5829,8 @@ const saveUI = () => {
     localStorage.setItem(KEY + ":ui", JSON.stringify({
       view: UI.view, taskView2: UI.taskView, meetView: UI.meetView, pastOpen: UI.pastOpen,
       trDicht: UI.trDicht, trMineDicht: UI.trMineDicht, nwsDicht: UI.nwsDicht, tlDicht: UI.tlDicht, fold: UI.fold, agShow: UI.agShow,
-      dbVerderOpen: UI.dbVerderOpen || [], dbVerderModus: UI.dbVerderModus || 1, ppView: UI.ppView || "overzicht", nwsSort: UI.nwsSort || "new" }));
+      dbVerderOpen: UI.dbVerderOpen || [], dbVerderModus: UI.dbVerderModus || 1, ppView: UI.ppView || "overzicht", nwsSort: UI.nwsSort || "new",
+      prjView: UI.prjView || "tegels" }));
   }
   catch (e) { /* ignore */ }
 };
@@ -7686,46 +7757,73 @@ const subColor = (s) => SUBTONE[meta(SUBSTAT, s.status)[2]] || "var(--ink-3)";
 
 /* Eén tegel. Hij draagt alles wat je nodig hebt om te besluiten of je hem
    opent: waar hij staat, hoe hij ervoor staat, hoeveel er nog ligt, en wanneer
-   hij af moet. De kleurstreep bovenaan is het domein.
+   hij af moet. De voortgangsbalk heeft de kleur van het domein.
 
    Heeft het project onderdelen, dan hangt er een strook onder waarmee je ze
    uitklapt zonder de tegel te verlaten. Zo zie je vanaf het overzicht waar een
    groot project uit bestaat, en hoe ver elk stuk is - en pas als je er echt in
    wilt open je het project. */
+/* Wat een tegel en een bordkaart over een project weten. Eén keer uitgerekend,
+   zodat beide weergaven hetzelfde zeggen. */
+function prjCijfers(p) {
+  const taken = DB.tasks.filter((x) => x.projectId === p.id);
+  const af = taken.filter((x) => x.status === "done").length;
+  return { g: DB.goals.find((x) => x.id === p.goalId) || null,
+    risky: p.health === 2 || p.status === "blocked",
+    od: p.status !== "done" && overdue(p.deadline),
+    totaal: taken.length, af, open: taken.length - af,
+    overleg: DB.meetings.filter((m) => m.projectId === p.id).length,
+    uren: DB.timeEntries.filter((e) => e.projectId === p.id).reduce((s, e) => s + (e.minutes || 0), 0) };
+}
+/* Hoe ver het is, afgemeten aan de taken: het enige wat de app zeker weet. */
+function prjVoortgang(c, kort) {
+  if (!c.totaal) return `<span class="pd-vg"><span class="pd-vg-t"><span>${esc(tr("pd_notasks"))}</span></span><span class="pd-bar"></span></span>`;
+  const pct = Math.round((c.af / c.totaal) * 100);
+  return `<span class="pd-vg"><span class="pd-vg-t"><span>${esc(tr("pd_prog", c.af, c.totaal))}</span>${kort ? "" : `<b>${pct}%</b>`}</span>
+    <span class="pd-bar" role="img" aria-label="${pct}%"><i style="width:${pct}%"></i></span></span>`;
+}
+const prjDeadline = (p, c) => (c.od
+  ? `<span class="badge pd-laat">${esc(tr("pd_dl_late", fmtDate(p.deadline)))}</span>`
+  : p.deadline ? `<b style="color:var(--ink)">${esc(tr("th_due"))} ${esc(fmtDate(p.deadline))}</b>` : esc(tr("pr_nodl")));
+const prjDoel = (g) => (g ? `<span class="badge" style="color:var(--ink);border-color:var(--border);background:none">
+  <i style="width:6px;height:6px;border-radius:2px;background:${slotColor(g.slot)};display:inline-block"></i>${esc(g.code)}</span>` : "");
+const prjRisico = (p, c) => (c.risky ? `<span style="color:var(--warning);flex:0 0 auto;display:inline-flex"
+  title="${esc(lbl(meta(HEALTH, p.health)[1]))}">${ico("alert", "", 15)}</span>` : "");
+
 function projectTile(p) {
-  const g = DB.goals.find((x) => x.id === p.goalId);
-  const risky = p.health === 2 || p.status === "blocked";
-  const od = p.status !== "done" && overdue(p.deadline);
-  const taken = DB.tasks.filter((t) => t.projectId === p.id);
-  const open = taken.filter((t) => t.status !== "done").length;
-  const overleg = DB.meetings.filter((m) => m.projectId === p.id).length;
-  const uren = DB.timeEntries.filter((e) => e.projectId === p.id)
-    .reduce((s, e) => s + (e.minutes || 0), 0);
+  const c = prjCijfers(p);
+  const wat = [c.open ? tr(c.open === 1 ? "pd_open1" : "pd_open", c.open) : "",
+    c.overleg ? tr(c.overleg === 1 ? "pd_meet1" : "pd_meet", c.overleg) : "",
+    c.uren ? fmtH(c.uren) : ""].filter(Boolean).join(" · ");
 
   return `<article class="card prj" style="--prj:${pDomainColor(pDomain(p))}">
     <button class="prj-b" data-act="open-project" data-id="${p.id}">
-      <span class="row spread" style="align-items:flex-start;gap:8px">
-        <span class="prj-n">${esc(p.name)}</span>
-        ${risky ? `<span style="color:var(--warning);flex:0 0 auto" title="${esc(lbl(meta(HEALTH, p.health)[1]))}">${ico("alert", "", 15)}</span>` : ""}
+      <span class="row spread" style="gap:8px">
+        <span class="row" style="gap:6px">${badge(PSTAT, p.status)}${prjRisico(p, c)}</span>${prjDoel(c.g)}
       </span>
+      <span class="prj-n">${esc(p.name)}</span>
       ${p.objective ? `<span class="xs mut" style="display:block;line-height:1.55">${esc(truncate(p.objective, 120))}</span>` : ""}
-      <span class="row wrap" style="gap:5px;margin-top:auto">
-        ${badge(PSTAT, p.status)}
-        ${g ? `<span class="badge" style="color:${slotColor(g.slot)};border-color:color-mix(in srgb,${slotColor(g.slot)} 30%,transparent);background:none">
-          <i style="width:6px;height:6px;border-radius:2px;background:${slotColor(g.slot)};display:inline-block"></i>${esc(g.code)}</span>` : ""}
-      </span>
-      <span class="prj-f">
-        <span class="row" style="gap:12px">
-          ${open ? `<span class="row" style="gap:4px">${ico("tasks", "ico", 12)}${open}</span>` : ""}
-          ${overleg ? `<span class="row" style="gap:4px">${ico("meetings", "ico", 12)}${overleg}</span>` : ""}
-          ${uren ? `<span class="row" style="gap:4px">${ico("timer", "ico", 12)}${esc(fmtH(uren))}</span>` : ""}
-        </span>
-        <span ${od ? 'style="color:var(--signal-text);font-weight:700"' : ""}>${p.deadline
-          ? `${esc(tr("th_due"))} ${esc(fmtDate(p.deadline))}` : tr("pr_nodl")}</span>
-      </span>
+      <span style="margin-top:auto">${prjVoortgang(c)}</span>
+      <span class="prj-f"><span>${esc(wat || tr("pd_niets"))}</span><span>${prjDeadline(p, c)}</span></span>
     </button>
     ${subStrip(p)}</article>`;
 }
+/* De kaart op het bord: dezelfde gegevens, compacter, en te verslepen naar
+   een ander domein. Het domein wijzigen kan ook in het projectvenster. */
+function projectKaart(p) {
+  const c = prjCijfers(p);
+  const wat = [c.g ? c.g.code : "", c.open ? tr(c.open === 1 ? "pd_open1" : "pd_open", c.open) : ""].filter(Boolean).join(" · ");
+  return `<article class="pd-k" draggable="true" data-prj="${p.id}" style="--prj:${pDomainColor(pDomain(p))}">
+    <button class="pd-kb" data-act="open-project" data-id="${p.id}">
+      <span class="row spread" style="gap:8px;align-items:flex-start">
+        <b class="sm2" style="line-height:1.3;min-width:0">${esc(p.name)}</b>
+        <span class="row" style="gap:5px;flex:0 0 auto">${prjRisico(p, c)}${badge(PSTAT, p.status)}</span>
+      </span>
+      ${prjVoortgang(c, true)}
+      <span class="pd-kf"><span>${esc(wat)}</span><span>${prjDeadline(p, c)}</span></span>
+    </button></article>`;
+}
+
 
 /* De uitklapstrook onder een tegel. Hij bestaat alleen als er onderdelen zijn:
    een strook die "0 onderdelen" meldt is ruimte die niets zegt. */
@@ -7833,17 +7931,76 @@ function domeinDialog(dom) {
   if (annuleer) annuleer.onclick = () => domeinenDialog();
 }
 
+/* De domeinen zoals de pagina ze toont, met de projecten uit de gekozen
+   selectie en een paar cijfers per domein. Wat geen domein heeft, staat
+   achteraan - alleen als er iets in zit. */
+function prjGroepen(zichtbaar) {
+  const groep = (k, naam, kleur, op) => {
+    const items = zichtbaar.filter((p) => pDomain(p) === k);
+    const ids = new Set(items.map((p) => p.id));
+    const lopend = items.filter((p) => p.status !== "done");
+    const dl = lopend.map((p) => p.deadline).filter((d) => d && !overdue(d)).sort()[0] || "";
+    return { k, naam, kleur, op, items, vouw: `prj-dom-${k || "geen"}`,
+      totaal: DB.projects.filter((p) => pDomain(p) === k).length,
+      open: DB.tasks.filter((x) => ids.has(x.projectId) && x.status !== "done").length,
+      laat: lopend.filter((p) => overdue(p.deadline)).length, dl };
+  };
+  const uit = domeinen().map((d) => groep(d.id, domNaam(d), domKleur(d), domOp(d)));
+  const los = groep("", tr("pr_nodomain"), "var(--ink-3)", "#101D4F");
+  return los.items.length ? [...uit, los] : uit;
+}
+const prjKort = (g) => (!g.items.length ? tr(g.totaal ? "pd_none_sel" : "pr_none")
+  : [tr(g.open === 1 ? "pd_open1" : "pd_open", g.open),
+     g.laat ? tr(g.laat === 1 ? "pd_late1" : "pd_late", g.laat) : tr("pd_late0")].join(" · "));
+const prjLeeg = (g) => `<div class="pd-leeg"><span>${esc(g.totaal ? tr("pd_none_sel") : tr("pd_none_dom", g.naam))}</span>
+  <button class="btn sm outline" data-act="new-project" data-v="${esc(g.k)}">${ico("plus", "", 13)} ${esc(tr("pd_add"))}</button></div>`;
+
+/* Tegels: bovenaan de domeinen als sprongknoppen, daaronder per domein een
+   band met de tegels eronder. */
+function prjTegels(groepen) {
+  return `<nav class="pd-nav" aria-label="${esc(tr("dom_t"))}">${groepen.map((g) => `
+      <button class="pd-nt" data-act="pd-ga" data-v="${esc(g.k)}" style="--dk:${g.kleur};--dkt:${g.op}">
+        <span class="pd-nn">${g.items.length}</span>
+        <span style="flex:1;min-width:0"><b class="sm2 trunc" style="display:block">${esc(g.naam)}</b>
+          <span class="xs mut">${esc(prjKort(g))}</span></span>
+        ${ico("chevdown", "ico", 14)}
+      </button>`).join("")}</nav>` +
+  groepen.map((g) => {
+    const dicht = foldDicht(g.vouw);
+    const regel = [tr(g.items.length === 1 ? "dom_n1" : "dom_n", g.items.length),
+      g.items.length ? tr(g.open === 1 ? "pd_open1" : "pd_open", g.open) : "",
+      g.laat ? tr(g.laat === 1 ? "pd_dl_late1" : "pd_dl_laten", g.laat) : g.dl ? tr("pd_next", fmtDate(g.dl)) : ""]
+      .filter(Boolean).join(" · ");
+    return `<section id="pd-${esc(g.k || "geen")}" style="margin-bottom:22px;--dk:${g.kleur};--dkt:${g.op}">
+      <div class="pd-band">
+        <span class="pd-pil" aria-hidden="true"></span>
+        <div style="flex:1 1 150px;min-width:0"><h2 class="pd-bn">${esc(g.naam)}</h2>
+          <p class="xs mut">${esc(regel)}</p></div>
+        <button class="btn sm outline" data-act="new-project" data-v="${esc(g.k)}">${ico("plus", "", 13)} ${esc(tr("pd_project"))}</button>
+        <button class="btn icon sm outline" data-act="card-fold" data-v="${esc(g.vouw)}" aria-expanded="${!dicht}"
+          aria-label="${esc(tr(dicht ? "pd_open_dom" : "pd_close_dom", g.naam))}">${ico(dicht ? "chevdown" : "chevup", "", 14)}</button>
+      </div>
+      ${dicht ? "" : g.items.length ? `<div class="grid cards">${g.items.map(projectTile).join("")}</div>` : prjLeeg(g)}
+    </section>`;
+  }).join("");
+}
+/* Bord: een kolom per domein. Slepen zet een project in een ander domein. */
+function prjBord(groepen) {
+  return `<div class="pd-bord">${groepen.map((g) => `
+    <section class="pd-kol" data-dom="${esc(g.k)}" aria-label="${esc(g.naam)}" style="--dk:${g.kleur};--dkt:${g.op}">
+      <div class="pd-kh"><h2 class="pd-kn">${esc(g.naam)}</h2><span class="pd-kc">${g.items.length}</span></div>
+      <p class="pd-ks">${esc(prjKort(g))}</p>
+      ${g.items.map(projectKaart).join("")}
+      <button class="pd-plus" data-act="new-project" data-v="${esc(g.k)}">${ico("plus", "", 13)} ${esc(tr("pd_project_in", g.naam))}</button>
+    </section>`).join("")}</div>`;
+}
+
 function viewProjects() {
   const open = DB.projects.filter((p) => p.status !== "done").length;
   const f = UI.projFilter || (UI.projFilter = { status: "open" });
   const zichtbaar = DB.projects.filter((p) =>
     f.status === "all" ? true : f.status === "done" ? p.status === "done" : p.status !== "done");
-
-  /* Gegroepeerd op domein, en niet op status: je werkt binnen een domein, en
-     de status staat al op de tegel. Wat niet is ingedeeld komt onderaan. */
-  const groepen = [...domeinen().map((d) => [d.id, domNaam(d)]), ["", tr("pr_nodomain")]]
-    .map(([k, naam]) => ({ k, naam, items: zichtbaar.filter((p) => pDomain(p) === k) }))
-    .filter((grp) => grp.items.length);
+  const bord = UI.prjView === "bord";
 
   /* Twee weergaven: de projecten zelf, en wat er per project is besloten. */
   const tabs = `<div class="seg" style="margin-bottom:14px">${[["projects", tr("nav_projects")], ["besluiten", tr("bsl_log")]]
@@ -7853,7 +8010,7 @@ function viewProjects() {
       `<button class="btn sm" data-act="new-project">${ico("plus")} ${esc(tr("pr_new"))}</button>`) + tabs + besluitenLog();
   }
 
-  return pageHead(tr("nav_projects"), tr("pr_sub", open),
+  return pageHead(tr("nav_projects"), tr("pd_sub", open, domeinen().length),
     `<button class="btn sm outline" data-act="dom-beheer">${ico("folder")} ${esc(tr("dom_btn"))}</button>
      <button class="btn sm" data-act="new-project">${ico("plus")} ${esc(tr("pr_new"))}</button>`) + tabs +
   `<div class="row wrap" style="gap:8px;margin-bottom:16px">
@@ -7861,15 +8018,10 @@ function viewProjects() {
       .map(([v, l]) => `<button data-act="proj-filter" data-v="${v}"
         aria-pressed="${f.status === v}">${esc(l)}</button>`).join("")}</div>
     <span class="xs mut" style="margin-left:auto">${zichtbaar.length} ${esc(tr("pr_count"))}</span>
+    <div class="seg" role="group" aria-label="${esc(tr("pd_view"))}">${[["tegels", tr("pd_v_tegels")], ["bord", tr("pd_v_bord")]]
+      .map(([v, l]) => `<button data-act="prj-view" data-v="${v}" aria-pressed="${bord === (v === "bord")}">${esc(l)}</button>`).join("")}</div>
   </div>` +
-  /* Elk domein klapt dicht met een klik op zijn naam. */
-  (groepen.length ? groepen.map((grp) => `<section style="margin-bottom:26px">
-      ${foldKop(`prj-dom-${grp.k || "geen"}`, `
-        <span class="prj-dot" style="background:${pDomainColor(grp.k)}"></span>
-        <h2 class="card-t">${esc(grp.naam)}</h2>
-        <span class="xs mut tab">${grp.items.length}</span>`)}
-      ${foldDicht(`prj-dom-${grp.k || "geen"}`) ? "" : `<div class="grid cards">${grp.items.map(projectTile).join("")}</div>`}
-    </section>`).join("")
+  (DB.projects.length ? (bord ? prjBord : prjTegels)(prjGroepen(zichtbaar))
     : empty(tr("pr_none"), tr("pr_none_d"),
         `<button class="btn sm" data-act="new-project" style="margin-top:10px">${ico("plus")} ${esc(tr("pr_new"))}</button>`));
 }
@@ -18874,9 +19026,9 @@ function taskDialog(task, defaults = {}) {
   taakPaneelKoppel(dlg, task);
 }
 
-function projectDialog(project) {
+function projectDialog(project, defaults) {
   const p = project || { name: "", objective: "", description: "", status: "idea", strategicValue: 3,
-    health: 0, owner: "", deadline: "", risks: "", dependencies: "", goalId: "", domain: "" };
+    health: 0, owner: "", deadline: "", risks: "", dependencies: "", goalId: "", domain: "", ...(defaults || {}) };
   openDialog({
     title: project ? tr("dl_proj_edit") : tr("dl_proj_new"),
     desc: tr("dl_proj_d"),
@@ -22405,6 +22557,27 @@ function wireView() {
     save(); toast(tr("s_saved")); render();
   };
 
+  // Projectenbord: een kaart naar een andere kolom slepen zet het project in
+  // dat domein. Hetzelfde kan in het projectvenster, dus slepen is nooit de enige weg.
+  $("#view").querySelectorAll(".pd-k").forEach((el) => {
+    el.addEventListener("dragstart", () => { UI.dragPrj = el.dataset.prj; el.classList.add("drag"); });
+    el.addEventListener("dragend", () => { UI.dragPrj = null; el.classList.remove("drag"); });
+  });
+  $("#view").querySelectorAll(".pd-kol").forEach((kol) => {
+    kol.addEventListener("dragover", (e) => { if (!UI.dragPrj) return; e.preventDefault(); kol.classList.add("over"); });
+    kol.addEventListener("dragleave", (e) => { if (!kol.contains(e.relatedTarget)) kol.classList.remove("over"); });
+    kol.addEventListener("drop", (e) => {
+      e.preventDefault(); kol.classList.remove("over");
+      const pr = DB.projects.find((x) => x.id === UI.dragPrj), naar = kol.dataset.dom || "";
+      UI.dragPrj = null;
+      if (!pr || pDomain(pr) === naar) return;
+      checkpoint(tr("u_project"));
+      pr.domain = naar;
+      save(); render();
+      toast(tr("pd_moved", pr.name, naar ? domNaam(domVan(naar)) : tr("pr_nodomain")), true);
+    });
+  });
+
   // Board drag and drop. The same move is available from the task dialog's
   // status select, so the board is never drag-only.
   $("#view").querySelectorAll(".kcard").forEach((el) => {
@@ -22564,7 +22737,16 @@ document.addEventListener("click", (e) => {
       break;
     }
 
-    case "new-project": projectDialog(null); break;
+    case "new-project": projectDialog(null, el.dataset.v && domVan(el.dataset.v) ? { domain: el.dataset.v } : null); break;
+    case "prj-view": UI.prjView = el.dataset.v === "bord" ? "bord" : "tegels"; saveUI(); render(); break;
+    /* Naar een domein springen; staat het dichtgeklapt, dan gaat het open. */
+    case "pd-ga": {
+      const k = el.dataset.v || "geen", vouw = `prj-dom-${k}`;
+      if (foldDicht(vouw)) { UI.fold = UI.fold || {}; UI.fold[vouw] = "open"; saveUI(); render(); }
+      const doel = document.getElementById(`pd-${k}`);
+      if (doel) doel.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      break;
+    }
     case "edit-project": projectDialog(DB.projects.find((x) => x.id === id)); break;
 
     case "new-meeting": meetingDialog(null); break;
