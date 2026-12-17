@@ -677,6 +677,17 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
   transition:border-color var(--t-fast) var(--ease)}
 .prj::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--prj)}
 .prj:hover{border-color:var(--prj)}
+/* Twee domeinkleuren zijn zo donker dat ze in het donkere thema wegvallen
+   tegen de achtergrond. Daar krijgen ze een lichtere tint van zichzelf. */
+:root{--dom-donkerblauw:var(--vv-donkerblauw);--dom-aubergine:#290A32}
+:root[data-theme="dark"]{--dom-donkerblauw:color-mix(in srgb,var(--vv-donkerblauw) 45%,#fff);
+  --dom-aubergine:color-mix(in srgb,#290A32 45%,#fff)}
+/* De lijst in het venster Domeinen. */
+.dom-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.dom-r{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--border)}
+.dom-r:last-child{border-bottom:0}
+.dom-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.dom-r .btn[disabled]{opacity:.3;pointer-events:none}
 /* flex:1, zodat de tegel zijn volle hoogte houdt als er een strook met
    onderdelen onder hangt - de kaarten in een rij blijven zo even hoog. */
 .prj-b{display:flex;flex-direction:column;gap:9px;width:100%;flex:1 1 auto;text-align:left;
@@ -2693,6 +2704,25 @@ const STR = {
   pr_sub:["{0} running · grouped by domain","{0} lopend · gegroepeerd op domein"],
   pr_domain:["Domain","Domein"],
   pr_nodomain:["Not sorted yet","Nog niet ingedeeld"],
+  dom_btn:["Domains","Domeinen"],
+  dom_t:["Domains","Domeinen"],
+  dom_d:["Where a project belongs. The order here is the order on the page.",
+         "Waar een project thuishoort. De volgorde hier is de volgorde op de pagina."],
+  dom_n:["{0} projects","{0} projecten"], dom_n1:["1 project","1 project"],
+  dom_up:["Move {0} up","{0} omhoog"], dom_down:["Move {0} down","{0} omlaag"],
+  dom_edit:["Edit {0}","{0} wijzigen"],
+  dom_new:["New domain","Nieuw domein"], dom_add:["Add domain","Domein toevoegen"],
+  dom_name_ph:["e.g. Tax, Advisory","bijv. Fiscaal, Advies"],
+  dom_terug:["Back","Terug"],
+  dom_leeg:["No domains yet. Every project is under Not sorted yet.","Nog geen domeinen. Elk project staat onder Nog niet ingedeeld."],
+  dom_dup:["There already is a domain called {0}","Er is al een domein dat {0} heet"],
+  dom_added:["Domain {0} added","Domein {0} toegevoegd"],
+  dom_saved:["Domain {0} saved","Domein {0} opgeslagen"],
+  dom_deleted:["Domain {0} removed","Domein {0} weggehaald"],
+  dom_del_t:["Remove the domain {0}?","Het domein {0} weghalen?"],
+  dom_del_d:["Removing a domain keeps its projects: they move to Not sorted yet.",
+             "Haal je een domein weg, dan blijven de projecten staan: ze gaan naar Nog niet ingedeeld."],
+  u_dom:["domain","domein"],
   pr_count:["projects","projecten"],
   pr_f_open:["Lopend","Lopend"], pr_f_done:["Afgerond","Afgerond"],
   pr_hours:["Uren erin","Uren erin"],
@@ -4546,12 +4576,35 @@ const PRIOS = [["low",["Low","Laag"],"success"],["medium",["Medium","Normaal"],"
    niet "van wie is dit" maar "waar hoort dit". Drie domeinen, elk met een
    merkkleur, zodat je projectenpagina in één blik leest. Wat nog niet is
    ingedeeld valt onderaan, en wordt niet stilletjes ergens bij gezet.
+
+   Die drie zijn het begin. De lijst zelf staat in DB.domains en is van jou:
+   je voegt toe, hernoemt, kiest een kleur en zet ze in je eigen volgorde. Een
+   domein dat je nooit hernoemde heeft geen eigen naam en volgt de taal.
 ------------------------------------------------------------------------- */
 const PDOMAINS = [
-  ["audit",            ["Audit","Audit"],                         "var(--vv-petrolblauw)"],
-  ["interdisciplinair",["Interdisciplinary","Interdisciplinair"], "var(--vv-turquoise)"],
-  ["intern",           ["Internal","Intern & vakgroep"],          "var(--vv-donkerblauw)"],
+  ["audit",            ["Audit","Audit"],                         "petrol"],
+  ["interdisciplinair",["Interdisciplinary","Interdisciplinair"], "turquoise"],
+  ["intern",           ["Internal","Intern & vakgroep"],          "donkerblauw"],
 ];
+/* Alleen huisstijlkleuren. Rood blijft een signaal en staat er dus niet bij;
+   de donkere variant ervan wel. */
+const DOM_COLORS = [
+  ["petrol",          "var(--vv-petrolblauw)",        ["Petrol blue","Petrolblauw"]],
+  ["turquoise",       "var(--vv-turquoise)",          ["Turquoise","Turquoise"]],
+  ["donkerblauw",     "var(--dom-donkerblauw)",       ["Dark blue","Donkerblauw"]],
+  ["petrol-donker",   "var(--vv-petrolblauw-donker)", ["Dark petrol","Petrolblauw donker"]],
+  ["turquoise-donker","var(--vv-turquoise-donker)",   ["Dark turquoise","Turquoise donker"]],
+  ["rood-donker",     "var(--vv-rood-donker)",        ["Dark red","Rood donker"]],
+  ["aubergine",       "var(--dom-aubergine)",         ["Aubergine","Aubergine"]],
+  ["grijs",           "var(--ink-3)",                 ["Grey","Grijs"]],
+];
+function domeinen() {
+  if (!Array.isArray(DB.domains)) DB.domains = PDOMAINS.map(([id, , color]) => ({ id, name: "", color }));
+  return DB.domains;
+}
+const domVan = (id) => (id ? domeinen().find((d) => d.id === id) : null) || null;
+const domNaam = (d) => d.name || lbl((PDOMAINS.find(([k]) => k === d.id) || [])[1] || ["", ""]) || d.id;
+const domKleur = (d) => (DOM_COLORS.find(([k]) => k === d.color) || DOM_COLORS[0])[1];
 /* ---- subprojecten --------------------------------------------------------
    Tussen een project en een taak zit vaak een laag die geen van beide is.
    "Copilot agents ontwikkelen" is het project; elke agent is een ding op zich
@@ -4568,8 +4621,8 @@ const subsOf = (projectId) => (DB.subprojects || [])
   .sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 const subOf = (id) => (DB.subprojects || []).find((s) => s.id === id);
 
-const pDomain = (p) => (PDOMAINS.find(([k]) => k === p.domain) ? p.domain : "");
-const pDomainColor = (k) => (PDOMAINS.find(([v]) => v === k) || [])[2] || "var(--ink-3)";
+const pDomain = (p) => (domVan(p.domain) ? p.domain : "");
+const pDomainColor = (k) => { const d = domVan(k); return d ? domKleur(d) : "var(--ink-3)"; };
 
 const PSTAT = [["idea",["Idea","Idee"],"neutral"],["planning",["Planning","In voorbereiding"],"info"],
   ["active",["Active","Actief"],"success"],["blocked",["Blocked","Geblokkeerd"],"danger"],
@@ -4963,8 +5016,8 @@ function allCategories() {
 
 /* De kleurkiezer: alleen de vakjes, geen kleurnamen. Welke kleur het is zie
    je aan het vakje; hoe hij heet doet er niet toe. */
-const colorSwatches = (gekozen) => `<div class="row wrap" style="gap:7px">
-  ${CAT_COLORS.map(([k, hex, naamPaar]) => `<label class="sw" style="--c:${hex}" title="${esc(lbl(naamPaar))}">
+const colorSwatches = (gekozen, palet = CAT_COLORS) => `<div class="row wrap" style="gap:7px">
+  ${palet.map(([k, hex, naamPaar]) => `<label class="sw" style="--c:${hex}" title="${esc(lbl(naamPaar))}">
     <input type="radio" name="color" value="${k}" ${gekozen === k ? "checked" : ""}>
     <span></span></label>`).join("")}
 </div>`;
@@ -7699,6 +7752,87 @@ function subStrip(p) {
     }).join("")}</div>`}`;
 }
 
+/* ---- domeinen beheren ----------------------------------------------------
+   Eén venster met de lijst: volgorde met de pijltjes, het potlood voor naam
+   en kleur. Ook een domein zonder projecten staat hier, want op de pagina
+   zelf zie je alleen de domeinen waar iets in zit. */
+function domeinenDialog() {
+  const lijst = domeinen();
+  const aantal = (id) => DB.projects.filter((p) => p.domain === id).length;
+  openDialog({
+    title: tr("dom_t"), desc: tr("dom_d"), submit: tr("close"),
+    body: (lijst.length ? `<ul class="dom-l">${lijst.map((d, i) => {
+      const n = aantal(d.id);
+      return `<li class="dom-r">
+        <span class="prj-dot" style="background:${domKleur(d)}"></span>
+        <span class="dom-n"><span class="sm2 trunc">${esc(domNaam(d))}</span>
+          <span class="xs mut">${esc(n === 1 ? tr("dom_n1") : tr("dom_n", n))}</span></span>
+        <button type="button" class="btn icon sm ghost" data-act="dom-op" data-id="${esc(d.id)}" ${i === 0 ? "disabled" : ""}
+          aria-label="${esc(tr("dom_up", domNaam(d)))}" title="${esc(tr("dom_up", domNaam(d)))}">${ico("chevup", "", 14)}</button>
+        <button type="button" class="btn icon sm ghost" data-act="dom-neer" data-id="${esc(d.id)}" ${i === lijst.length - 1 ? "disabled" : ""}
+          aria-label="${esc(tr("dom_down", domNaam(d)))}" title="${esc(tr("dom_down", domNaam(d)))}">${ico("chevdown", "", 14)}</button>
+        <button type="button" class="btn icon sm ghost" data-act="dom-edit" data-id="${esc(d.id)}"
+          aria-label="${esc(tr("dom_edit", domNaam(d)))}" title="${esc(tr("dom_edit", domNaam(d)))}">${ico("pencil", "", 13)}</button>
+      </li>`;
+    }).join("")}</ul>` : `<p class="sm2 mut">${esc(tr("dom_leeg"))}</p>`) +
+      `<button type="button" class="btn sm outline" data-act="dom-new" style="align-self:flex-start">${ico("plus", "", 13)} ${esc(tr("dom_add"))}</button>`,
+    onSubmit: () => {},
+  });
+  // Er valt hier niets te annuleren: elke wijziging is al gedaan.
+  const annuleer = document.getElementById("dlg-cancel");
+  if (annuleer) annuleer.hidden = true;
+}
+function domSchuif(id, stap) {
+  const lijst = domeinen(), i = lijst.findIndex((d) => d.id === id), j = i + stap;
+  if (i < 0 || j < 0 || j >= lijst.length) return;
+  [lijst[i], lijst[j]] = [lijst[j], lijst[i]];
+  save(); render(); domeinenDialog();
+  const knop = dlg.querySelector(`[data-act="${stap < 0 ? "dom-op" : "dom-neer"}"][data-id="${CSS.escape(id)}"]`);
+  if (knop && !knop.disabled) knop.focus();
+}
+function domeinDialog(dom) {
+  const d = dom || { name: "", color: (DOM_COLORS.find(([k]) => !domeinen().some((x) => x.color === k)) || DOM_COLORS[0])[0] };
+  const terug = () => setTimeout(domeinenDialog, 0);
+  const zelfde = (naam) => domeinen().find((x) => x !== dom && catNorm(domNaam(x)) === catNorm(naam));
+  openDialog({
+    title: dom ? tr("dom_edit", domNaam(dom)) : tr("dom_new"),
+    submit: dom ? tr("dl_save_changes") : tr("dom_add"),
+    cancelLabel: tr("dom_terug"),
+    delLabel: dom ? tr("dom_del_t", domNaam(dom)) : "",
+    /* Weghalen laat de projecten staan: die vallen terug op Nog niet
+       ingedeeld. */
+    del: dom ? () => {
+      checkpoint(tr("u_dom"));
+      const naam = domNaam(dom);
+      DB.domains = domeinen().filter((x) => x.id !== dom.id);
+      DB.projects.forEach((p) => { if (p.domain === dom.id) p.domain = ""; });
+      save(); render(); toast(tr("dom_deleted", naam), true);
+    } : null,
+    body: field(tr("cat_name"), `<input class="inp" name="name" required maxlength="40" value="${esc(dom ? domNaam(dom) : "")}"
+        placeholder="${esc(tr("dom_name_ph"))}">`) +
+      field(tr("cat_color"), colorSwatches(d.color, DOM_COLORS)) +
+      (dom ? `<p class="xs mut">${esc(tr("dom_del_d"))}</p>` : ""),
+    onSubmit: (f) => {
+      const naam = String(f.name || "").trim();
+      if (!naam) return false;
+      if (zelfde(naam)) { toast(tr("dom_dup", naam)); return false; }
+      const kleur = DOM_COLORS.some(([k]) => k === f.color) ? f.color : d.color;
+      if (!dom) {
+        domeinen().push({ id: uid(), name: naam, color: kleur });
+        save(); render(); toast(tr("dom_added", naam));
+      } else {
+        // Niet hernoemd, dan blijft de naam de taal volgen.
+        if (naam !== domNaam(dom)) dom.name = naam;
+        dom.color = kleur;
+        save(); render(); toast(tr("dom_saved", domNaam(dom)));
+      }
+      terug();
+    },
+  });
+  const annuleer = document.getElementById("dlg-cancel");
+  if (annuleer) annuleer.onclick = () => domeinenDialog();
+}
+
 function viewProjects() {
   const open = DB.projects.filter((p) => p.status !== "done").length;
   const f = UI.projFilter || (UI.projFilter = { status: "open" });
@@ -7707,7 +7841,7 @@ function viewProjects() {
 
   /* Gegroepeerd op domein, en niet op status: je werkt binnen een domein, en
      de status staat al op de tegel. Wat niet is ingedeeld komt onderaan. */
-  const groepen = [...PDOMAINS.map(([k, l]) => [k, lbl(l)]), ["", tr("pr_nodomain")]]
+  const groepen = [...domeinen().map((d) => [d.id, domNaam(d)]), ["", tr("pr_nodomain")]]
     .map(([k, naam]) => ({ k, naam, items: zichtbaar.filter((p) => pDomain(p) === k) }))
     .filter((grp) => grp.items.length);
 
@@ -7720,7 +7854,8 @@ function viewProjects() {
   }
 
   return pageHead(tr("nav_projects"), tr("pr_sub", open),
-    `<button class="btn sm" data-act="new-project">${ico("plus")} ${esc(tr("pr_new"))}</button>`) + tabs +
+    `<button class="btn sm outline" data-act="dom-beheer">${ico("folder")} ${esc(tr("dom_btn"))}</button>
+     <button class="btn sm" data-act="new-project">${ico("plus")} ${esc(tr("pr_new"))}</button>`) + tabs +
   `<div class="row wrap" style="gap:8px;margin-bottom:16px">
     <div class="seg">${[["open", tr("pr_f_open")], ["done", tr("pr_f_done")], ["all", tr("t_all")]]
       .map(([v, l]) => `<button data-act="proj-filter" data-v="${v}"
@@ -15845,11 +15980,11 @@ function viewProjectDetail(id) {
   const minuten = uren.reduce((s, e) => s + (e.minutes || 0), 0);
   const health = meta(HEALTH, p.health);
   const od = p.status !== "done" && overdue(p.deadline);
-  const dom = PDOMAINS.find(([k]) => k === pDomain(p));
+  const dom = domVan(pDomain(p));
 
   return `<button class="btn sm ghost" data-nav="projects" style="margin-bottom:8px;padding-left:0">${ico("back", "", 13)} ${esc(tr("pr_back"))}</button>` +
   pageHead(p.name, p.objective,
-    `${dom ? `<span class="badge neutral"><i class="prj-dot" style="background:${dom[2]};width:7px;height:7px"></i>${esc(lbl(dom[1]))}</span>` : ""}
+    `${dom ? `<span class="badge neutral"><i class="prj-dot" style="background:${domKleur(dom)};width:7px;height:7px"></i>${esc(domNaam(dom))}</span>` : ""}
      ${badge(PSTAT, p.status)}<span class="badge ${health[2]}">${esc(lbl(health[1]))}</span>
      <button class="btn sm outline" data-act="edit-project" data-id="${p.id}">${ico("pencil")} ${esc(tr("edit"))}</button>`) +
   `<div class="tiles" style="margin-bottom:14px">
@@ -18762,7 +18897,7 @@ function projectDialog(project) {
       `<div class="f2">
         ${field(tr("pr_domain"), `<select class="inp" name="domain">
           <option value="">${esc(tr("pr_nodomain"))}</option>
-          ${PDOMAINS.map(([k, l]) => `<option value="${k}" ${pDomain(p) === k ? "selected" : ""}>${esc(lbl(l))}</option>`).join("")}
+          ${domeinen().map((d) => `<option value="${esc(d.id)}" ${pDomain(p) === d.id ? "selected" : ""}>${esc(domNaam(d))}</option>`).join("")}
         </select>`)}
         ${field(tr("th_status"), `<select class="inp" name="status">${opts(PSTAT, p.status)}</select>`)}
         ${field(tr("dl_health"), `<select class="inp" name="health">${opts(HEALTH, p.health)}</select>`)}
@@ -22466,6 +22601,11 @@ document.addEventListener("click", (e) => {
     }
     case "cat-edit": categoryDialog((DB.categories || []).find((c) => c.id === id)); break;
     case "cat-new": categoryDialog(null); break;
+    case "dom-beheer": domeinenDialog(); break;
+    case "dom-new": domeinDialog(null); break;
+    case "dom-edit": { const d = domVan(id); if (d) domeinDialog(d); break; }
+    case "dom-op": domSchuif(id, -1); break;
+    case "dom-neer": domSchuif(id, 1); break;
     case "tr-filter": UI.trFilter = el.dataset.v; render(); break;
     case "tr-toggle": {
       UI.trOpen = UI.trOpen || {};
