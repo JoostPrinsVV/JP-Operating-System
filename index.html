@@ -1753,6 +1753,89 @@ a.btn{text-decoration:none}
 .db-band .pd-pil{width:10px;height:30px}
 .db-band .pd-bn{font-size:19px}
 .db-bt{flex:1 1 180px;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 12px}
+/* ---- weekreview als weekdashboard ----------------------------------------
+   Vier banden (bereikt, niet gehaald, voortgang, focus) met kaarten eronder.
+   De rijen in een kaart lopen door tot de rand, zodat de hele regel de knop
+   is. Het streepje op een voortgangsbalk is het jaartempo. */
+.wr-tiles{grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));margin-bottom:22px}
+.wr-kol{columns:2;column-gap:14px}
+.wr-kol>*{break-inside:avoid;margin:0 0 14px !important}
+.wr-kol>:only-child{column-span:all}
+.wr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:14px;align-items:start}
+.wr-grid>*{min-width:0;margin:0 !important}
+/* Projecten naast KPI's: de projecten hebben vier kolommen en krijgen meer. */
+.wr-grid.pk{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+@media (max-width:1250px){.wr-grid.pk{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.wr-kol{columns:1}}
+.wr-n{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 7px;margin-left:8px;
+  border-radius:999px;background:var(--surface-3);font-family:var(--font);font-size:11.5px;font-weight:700;
+  color:var(--ink);vertical-align:middle}
+.wr-dot{display:inline-block;flex:0 0 auto;width:8px;height:8px;border-radius:3px;margin-right:8px}
+.wr-gn{display:inline-flex;align-items:center;max-width:calc(100% - 44px);min-width:0;padding:0;border:0;background:none;
+  font:inherit;color:inherit;cursor:pointer;text-align:left;vertical-align:middle}
+.wr-gn:hover{color:var(--accent-text)}
+.wr-rows{margin:0 -18px}
+.wr-rows>:first-child{border-top:0}
+.wr-meer{margin-top:6px;padding-left:0}
+/* In een kaart met afgeronde taken is doorstrepen ruis: daar is alles af. */
+.wr-k .tl-r.done .tl-t{color:var(--ink);text-decoration:none;font-weight:500}
+.wr-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.wr-chip{display:inline-flex;align-items:center;padding:5px 13px;border-radius:999px;background:var(--surface);
+  border:1px solid var(--border);font-size:12px}
+.wr-chip b{margin-left:8px}
+.wr-ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.wr-ul li{position:relative;display:grid;gap:1px;padding-left:15px;font-size:13px;line-height:1.45}
+.wr-ul li::before{content:"";position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.wr-rij{display:flex;align-items:center;gap:8px;width:100%;padding:10px 18px;border:0;border-top:1px solid var(--grid);
+  background:none;font:inherit;font-size:13px;color:inherit;text-align:left}
+button.wr-rij,.wr-prj,.wr-kpi{cursor:pointer;transition:background var(--t-fast) var(--ease)}
+button.wr-rij:hover,.wr-prj:hover,.wr-kpi:hover{background:var(--surface-2)}
+.wr-doelen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:14px}
+.wr-doel{display:flex;flex-direction:column;gap:9px;padding:16px 18px 18px;text-align:left;font:inherit;color:inherit;
+  cursor:pointer;transition:border-color var(--t-fast) var(--ease)}
+.wr-doel:hover{border-color:var(--wk)}
+.wr-dt{font-size:14px;line-height:1.3}
+.wr-pct{font-family:var(--font-display);font-weight:800;font-size:34px;line-height:1}
+.wr-pct small{font-size:16px;margin-left:2px}
+.wr-bar{position:relative;display:block;height:8px;border-radius:999px;background:var(--surface-3)}
+.wr-bar>i{display:block;height:100%;border-radius:999px;background:var(--wk,var(--accent))}
+.wr-bar>b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--ink)}
+.wr-dom{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;
+  margin:0 -18px;padding:14px 18px 6px;border-top:1px solid var(--grid)}
+.wr-dom:first-child{border-top:0;padding-top:0}
+.wr-dom-k{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+/* Vaste kolommen: elke rij is een eigen rooster, dus alleen zo staan de
+   balken en deadlines van alle projecten recht onder elkaar. */
+.wr-prj{display:grid;grid-template-columns:minmax(0,2fr) minmax(100px,1.1fr) 84px 164px;align-items:center;
+  gap:12px;width:calc(100% + 36px);margin:0 -18px;padding:9px 18px;border:0;background:none;font:inherit;font-size:13px;
+  color:inherit;text-align:left}
+.wr-prj-n{display:flex;align-items:center;gap:8px;min-width:0;font-weight:600}
+.wr-prj-w{color:var(--accent-text);font-weight:600;white-space:nowrap}
+.wr-prj-d{text-align:right;white-space:nowrap}
+.wr-kpi{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(70px,1fr) auto;align-items:center;gap:12px;
+  width:100%;padding:10px 18px;border:0;border-top:1px solid var(--grid);background:none;font:inherit;font-size:13px;
+  color:inherit;text-align:left}
+.wr-kpi .badge{justify-self:end}
+/* Smal: de naam op een eigen regel, daaronder de deadline en wat er deze
+   week af kwam, en de balk over de volle breedte. */
+@media (max-width:700px){
+  .wr-prj{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
+  .wr-prj-n{grid-column:1/-1}
+  .wr-prj-d{order:1;text-align:left}
+  .wr-prj-w{order:2;text-align:right}
+  .wr-prj .pd-vg{grid-column:1/-1;order:3}
+  .wr-prj-w:empty{display:none}
+  .wr-kpi{grid-template-columns:minmax(0,1fr) auto auto}
+  .wr-kpi .wr-bar{grid-column:1/-1;order:3}
+  .wr-kpi>span:empty{display:none}
+}
+.wr-rank{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:0 18px;
+  border-top:1px solid var(--grid)}
+.wr-rank .tl-r{border-top:0;padding-left:12px;padding-right:12px;min-width:0}
+.wr-rn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--surface);
+  font-family:var(--font-display);font-weight:800;font-size:13px}
+.wr-sc{min-width:30px;text-align:right;font-family:var(--font-display);font-weight:800;font-size:18px}
+.wr-cap{display:grid;gap:6px;margin-top:16px}
 .db-rij>*{min-width:0;margin:0 !important}
 /* Uit je overleggen: acties uit verslagen, en daaronder wat de afspraken van
    vandaag vragen. De regel met de voorbereiding kapt af op twee regels; de
@@ -3746,6 +3829,54 @@ const STR = {
   /* review */
   r_week:["Week starting {0}","Week vanaf {0}"],
   r_drafted:["drafted from your workspace data","opgesteld uit je eigen gegevens"],
+  /* weekreview als weekdashboard */
+  wr_pick:["Which week","Welke week"],
+  wr_b_done:["Achieved","Bereikt"], wr_b_not:["Not done","Niet gehaald"], wr_b_progress:["Progress","Voortgang"],
+  wr_b_focus:["Focus for week {0}","Focus voor week {0}"],
+  wr_t_done:["Tasks completed","Taken afgerond"], wr_t_same:["same as the week before","evenveel als de week ervoor"],
+  wr_t_more:["{0} more than the week before","{0} meer dan de week ervoor"],
+  wr_t_less:["{0} fewer than the week before","{0} minder dan de week ervoor"],
+  wr_t_hours:["Hours logged","Uren geboekt"], wr_u_hour:["h","uur"], wr_t_cap:["of {0} hours capacity","van {0} uur capaciteit"],
+  wr_t_late:["Overdue now","Nu te laat"], wr_t_late_d:["oldest: {0}","oudste: {0}"], wr_t_late0:["nothing overdue","niets te laat"],
+  wr_t_goals:["Goals on pace","Doelen op tempo"], wr_pace:["year pace {0}%","jaartempo {0}%"],
+  wr_s_done1:["{0} task completed","{0} taak afgerond"], wr_s_done:["{0} tasks completed","{0} taken afgerond"],
+  wr_s_prj1:["{0} project","{0} project"], wr_s_prj:["{0} projects","{0} projecten"],
+  wr_s_mtg1:["{0} meeting","{0} overleg"], wr_s_mtg:["{0} meetings","{0} overleggen"],
+  wr_s_late:["{0} overdue","{0} te laat"],
+  wr_s_wait1:["{0} waiting on someone","{0} wacht op een ander"], wr_s_wait:["{0} waiting on someone","{0} wachten op een ander"],
+  wr_s_att1:["{0} project needs attention","{0} project vraagt aandacht"], wr_s_att:["{0} projects need attention","{0} projecten vragen aandacht"],
+  wr_s_goals:["{0} of {1} goals on pace","{0} van {1} doelen op tempo"],
+  wr_s_run1:["{0} project running","{0} lopend project"], wr_s_run:["{0} projects running","{0} lopende projecten"],
+  wr_s_top:["top {0} by priority score","top {0} op prioriteitsscore"],
+  wr_s_due1:["{0} deadline","{0} deadline"], wr_s_due:["{0} deadlines","{0} deadlines"],
+  wr_none_done:["Nothing completed this week","Niets afgerond deze week"],
+  wr_none_done_d:["Either the work in flight is larger than a week, or tasks are not being ticked off when they are done.",
+                  "Of het werk dat loopt is groter dan een week, of taken worden niet afgevinkt als ze klaar zijn."],
+  wr_noproject:["No project","Zonder project"], wr_noproject_d:["Tasks not linked to a project","Taken die niet aan een project hangen"],
+  wr_nodomain:["No domain","Zonder domein"], wr_open_prj:["Open the project","Open het project"],
+  wr_decisions:["Decisions","Besluiten"], wr_decisions_d:["From this week's meetings","Uit de overleggen van deze week"],
+  wr_all:["Show all {0}","Toon alle {0}"], wr_less:["Show fewer","Toon minder"],
+  wr_late:["Overdue","Te laat"], wr_late_d:["Oldest first. Finish it, move it or drop it.","Oudste eerst. Maak het af, verzet het of schrap het."],
+  wr_wait:["Waiting on someone","Wacht op een ander"], wr_wait_d:["Worth a reminder if it has been a while","Een herinnering waard als het al even duurt"],
+  wr_prj_att:["Projects that need attention","Projecten die aandacht vragen"],
+  wr_prj_att_d:["Blocked, at risk or past their deadline","Geblokkeerd, risicovol of over de deadline"],
+  wr_actions:["Follow-ups overdue","Afspraken uit overleg te laat"], wr_actions_d:["Agreed in a meeting and not done yet","Afgesproken in een overleg en nog niet gedaan"],
+  wr_clear:["Nothing left behind","Niets blijft liggen"], wr_clear_d:["Nothing overdue, waiting or blocked. Worth checking the dates are real.",
+            "Niets te laat, wachtend of geblokkeerd. Controleer wel of de datums kloppen."],
+  wr_onpace:["On pace","Op tempo"], wr_behind:["{0} points behind","{0} punten achter"],
+  wr_bar:["{0}% against a year pace of {1}%","{0}% tegenover een jaartempo van {1}%"],
+  wr_prj1:["{0} project running","{0} lopend project"], wr_prjn:["{0} projects running","{0} lopende projecten"],
+  wr_week1:["{0} task done this week","{0} taak af deze week"], wr_weekn:["{0} tasks done this week","{0} taken af deze week"],
+  wr_projects:["Running projects","Lopende projecten"], wr_projects_d:["Per domain, measured by their tasks","Per domein, afgemeten aan de taken"],
+  wr_plus:["+{0} this week","+{0} deze week"],
+  wr_kpis:["KPIs","KPI's"], wr_kpis_d:["This year against target; the mark is the year pace of {0}%","Dit jaar tegenover het doel; het streepje is het jaartempo van {0}%"],
+  wr_nodata:["no data yet","nog geen gegevens"], wr_no_progress:["No goals or projects yet","Nog geen doelen of projecten"],
+  wr_prio:["Your priorities for week {0}","Je prioriteiten voor week {0}"],
+  wr_top:["Where your focus belongs","Waar je focus hoort"],
+  wr_top_d:["The five open tasks with the highest priority score","De vijf open taken met de hoogste prioriteitsscore"],
+  wr_no_open:["No open tasks","Geen open taken"],
+  wr_cap:["Planned for the next 7 days: {0} of {1} hours","Ingepland voor de komende 7 dagen: {0} van {1} uur"],
+  wr_text:["Text version","Tekstversie"], wr_text_d:["The same week as text, to copy or polish","Dezelfde week als tekst, om te kopiëren of bij te schaven"],
   r_build:["Build draft","Concept opstellen"], r_rebuild:["Rebuild draft","Concept opnieuw opstellen"],
   r_none:["No review for this week yet","Nog geen review voor deze week"],
   r_none_d:["Build a draft from your goals, KPIs, projects and completed work — then edit it into your own words.",
@@ -6462,6 +6593,22 @@ const foldKop = (key, inner, closed = false) => {
   return `<button class="fold-kop" data-act="card-fold" data-v="${esc(key)}" aria-expanded="${!dicht}">
     <span class="card-chev">${ico(dicht ? "chevdown" : "chevup", "", 13)}</span>${inner}</button>`;
 };
+/* Een band boven een groep kaarten, zoals op het dashboard en de weekreview:
+   de naam in het kopfont, één regel met wat erin speelt, en een knop om de
+   groep in te klappen. Ingeklapt blijft de regel staan. `kleur` houdt de
+   groepen uit elkaar; `extra` is wat er rechts in de band bij mag. */
+function groepBand({ key, naam, regel, kleur, body, extra = "" }) {
+  const dicht = foldDicht(key);
+  return `<section class="db-zone${dicht ? " dicht" : ""}" style="--dk:${kleur}">
+    <div class="pd-band db-band">
+      <span class="pd-pil" aria-hidden="true"></span>
+      <div class="db-bt"><h2 class="pd-bn">${esc(naam)}</h2><p class="xs mut">${esc(regel)}</p></div>
+      ${dicht ? "" : extra}
+      <button class="btn icon sm outline" data-act="card-fold" data-v="${esc(key)}" aria-expanded="${!dicht}"
+        aria-label="${esc(tr(dicht ? "pd_open_dom" : "pd_close_dom", naam))}">${ico(dicht ? "chevdown" : "chevup", "", 14)}</button>
+    </div>
+    ${dicht ? "" : body}</section>`;
+}
 const empty = (title, desc = "", action = "") =>
   `<div class="empty"><b>${esc(title)}</b>${desc ? `<span class="xs">${esc(desc)}</span>` : ""}${action}</div>`;
 
@@ -6808,19 +6955,8 @@ function viewDashboard() {
      ziet nog steeds of er iets is. De kleuren onderscheiden de groepen; ze
      betekenen verder niets. */
   const ZONE_KLEUR = { today: "var(--accent)", follow: "var(--vv-petrolblauw)", more: "var(--dom-donkerblauw)" };
-  const band = (zone, regel, body, extra = "") => {
-    const naam = lbl(DASH_COLS.find(([c]) => c === zone)[1]), key = `db-z-${zone}`;
-    const dicht = foldDicht(key);
-    return `<section class="db-zone${dicht ? " dicht" : ""}" style="--dk:${ZONE_KLEUR[zone]}">
-      <div class="pd-band db-band">
-        <span class="pd-pil" aria-hidden="true"></span>
-        <div class="db-bt"><h2 class="pd-bn">${esc(naam)}</h2><p class="xs mut">${esc(regel)}</p></div>
-        ${dicht ? "" : extra}
-        <button class="btn icon sm outline" data-act="card-fold" data-v="${key}" aria-expanded="${!dicht}"
-          aria-label="${esc(tr(dicht ? "pd_open_dom" : "pd_close_dom", naam))}">${ico(dicht ? "chevdown" : "chevup", "", 14)}</button>
-      </div>
-      ${dicht ? "" : body}</section>`;
-  };
+  const band = (zone, regel, body, extra = "") => groepBand({ key: `db-z-${zone}`,
+    naam: lbl(DASH_COLS.find(([c]) => c === zone)[1]), regel, kleur: ZONE_KLEUR[zone], body, extra });
   /* De regel in de band telt per blok wat erin staat, en slaat over wat leeg
      is. Een blok dat je zelf naar deze groep hebt gesleept, doet mee met zijn
      eigen samenvatting. */
@@ -13671,15 +13807,11 @@ function wcVooruit(wk) {
   return { ma, van, tot, dagen };
 }
 
-function wcStap4(wk, rec) {
-  const { ma, van, tot, dagen } = wcVooruit(wk);
-  const hm = (n) => `${pad2(Math.floor(n / 60))}:${pad2(n % 60)}`;
+/* De werkdagen van een week naast elkaar: hoeveel overleg, hoeveel vrij, en
+   welke deadlines er vallen. Ook op de weekreview. */
+function wcWeekDagen(dagen, van, tot) {
   const uren = (min) => num(min / 60, 1);
-  const somO = dagen.reduce((s, d) => s + d.overleg, 0), somV = dagen.reduce((s, d) => s + d.vrij, 0);
-  const somD = dagen.reduce((s, d) => s + d.deadlines.length, 0);
-  const week = `<h3 class="wc-gt">${esc(tr("wc_wk_title", isoWeekNo(ma)))}</h3>
-    <p class="xs mut" style="margin-bottom:9px">${esc(tr("wc_wk_tot", uren(somO), uren(somV), hm(van), hm(tot), somD))}</p>
-    <div class="wc-week">${dagen.map((d) => {
+  return `<div class="wc-week">${dagen.map((d) => {
       const pct = clamp(Math.round(((tot - van - d.vrij) / (tot - van)) * 100), 0, 100);
       return `<div class="wc-dag">
         <span class="wc-dag-k">${esc(dayName(d.i))} ${parseD(d.dag).getDate()} ${esc(MONTHS[parseD(d.dag).getMonth()])}</span>
@@ -13691,6 +13823,17 @@ function wcStap4(wk, rec) {
           style="color:var(--primary)" title="${esc(t.title)}">${ico("clock", "", 11)} ${esc(t.title)}</button>`).join("")}
       </div>`;
     }).join("")}</div>`;
+}
+
+function wcStap4(wk, rec) {
+  const { ma, van, tot, dagen } = wcVooruit(wk);
+  const hm = (n) => `${pad2(Math.floor(n / 60))}:${pad2(n % 60)}`;
+  const uren = (min) => num(min / 60, 1);
+  const somO = dagen.reduce((s, d) => s + d.overleg, 0), somV = dagen.reduce((s, d) => s + d.vrij, 0);
+  const somD = dagen.reduce((s, d) => s + d.deadlines.length, 0);
+  const week = `<h3 class="wc-gt">${esc(tr("wc_wk_title", isoWeekNo(ma)))}</h3>
+    <p class="xs mut" style="margin-bottom:9px">${esc(tr("wc_wk_tot", uren(somO), uren(somV), hm(van), hm(tot), somD))}</p>
+    ${wcWeekDagen(dagen, van, tot)}`;
 
   const gekozen = rec.prioriteiten, vol = gekozen.length >= 3;
   const kandidaten = DB.tasks.filter((t) => t.status !== "done" && !gekozen.some((p) => p.taskId === t.id))
@@ -13962,23 +14105,282 @@ document.addEventListener("submit", (e) => {
   if (weer) weer.focus();
 });
 
+/* ---- weekreview: het weekdashboard ----------------------------------------
+   De weekreview was vijf blokken tekst. Hij is nu een dashboard van de week:
+   wat er af is, wat bleef liggen, hoe doelen en projecten ervoor staan, en
+   waar de komende week om draait. Alles komt rechtstreeks uit je gegevens en
+   is aanklikbaar: een taak opent de taak, een project het project.
+
+   De tekstversie bestaat nog, ingeklapt onderaan: die is er om te kopiëren
+   en wordt bewaard bij de weekafsluiting.
+
+   Op maandag en dinsdag kijk je standaard naar de week die net voorbij is,
+   net als de weekafsluiting; de schakelaar bovenaan wisselt.
+------------------------------------------------------------------------- */
+const wrWeek = () => (UI.wrWeek === "prev" ? addDays(-7, parseD(mondayOf()))
+  : UI.wrWeek === "this" ? mondayOf() : wcDoelWeek());
+
+/* Wat er in de gekozen week af kwam, en hoe het er nu voor staat. Te laat,
+   wachten en de focus zijn altijd de stand van dit moment: een taak die
+   vorige week te laat was en nu af is, hoort niet meer in dat rijtje. */
+function wrData(wk) {
+  const zo = wcZondag(wk);
+  const inWeek = (d) => { const s = String(d || "").slice(0, 10); return s >= wk && s <= zo; };
+  const vma = addDays(-7, parseD(wk)), vzo = addDays(-1, parseD(wk));
+  const open = DB.tasks.filter((t) => t.status !== "done");
+  return {
+    wk, zo,
+    af: DB.tasks.filter((t) => t.status === "done" && inWeek(t.completedAt))
+      .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))),
+    afVorig: DB.tasks.filter((t) => { const s = String(t.completedAt || "").slice(0, 10);
+      return t.status === "done" && s >= vma && s <= vzo; }).length,
+    minuten: (DB.timeEntries || []).filter((e) => inWeek(e.date)).reduce((s, e) => s + (e.minutes || 0), 0),
+    overleg: DB.meetings.filter((m) => !m.cancelled && !isAllDay(m) && inWeek(m.startsAt)),
+    laat: open.filter((t) => overdue(t.dueDate)).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))),
+    wacht: open.filter((t) => t.status === "waiting"),
+    projecten: DB.projects.filter((p) => p.status !== "done" &&
+      (p.status === "blocked" || p.health === 2 || overdue(p.deadline))),
+    acties: (DB.actions || []).filter((a) => (a.status === "open" || a.status === "in_progress") && overdue(a.due)),
+    top: open.slice().sort((a, b) => scoreTask(b) - scoreTask(a)).slice(0, 5),
+  };
+}
+
+const wrDot = (kleur) => `<i class="wr-dot" style="background:${kleur}"></i>`;
+/* Een kaart op het weekdashboard. `titel` en `sub` zijn al veilige HTML: in
+   de titel kan een knop naar het project staan. `n` is de teller erachter. */
+function wrKaart(titel, n, body, sub = "", acties = "") {
+  return `<section class="card wr-k">
+    <div class="card-h"><div style="min-width:0"><h2 class="card-t">${titel}${n === null ? "" : `<span class="wr-n">${n}</span>`}</h2>
+      ${sub ? `<p class="card-d">${sub}</p>` : ""}</div>${acties}</div>
+    <div class="card-b">${body}</div></section>`;
+}
+/* Een lange lijst toont er eerst acht; de rest zit achter één knop. */
+function wrLijst(key, items, rij, max = 8) {
+  const alles = Boolean((UI.wrMeer || {})[key]);
+  return `<div class="wr-rows">${(alles ? items : items.slice(0, max)).map(rij).join("")}</div>` +
+    (items.length > max ? `<button class="btn sm ghost wr-meer" data-act="wr-meer" data-v="${esc(key)}"
+      aria-expanded="${alles}">${esc(alles ? tr("wr_less") : tr("wr_all", items.length))}</button>` : "");
+}
+const wrProject = (t) => (t.projectId && DB.projects.find((p) => p.id === t.projectId)) || null;
+
+/* Bereikt: de afgeronde taken per project, met het domein en het doel erbij.
+   Bovenaan in één regel waar het werk van de week zat. */
+function wrBereikt(d) {
+  const besluiten = viewOn("meetings") ? (wcTerug(d.wk).find(([k]) => k === "wc_g_dec") || ["", []])[1] : [];
+  if (!d.af.length && !besluiten.length) return empty(tr("wr_none_done"), tr("wr_none_done_d"));
+
+  const groepen = new Map();
+  d.af.forEach((t) => {
+    const p = wrProject(t), k = p ? p.id : "";
+    if (!groepen.has(k)) groepen.set(k, { p, taken: [] });
+    groepen.get(k).taken.push(t);
+  });
+  const lijst = [...groepen.values()].sort((a, b) => Boolean(b.p) - Boolean(a.p) || b.taken.length - a.taken.length);
+
+  const domVanTaak = (t) => { const p = wrProject(t); return p ? pDomain(p) : ""; };
+  const perDom = domeinen().map((dm) => ({ naam: domNaam(dm), kleur: domKleur(dm),
+    n: d.af.filter((t) => domVanTaak(t) === dm.id).length })).filter((x) => x.n);
+  const zonder = d.af.filter((t) => !domVanTaak(t)).length;
+  const chips = perDom.length ? `<div class="wr-chips">${perDom.map((x) =>
+      `<span class="wr-chip">${wrDot(x.kleur)}${esc(x.naam)}<b>${x.n}</b></span>`).join("")}${
+      zonder ? `<span class="wr-chip">${wrDot("var(--ink-3)")}${esc(tr("wr_nodomain"))}<b>${zonder}</b></span>` : ""}</div>` : "";
+
+  const kaarten = lijst.map(({ p, taken }) => {
+    const dm = p && domVan(pDomain(p)), g = p && DB.goals.find((x) => x.id === p.goalId);
+    const titel = p ? `<button class="wr-gn" data-act="open-project" data-id="${p.id}" title="${esc(tr("wr_open_prj"))}">${
+        wrDot(dm ? domKleur(dm) : "var(--ink-3)")}<span class="trunc">${esc(p.name)}</span></button>`
+      : esc(tr("wr_noproject"));
+    const sub = p ? [dm ? domNaam(dm) : "", g ? `${g.code} · ${g.title}` : ""].filter(Boolean).map(esc).join(" · ")
+      : esc(tr("wr_noproject_d"));
+    return wrKaart(titel, taken.length,
+      wrLijst(`af-${p ? p.id : "los"}`, taken, (t) => taskRow(t, { hideProject: true })), sub);
+  }).join("");
+  const besl = besluiten.length ? wrKaart(esc(tr("wr_decisions")), besluiten.length,
+    `<ul class="wr-ul">${besluiten.map((b) => `<li><span>${esc(b.tekst)}</span>${
+      b.meta ? `<span class="xs mut">${esc(b.meta)}</span>` : ""}</li>`).join("")}</ul>`, esc(tr("wr_decisions_d"))) : "";
+  return chips + `<div class="wr-kol">${kaarten}${besl}</div>`;
+}
+
+/* Niet gehaald: wat te laat is, wat bij een ander ligt, en de projecten en
+   afspraken uit overleg die aandacht vragen. */
+function wrNiet(d) {
+  const delen = [];
+  if (d.laat.length) delen.push(wrKaart(esc(tr("wr_late")), d.laat.length,
+    wrLijst("laat", d.laat, (t) => taskRow(t)), esc(tr("wr_late_d"))));
+  if (d.wacht.length) delen.push(wrKaart(esc(tr("wr_wait")), d.wacht.length,
+    wrLijst("wacht", d.wacht, (t) => taskRow(t)), esc(tr("wr_wait_d"))));
+  if (viewOn("projects") && d.projecten.length) delen.push(wrKaart(esc(tr("wr_prj_att")), d.projecten.length,
+    `<div class="wr-rows">${d.projecten.map((p) => {
+      const dm = domVan(pDomain(p));
+      const waarom = p.status === "blocked" ? `<span class="badge warning">${esc(lbl(meta(PSTAT, "blocked")[1]))}</span>`
+        : overdue(p.deadline) ? `<span class="badge pd-laat">${esc(tr("pd_dl_late", fmtDate(p.deadline)))}</span>`
+        : `<span class="badge warning">${esc(lbl(meta(HEALTH, p.health)[1]))}</span>`;
+      return `<button class="wr-rij" data-act="open-project" data-id="${p.id}">${wrDot(dm ? domKleur(dm) : "var(--ink-3)")}
+        <span class="trunc" style="flex:1;min-width:0">${esc(p.name)}</span>${waarom}</button>`;
+    }).join("")}</div>`, esc(tr("wr_prj_att_d"))));
+  if (viewOn("meetings") && d.acties.length) delen.push(wrKaart(esc(tr("wr_actions")), d.acties.length,
+    `<div class="wr-rows">${d.acties.map((a) => {
+      const m = a.meetingId && DB.meetings.find((x) => x.id === a.meetingId);
+      const binnen = `<span style="flex:1;min-width:0">${esc(a.text)}${a.owner ? ` <span class="xs mut">· ${esc(a.owner)}</span>` : ""}</span>
+        <span class="tchip sig due">${esc(tr("tl_late_on", fmtDate(a.due)))}</span>`;
+      return m ? `<button class="wr-rij" data-act="open-meeting" data-id="${m.id}" title="${esc(m.title)}">${binnen}</button>`
+        : `<div class="wr-rij">${binnen}</div>`;
+    }).join("")}</div>`, esc(tr("wr_actions_d"))));
+  return delen.length ? `<div class="wr-kol">${delen.join("")}</div>` : empty(tr("wr_clear"), tr("wr_clear_d"));
+}
+
+/* Voortgang: de doelen tegen het jaartempo, de lopende projecten per domein
+   en de KPI's. Het streepje op elke balk is waar je vandaag zou moeten zijn. */
+function wrVoortgang(d) {
+  const ye = clamp(yearElapsed(), 0, 100);
+  const doelVan = (t) => t.goalId || (wrProject(t) || {}).goalId || "";
+
+  const doelen = viewOn("goals") && DB.goals.length ? `<div class="wr-doelen">${DB.goals.map((g) => {
+    const p = goalProgress(g.id), achter = ye - p, op = achter <= 0;
+    const week = d.af.filter((t) => doelVan(t) === g.id).length;
+    const lopend = DB.projects.filter((x) => x.goalId === g.id && x.status !== "done").length;
+    return `<button class="card wr-doel" data-act="open-goal" data-id="${g.id}" style="--wk:${slotColor(g.slot)}">
+      <span class="row spread" style="gap:8px">
+        <span class="badge" style="background:${slotColor(g.slot)};color:#fff;border:0;font-weight:600">${esc(g.code)}</span>
+        <span class="badge ${op ? "success" : achter > 10 ? "warning" : "neutral"}">${esc(op ? tr("wr_onpace") : tr("wr_behind", achter))}</span>
+      </span>
+      <b class="wr-dt">${esc(g.title)}</b>
+      <span class="wr-pct tab">${p}<small>%</small></span>
+      <span class="wr-bar" role="img" aria-label="${esc(tr("wr_bar", p, ye))}"><i style="width:${p}%"></i><b style="left:${ye}%"></b></span>
+      <span class="xs mut">${esc([tr("wr_pace", ye), tr(lopend === 1 ? "wr_prj1" : "wr_prjn", lopend),
+        week ? tr(week === 1 ? "wr_week1" : "wr_weekn", week) : ""].filter(Boolean).join(" · "))}</span>
+    </button>`;
+  }).join("")}</div>` : "";
+
+  const lopend = DB.projects.filter((p) => p.status !== "done");
+  const projecten = viewOn("projects") && lopend.length ? wrKaart(esc(tr("wr_projects")), lopend.length,
+    prjGroepen(lopend).filter((g) => g.items.length).map((g) => `<div class="wr-dom">
+        <span class="wr-dom-k">${wrDot(g.kleur)}${esc(g.naam)}</span><span class="xs mut">${esc(prjKort(g))}</span></div>
+      ${g.items.map((p) => {
+        const c = prjCijfers(p), week = d.af.filter((t) => t.projectId === p.id).length;
+        return `<button class="wr-prj" data-act="open-project" data-id="${p.id}" style="--prj:${g.kleur}">
+          <span class="wr-prj-n"><span class="trunc">${esc(p.name)}</span>${prjDoel(c.g)}${prjRisico(p, c)}</span>
+          ${prjVoortgang(c, true)}
+          <span class="xs wr-prj-w">${week ? esc(tr("wr_plus", week)) : ""}</span>
+          <span class="xs mut wr-prj-d">${prjDeadline(p, c)}</span></button>`;
+      }).join("")}`).join(""), esc(tr("wr_projects_d"))) : "";
+
+  const kpis = viewOn("kpis") && DB.kpis.length ? wrKaart(esc(tr("wr_kpis")), DB.kpis.length,
+    `<div class="wr-rows">${DB.kpis.map((k) => {
+      const heeft = kpiEntries(k.id).length > 0, ytd = kpiYtd(k.id);
+      const att = heeft && k.target ? Math.round((ytd / k.target) * 100) : null;
+      return `<button class="wr-kpi" data-nav="kpis">
+        <span class="trunc" style="font-weight:600">${esc(k.name)}</span>
+        <span class="xs mut tab">${esc(heeft ? `${num(ytd)}${k.target ? ` / ${num(k.target)}` : ""} ${k.unit || ""}`.trim() : tr("wr_nodata"))}</span>
+        ${att === null ? "<span></span>" : `<span class="wr-bar" role="img" aria-label="${esc(tr("wr_bar", att, ye))}"><i style="width:${clamp(att, 0, 100)}%"></i><b style="left:${ye}%"></b></span>`}
+        <span class="badge ${att === null ? "neutral" : att >= ye ? "success" : "warning"}">${att === null ? "—" : `${att}%`}</span></button>`;
+    }).join("")}</div>`, esc(tr("wr_kpis_d", ye))) : "";
+
+  const onder = projecten + kpis;
+  return doelen || onder ? doelen + (onder ? `<div class="wr-grid${projecten && kpis ? " pk" : ""}"${doelen ? ' style="margin-top:14px"' : ""}>${onder}</div>` : "")
+    : empty(tr("wr_no_progress"));
+}
+
+/* Focus: de prioriteiten die je bij de weekafsluiting koos, de vijf taken met
+   de hoogste score, en de komende week per dag. */
+function wrFocus(d) {
+  const volgende = wcVolgendeMa(d.wk);
+  const rec = weekClose()[d.wk], prio = (rec && rec.prioriteiten) || [];
+  const prioHtml = prio.length ? `<div class="wc-prio"><span class="eyebrow-mono">${esc(tr("wr_prio", isoWeekNo(volgende)))}</span>
+    <ul>${prio.map((p, i) => {
+      const t = p.taskId && DB.tasks.find((x) => x.id === p.taskId);
+      const af = t ? t.status === "done" : Boolean(p.klaar);
+      const lab = tr(af ? "tl_reopen" : "tl_mark");
+      return `<li class="${af ? "af" : ""}">
+        <button class="tl-ck" role="checkbox" aria-checked="${af}" title="${esc(lab)}" aria-label="${esc(lab)}"
+          ${t ? `data-act="toggle-task" data-id="${t.id}"` : `data-act="wc-prio-ck" data-v="${d.wk}" data-i="${i}"`}>${ico("check", "", 11)}</button>
+        ${t ? `<button class="wc-prio-t" data-act="edit-task" data-id="${t.id}">${esc(t.title)}</button>`
+            : `<span class="wc-prio-t">${esc(p.tekst)}</span>`}</li>`;
+    }).join("")}</ul></div>` : "";
+  const top = d.top.length ? `<div class="wr-rows">${d.top.map((t, i) => `<div class="wr-rank">
+      <span class="wr-rn">${i + 1}</span>${taskRow(t)}
+      <span class="wr-sc tab" title="${esc(tr("tk_score"))}">${scoreTask(t).toFixed(0)}</span></div>`).join("")}</div>`
+    : empty(tr("wr_no_open"));
+  const w = workload(), cap = Number(DB.profile.capacity) || 0;
+  const capHtml = cap ? `<div class="wr-cap"><span class="xs mut">${esc(tr("wr_cap", num(w.hours7, 1), num(cap)))}</span>
+    <span class="wr-bar" style="--wk:${w.hours7 > cap ? "var(--warning)" : "var(--accent)"}"><i style="width:${clamp(Math.round((w.hours7 / cap) * 100), 0, 100)}%"></i></span></div>` : "";
+
+  let vooruit = "";
+  if (viewOn("meetings")) {
+    const { van, tot, dagen } = wcVooruit(d.wk);
+    const hm = (n) => `${pad2(Math.floor(n / 60))}:${pad2(n % 60)}`, uren = (min) => num(min / 60, 1);
+    const som = (f) => dagen.reduce((s, x) => s + f(x), 0);
+    vooruit = wrKaart(esc(tr("wc_wk_title", isoWeekNo(volgende))), null, wcWeekDagen(dagen, van, tot),
+      esc(tr("wc_wk_tot", uren(som((x) => x.overleg)), uren(som((x) => x.vrij)), hm(van), hm(tot), som((x) => x.deadlines.length))));
+  }
+  return `<div class="wr-grid">${wrKaart(esc(tr("wr_top")), null, prioHtml + top + capHtml, esc(tr("wr_top_d")))}${vooruit}</div>`;
+}
+
 function viewReview() {
   if (UI.wc) return wcView(UI.wc);
   if (UI.mu) return muView(UI.mu);
-  const wk = mondayOf(), r = DB.reviews[wk];
+  const nu = mondayOf(), vorig = addDays(-7, parseD(nu)), wk = wrWeek();
+  const d = wrData(wk), r = DB.reviews[nu], ye = clamp(yearElapsed(), 0, 100);
+  const cap = Number(DB.profile.capacity) || 0;
+  const n = (k, aantal) => tr(aantal === 1 ? `${k}1` : k, aantal);
+
+  const kies = `<span class="seg" role="group" aria-label="${esc(tr("wr_pick"))}">${[vorig, nu].map((m) =>
+    `<button type="button" data-act="wr-week" data-v="${m === nu ? "this" : "prev"}" aria-pressed="${wk === m}">${
+      esc(tr("wc_week_n", isoWeekNo(m)))}</button>`).join("")}</span>`;
+
+  const verschil = d.af.length - d.afVorig;
+  const opTempo = DB.goals.filter((g) => goalProgress(g.id) >= ye).length;
+  const tegels = `<div class="grid wr-tiles">
+    ${tile(tr("wr_t_done"), String(d.af.length), "", verschil === 0 ? tr("wr_t_same")
+      : tr(verschil > 0 ? "wr_t_more" : "wr_t_less", Math.abs(verschil)), "check", "var(--accent)")}
+    ${viewOn("hours") ? tile(tr("wr_t_hours"), num(d.minuten / 60, 1), tr("wr_u_hour"),
+      cap ? tr("wr_t_cap", num(cap)) : "", "timer", "var(--vv-petrolblauw)") : ""}
+    ${tile(tr("wr_t_late"), String(d.laat.length), "", d.laat.length ? tr("wr_t_late_d", fmtDate(d.laat[0].dueDate))
+      : tr("wr_t_late0"), "alert", d.laat.length ? "var(--signal)" : "")}
+    ${viewOn("goals") && DB.goals.length ? tile(tr("wr_t_goals"), `${opTempo}/${DB.goals.length}`, "",
+      tr("wr_pace", ye), "goals", "var(--c1)") : ""}
+  </div>`;
+
+  const projectenGeraakt = new Set(d.af.map((t) => (wrProject(t) || {}).id).filter(Boolean)).size;
+  const lopend = DB.projects.filter((p) => p.status !== "done").length;
+  const komend = DB.tasks.filter((t) => t.status !== "done" && t.dueDate &&
+    t.dueDate >= wcVolgendeMa(wk) && t.dueDate <= wcZondag(wcVolgendeMa(wk))).length;
+  const regels = {
+    af: [n("wr_s_done", d.af.length), projectenGeraakt ? n("wr_s_prj", projectenGeraakt) : "",
+      viewOn("meetings") && d.overleg.length ? n("wr_s_mtg", d.overleg.length) : ""],
+    niet: d.laat.length || d.wacht.length || d.projecten.length
+      ? [d.laat.length ? tr("wr_s_late", d.laat.length) : "", d.wacht.length ? n("wr_s_wait", d.wacht.length) : "",
+         viewOn("projects") && d.projecten.length ? n("wr_s_att", d.projecten.length) : ""]
+      : [tr("wr_clear")],
+    voort: [viewOn("goals") && DB.goals.length ? tr("wr_s_goals", opTempo, DB.goals.length) : "",
+      viewOn("projects") && lopend ? n("wr_s_run", lopend) : ""],
+    focus: [d.top.length ? tr("wr_s_top", d.top.length) : "", komend ? n("wr_s_due", komend) : ""],
+  };
+  const regel = (k) => regels[k].filter(Boolean).join(" · ");
+  const banden =
+    groepBand({ key: "wr-z-af", naam: tr("wr_b_done"), regel: regel("af"), kleur: "var(--accent)", body: wrBereikt(d) }) +
+    groepBand({ key: "wr-z-niet", naam: tr("wr_b_not"), regel: regel("niet"),
+      kleur: d.laat.length ? "var(--signal)" : "var(--ink-3)", body: wrNiet(d) }) +
+    groepBand({ key: "wr-z-voort", naam: tr("wr_b_progress"), regel: regel("voort"),
+      kleur: "var(--vv-petrolblauw)", body: wrVoortgang(d) }) +
+    groepBand({ key: "wr-z-focus", naam: tr("wr_b_focus", isoWeekNo(wcVolgendeMa(wk))), regel: regel("focus"),
+      kleur: "var(--dom-donkerblauw)", body: wrFocus(d) });
+
+  /* De tekstversie: dezelfde week als tekst, om te kopiëren of bij te
+     schaven. Hij staat dicht, want het dashboard erboven zegt hetzelfde. */
+  const tekst = cardF({ key: "wr-tekst", closed: true }, tr("wr_text"),
+    r ? RSECT.map(([k, l]) => `<h3 class="wc-gt" style="margin-top:10px">${esc(tr(l))}</h3>
+        <div style="white-space:pre-wrap;line-height:1.6;font-size:13px">${mdLite(r[k] || tr("r_nothing"))}</div>`).join("")
+      : `<p class="sm2 mut">${esc(tr("r_none_d"))}</p>`,
+    tr("wr_text_d"),
+    `<span class="row" style="gap:6px;flex:0 0 auto">${r ? `<button class="btn sm outline" data-act="edit-review">${ico("pencil")} ${esc(tr("edit"))}</button>` : ""}
+      <button class="btn sm outline" data-act="gen-review">${ico("sparkle")} ${esc(r ? tr("r_rebuild") : tr("r_build"))}</button></span>`);
+
   return pageHead(tr("nav_review"),
-    `${tr("r_week", fmtDate(wk))}${r?.generatedAt ? " · " + tr("r_drafted") : ""}`,
-    `${wcKnop()}
-     <button class="btn sm outline" data-act="mu-open">${ico("book", "", 13)} ${esc(tr("mu_btn"))}</button>
-     ${r ? `<button class="btn sm outline" data-act="edit-review">${ico("pencil")} ${esc(tr("edit"))}</button>` : ""}
-     <button class="btn sm" data-act="gen-review">${ico("sparkle")} ${esc(r ? tr("r_rebuild") : tr("r_build"))}</button>`) +
-  (r ? `<div class="grid cols2">${RSECT.map(([k, l], i) => `<section class="card" ${i === 4 ? 'style="grid-column:1/-1"' : ""}>
-      <div class="card-h"><h2 class="card-t">${esc(tr(l))}</h2></div>
-      <div class="card-b"><div style="white-space:pre-wrap;line-height:1.65;font-size:13px">${mdLite(r[k] || tr("r_nothing"))}</div></div>
-    </section>`).join("")}</div>`
-    : empty(tr("r_none"),
-      tr("r_none_d"))) +
-  `<div style="margin-top:14px">${wcArchief()}</div>`;
+    `${tr("wc_week_n", isoWeekNo(wk))} · ${wcDatum(wk)} – ${wcDatum(d.zo)}`,
+    `${kies}${wcKnop()}
+     <button class="btn sm outline" data-act="mu-open">${ico("book", "", 13)} ${esc(tr("mu_btn"))}</button>`) +
+    tegels + banden + tekst + `<div style="margin-top:14px">${wcArchief()}</div>`;
 }
 /* Minimal markdown: **bold** and nothing else. Input is escaped first. */
 const mdLite = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
@@ -26055,6 +26457,12 @@ document.addEventListener("click", (e) => {
     case "wc-blad": UI.wcBlad = Math.max(0, (UI.wcBlad || 0) + Number(el.dataset.v)); render(); break;
     case "wc-review": wcReviewDialog(el.dataset.v); break;
 
+    case "wr-week": UI.wrWeek = el.dataset.v; render(); break;
+    case "wr-meer": {
+      UI.wrMeer = UI.wrMeer || {};
+      UI.wrMeer[el.dataset.v] = !UI.wrMeer[el.dataset.v];
+      render(); break;
+    }
     case "gen-review": {
       const wk = mondayOf();
       DB.reviews[wk] = buildReview();
