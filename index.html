@@ -704,7 +704,42 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 .vr-av{flex:0 0 30px;height:30px;border-radius:50%;background:var(--navy);color:var(--navy-ink);
   border:1px solid var(--navy-border);display:grid;place-items:center;margin-top:1px}
 .vr-lijf{flex:1;min-width:0;display:grid;gap:8px;padding-top:4px}
-.vr-antw-t{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.vr-antw-t{display:grid;gap:8px;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.vr-h{font-weight:700;margin-top:4px}
+.vr-ul{display:grid;gap:4px;padding-left:20px;list-style:disc}
+ol.vr-ul{list-style:decimal}
+.vr-ul li::marker{color:var(--accent-text);font-weight:700}
+.vr-niets{display:flex;align-items:center;gap:8px;font-size:14px}
+.vr-niets svg{flex:0 0 auto;color:var(--success)}
+
+/* Een blok in een direct antwoord: een kop met een pilaartje in een kleur
+   van de huisstijl, en daaronder dezelfde rijen als op het dashboard. */
+.vr-blok{border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden}
+.vr-blok-h{display:flex;align-items:center;gap:9px;padding:11px 16px 9px;font-size:13px}
+.vr-pil{flex:0 0 22px;height:4px;border-radius:var(--r-pill);background:var(--pil)}
+.vr-n{margin-left:auto;min-width:24px;padding:1px 8px;border-radius:999px;background:var(--surface-2);
+  color:var(--ink-2);font-size:11px;font-weight:700;text-align:center}
+.vr-ag{display:grid;gap:2px;padding:0 8px 8px}
+.vr-r{display:flex;align-items:center;gap:12px;width:100%;padding:9px 16px;border:0;
+  border-top:1px solid var(--grid);background:none;font:inherit;color:inherit;text-align:left}
+button.vr-r{cursor:pointer;transition:background var(--t-fast) var(--ease)}
+button.vr-r:hover{background:var(--surface-2)}
+button.vr-r:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.vr-r-b{flex:1;min-width:0;display:grid;gap:2px}
+.vr-r-t{font-size:13.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.vr-r-s{font-size:11.5px;color:var(--ink-2);line-height:1.4}
+.vr-r-w{flex:0 0 auto;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vr-bar{display:block;height:5px;margin-top:4px;border-radius:var(--r-pill);background:var(--surface-2);overflow:hidden}
+.vr-bar i{display:block;height:100%;border-radius:var(--r-pill);background:var(--pil)}
+/* Wat het model bij naam noemde, als knoppen onder het antwoord. */
+.vr-links{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vr-link{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 11px;border:1px solid var(--border);
+  border-radius:999px;background:var(--surface);font:inherit;font-size:12px;color:var(--ink);cursor:pointer;
+  transition:border-color var(--t-fast) var(--ease)}
+.vr-link span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vr-link svg{flex:0 0 auto;color:var(--accent-text)}
+.vr-link:hover{border-color:var(--ink)}
+.vr-link:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 
 /* wachten op het antwoord */
 .vr-status{display:grid;gap:10px;padding:14px 16px;border-radius:16px;border:1px solid var(--border);
@@ -4795,6 +4830,8 @@ const STR = {
   vr_geen_fav:["No buttons yet: give a question a star under All questions.",
                "Nog geen knoppen: geef een vraag een ster onder Alle vragen."],
   vr_direct:["Straight from the app","Direct uit de app"],
+  vr_weg:["No longer in the app","Staat niet meer in de app"],
+  vr_genoemd:["Mentioned:","Genoemd:"],
   vr_direct_fout:["The app could not work this out.","Dit kon de app niet uitrekenen."],
 
   sv_1:["1 — incremental","1 — incrementeel"], sv_2:["2 — useful","2 — nuttig"],
@@ -23701,7 +23738,7 @@ async function vrKijk() {
     try { antwoord = vrLees(await (await (await AGENDA_DIR.getFileHandle(x.receipt)).getFile()).text()); }
     catch (e) { if (!e || e.name !== "NotFoundError") return; }
     if (antwoord) {
-      Object.assign(x, { a: antwoord, status: "done", answeredAt: new Date().toISOString() });
+      Object.assign(x, { a: antwoord, status: "done", answeredAt: new Date().toISOString(), links: vrKoppel(antwoord) });
       VR_NIEUW = x.id;
       veranderd = true;
       // Gelezen is genoeg; mag hij schrijven, dan ruimt hij beide bestanden op.
@@ -23760,12 +23797,144 @@ const vrWanneer = (stamp) => {
   const d = iso(new Date(stamp));
   return d === TODAY() ? clock(stamp) : `${fmtDate(d)} ${clock(stamp)}`;
 };
-/* Het antwoord is tekst van een model en gaat dus eerst door esc(). Daarna
-   alleen wat een model vaak toch doet: vet en opsommingstekens. */
-const vrOpmaak = (t) => esc(String(t || "").trim())
-  .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
-  .replace(/^#{1,4}\s+(.+)$/gm, "<b>$1</b>")
-  .replace(/^(\s*)[*-]\s+/gm, "$1• ");
+/* Tekst van het taalmodel. Alles gaat eerst door esc(); daarna alleen wat een
+   model vaak toch schrijft: alinea's, opsommingen, genummerde lijsten, vet en
+   een enkel kopje. Opsommingen krijgen ronde tekens, zoals de huisstijl wil. */
+function vrOpmaak(t) {
+  const inl = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "$1");
+  const uit = [];
+  let lijst = null, soort = "";
+  const sluit = () => {
+    if (lijst) uit.push(`<${soort} class="vr-ul">${lijst.map((r) => `<li>${r}</li>`).join("")}</${soort}>`);
+    lijst = null;
+  };
+  const erbij = (s, tekst) => { if (soort !== s) sluit(); soort = s; (lijst = lijst || []).push(inl(tekst)); };
+  for (const ruw of String(t || "").trim().split(/\r?\n/)) {
+    const r = ruw.trim();
+    let m;
+    if (!r) sluit();
+    else if ((m = /^[-*•]\s+(.+)$/.exec(r))) erbij("ul", m[1]);
+    else if ((m = /^\d{1,2}[.)]\s+(.+)$/.exec(r))) erbij("ol", m[1]);
+    else {
+      sluit();
+      m = /^#{1,4}\s+(.+)$/.exec(r) || /^\*\*([^*]+)\*\*:?$/.exec(r);
+      uit.push(m ? `<p class="vr-h">${inl(m[1])}</p>` : `<p>${inl(r)}</p>`);
+    }
+  }
+  sluit();
+  return uit.join("");
+}
+
+/* ---- antwoorden tekenen ---------------------------------------------------
+   Een direct antwoord bestaat uit blokken (zie vrAntw). Taken worden dezelfde
+   rijen als op Taken, afspraken dezelfde als in de agenda op het dashboard:
+   één klik en je staat bij de taak of de afspraak. Wat sinds de vraag is
+   verwijderd, valt weg; de teller in de kop blijft wat het antwoord was.
+------------------------------------------------------------------------- */
+const VR_TOON = { rood: "var(--vv-rood)", turquoise: "var(--vv-turquoise)", petrol: "var(--vv-petrolblauw)" };
+const VR_ACT = new Set(["tr-open", "open-meeting", "open-project", "open-goal"]);
+
+function vrMtgRij(m, metDag) {
+  const heel = isAllDay(m), d = String(m.startsAt).slice(0, 10);
+  // Hoe lang nog, alleen vandaag en niet bij een hele dag: die begon om middernacht.
+  const rel = !heel && d === TODAY() ? relWhen(m.startsAt, m.endsAt) : null;
+  const voorbij = !heel && new Date(m.endsAt || m.startsAt).getTime() < Date.now();
+  const wie = (m.attendees || []).map(attName).filter(Boolean);
+  const link = /^https?:\/\//i.test(m.onlineUrl || "") ? m.onlineUrl : "";
+  const app = link ? appJoinUrl(link) : null;
+  return `<li class="row" style="gap:4px">
+    <button class="mtg${rel && rel.urgent ? " soon" : ""}${voorbij ? " past" : ""}" data-act="peek-meeting" data-id="${m.id}"
+      style="flex:1;min-width:0;grid-template-columns:54px 1fr;border-left:3px solid ${meetColor(m)}">
+      <span class="mtg-when">${heel ? `<span class="xs mut">${esc(tr("m_wk_allday"))}</span>`
+        : `<span class="mtg-time tab" style="font-size:16px">${esc(fmtTime(m.startsAt))}</span>`}
+        <span class="mtg-date">${esc(metDag ? vrDagNaam(d) : !heel && m.endsAt ? fmtTime(m.endsAt) : "")}</span></span>
+      <span class="mtg-body"><span class="mtg-title" style="font-size:13px">${esc(m.title)}</span>
+        <span class="tsk-m">${rel ? `<span class="badge ${rel.tone}" data-when="${esc(m.startsAt)}"
+            data-end="${esc(m.endsAt || "")}">${esc(rel.text)}</span>` : ""}
+          ${m.location ? `<span>${esc(truncate(m.location, 40))}</span>` : ""}
+          ${wie.length ? `<span>${esc(wie.slice(0, 3).join(", "))}${wie.length > 3 ? ` +${wie.length - 3}` : ""}</span>` : ""}
+          ${(m.categories || []).length ? `<span>${esc(m.categories[0])}</span>` : ""}</span></span></button>
+    ${link ? `<a class="btn icon sm outline" href="${esc(app || link)}" ${app ? "" : 'target="_blank" rel="noopener noreferrer"'}
+      title="${esc(tr("m_join"))}" aria-label="${esc(tr("m_join"))}">${ico("video", "", 14)}</a>` : ""}
+  </li>`;
+}
+
+function vrRij(r, b) {
+  const lijf = `<span class="vr-r-b"><span class="vr-r-t">${esc(r.t)}</span>${r.s ? `<span class="vr-r-s">${esc(r.s)}</span>` : ""}${
+    r.pct === undefined ? "" : `<span class="vr-bar"><i style="width:${clamp(Number(r.pct) || 0, 0, 100)}%"></i></span>`}</span>${
+    r.w ? `<span class="vr-r-w">${esc(r.w)}</span>` : ""}`;
+  if (r.act && VR_ACT.has(r.act) && r.id) return `<button class="vr-r" data-act="${r.act}" data-id="${esc(r.id)}">${lijf}</button>`;
+  const nav = r.nav || b.nav;
+  return nav && VIEWS[nav] && viewOn(nav) ? `<button class="vr-r" data-nav="${esc(nav)}">${lijf}</button>` : `<div class="vr-r">${lijf}</div>`;
+}
+
+function vrBlokHtml(b) {
+  let lijf = "", n = 0;
+  if (b.soort === "taak") {
+    const ts = (b.ids || []).map((id) => DB.tasks.find((t) => t.id === id)).filter(Boolean);
+    n = (b.ids || []).length; lijf = ts.map((t) => taskRow(t)).join("");
+  } else if (b.soort === "afspraak") {
+    const ms = (b.ids || []).map((id) => DB.meetings.find((m) => m.id === id)).filter(Boolean);
+    n = (b.ids || []).length; lijf = ms.length ? `<ul class="vr-ag">${ms.map((m) => vrMtgRij(m, b.metDag)).join("")}</ul>` : "";
+  } else {
+    n = (b.rijen || []).length; lijf = (b.rijen || []).map((r) => vrRij(r, b)).join("");
+  }
+  return `<section class="vr-blok" style="--pil:${VR_TOON[b.toon] || VR_TOON.turquoise}">
+    <header class="vr-blok-h"><span class="vr-pil"></span><b>${esc(b.kop)}</b>${
+      b.tel === false ? "" : `<span class="vr-n">${n}</span>`}</header>
+    ${lijf || `<p class="xs mut" style="padding:2px 16px 12px">${esc(tr("vr_weg"))}</p>`}</section>`;
+}
+
+/* Wat het taalmodel bij naam noemt en in de app bestaat: taken, projecten,
+   afspraken en verslagen. Die komen als knoppen onder het antwoord, zodat je
+   van de tekst naar het ding zelf kunt. Eén keer uitgezocht, als het
+   antwoord binnenkomt. Van een afspraak die vaker voorkomt telt de keer die
+   het dichtst bij vandaag ligt; de datum staat op de knop. */
+function vrKoppel(tekst) {
+  const n = zkNorm(tekst), uit = [];
+  const zoek = (type, id, titel, min) => {
+    const t = zkNorm(titel).trim();
+    const p = t.length >= min ? n.indexOf(t) : -1;
+    if (p >= 0) uit.push({ type, id, p, l: t.length });
+  };
+  DB.tasks.forEach((t) => zoek("task", t.id, t.title, 8));
+  DB.projects.forEach((p) => zoek("project", p.id, p.name, 5));
+  const van = addDays(-30), tot = addDays(30), vandaag = parseD(TODAY()), dichtst = new Map();
+  const kies = (k, ding, dag) => {
+    const afst = Math.abs(parseD(dag) - vandaag), had = dichtst.get(k);
+    if (!had || afst < had.afst) dichtst.set(k, { ding, afst });
+  };
+  DB.meetings.forEach((m) => {
+    const d = String(m.startsAt).slice(0, 10);
+    if (!m.cancelled && d >= van && d <= tot) kies(`meeting|${zkNorm(m.title).trim()}`, m, d);
+  });
+  (DB.transcripts || []).forEach((t) => { if (t.day) kies(`transcript|${zkNorm(t.title).trim()}`, t, t.day); });
+  dichtst.forEach(({ ding }, k) => zoek(k.split("|")[0], ding.id, ding.title, 8));
+  return uit.sort((a, b) => a.p - b.p || b.l - a.l).slice(0, 6).map(({ type, id }) => ({ type, id }));
+}
+function vrLinks(x) {
+  const knop = (act, id, icoon, tekst) => `<button class="vr-link" data-act="${act}" data-id="${esc(id)}">${
+    ico(icoon, "", 12)}<span>${esc(tekst)}</span></button>`;
+  const uit = (x.links || []).map(({ type, id }) => {
+    if (type === "task") { const t = DB.tasks.find((y) => y.id === id); return t ? knop("edit-task", id, "tasks", t.title) : ""; }
+    if (type === "project") { const p = DB.projects.find((y) => y.id === id); return p ? knop("open-project", id, "projects", p.name) : ""; }
+    if (type === "meeting") {
+      const m = DB.meetings.find((y) => y.id === id);
+      return m ? knop("peek-meeting", id, "meetings", `${m.title} · ${fmtDate(String(m.startsAt).slice(0, 10))}`) : "";
+    }
+    const t = (DB.transcripts || []).find((y) => y.id === id);
+    return t ? knop("tr-open", id, "mic", `${t.title} · ${fmtDate(t.day)}`) : "";
+  }).filter(Boolean);
+  return uit.length ? `<div class="vr-links"><span class="xs mut">${esc(tr("vr_genoemd"))}</span>${uit.join("")}</div>` : "";
+}
+
+/* Het antwoord zelf, voor het gesprek en voor het logboek. */
+function vrAntwoord(x) {
+  if (x.blokken && x.blokken.length) return x.blokken.map(vrBlokHtml).join("");
+  // Een direct antwoord zonder blokken is "er is niets": dat mag een vinkje hebben.
+  if (x.direct && !/\n/.test(x.a || "")) return `<p class="vr-niets">${ico("check", "", 15)}<span>${esc(x.a)}</span></p>`;
+  return `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>${vrLinks(x)}`;
+}
 
 /* Drie stappen, zodat je ziet waar het wacht: bij OneDrive en de stroom, of
    bij het model. De uitleg staat erbij, want zonder die zin lijkt een minuut
@@ -23811,7 +23980,7 @@ function vrVoet(x) {
    taalmodel. */
 function vrItem(x) {
   const lijf = vrOpen(x) ? vrStatus(x)
-    : x.status === "done" ? `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>`
+    : x.status === "done" ? vrAntwoord(x)
     : `<p class="sm2">${esc(tr("vr_failed"))}</p>
         <div><button class="btn sm outline" data-act="vr-retry" data-id="${x.id}">${esc(tr("vr_retry"))}</button></div>`;
   const nieuw = x.id === VR_NIEUW ? " nieuw" : "";
@@ -23850,35 +24019,60 @@ const vrDagNaam = (d) => {
   const f = fmtDate(d);
   return /\d/.test(f) ? `${WEEKDAYS[(parseD(d).getDay() + 6) % 7]} ${f}` : f;
 };
-/* Een kopje met het aantal en de regels eronder, of de zin voor als er niets is. */
-const vrKop = (kop, regels, leeg) => (regels.length
-  ? `**${kop} (${regels.length})**\n${regels.map((r) => `- ${r}`).join("\n")}` : leeg);
+/* Een direct antwoord is geen tekst maar gegevens: blokken met een kop en
+   daaronder taken, afspraken of rijen. Zo tekent de pagina ze zoals het
+   dashboard dat doet, en is elke regel een klik naar de taak of afspraak
+   zelf. Taken en afspraken gaan mee als verwijzing en worden getekend zoals
+   ze nu zijn: vink je er een af, dan zie je dat ook hier.
+
+   `a` is hetzelfde antwoord als tekst. Dat gaat mee naar het taalmodel als
+   je er een vervolgvraag op stelt. `_t` zijn de tekstregels per blok, alleen
+   nodig om `a` te maken. */
 const vrOpDatum = (a, b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999"));
 const vrTaakRegel = (t) => {
   const p = DB.projects.find((x) => x.id === t.projectId);
   return [t.title, p && p.name, t.dueDate && fmtDate(t.dueDate),
     t.waitingOn && vrL(`waiting on ${t.waitingOn}`, `wacht op ${t.waitingOn}`)].filter(Boolean).join(" · ");
 };
-const vrTaken = (kop, test, leeg) => vrKop(kop, DB.tasks.filter(test).sort(vrOpDatum).map(vrTaakRegel), leeg);
+const vrMtgRegel = (m) => {
+  const wie = (m.attendees || []).map(attName).filter(Boolean);
+  const tijd = isAllDay(m) ? vrL("all day", "hele dag")
+    : `${String(m.startsAt).slice(11, 16)}${m.endsAt ? `–${String(m.endsAt).slice(11, 16)}` : ""}`;
+  return [`${tijd} ${m.title}`, m.location && truncate(m.location, 40),
+    wie.length && `${wie.slice(0, 5).join(", ")}${wie.length > 5 ? ` +${wie.length - 5}` : ""}`].filter(Boolean).join(" · ");
+};
+const vrBlokTaken = (kop, taken, toon) =>
+  ({ kop, toon, soort: "taak", ids: taken.map((t) => t.id), _t: taken.map(vrTaakRegel) });
+const vrBlokAfspraken = (kop, ms, toon, metDag) =>
+  ({ kop, toon, soort: "afspraak", metDag: Boolean(metDag), ids: ms.map((m) => m.id), _t: ms.map(vrMtgRegel) });
+/* Een rij is { t: titel, s: toelichting, w: waarde rechts }, met `act` en
+   `id` of `nav` voor waar een klik heen gaat, en `pct` voor een balkje. */
+const vrBlokRijen = (kop, rijen, toon, extra = {}) =>
+  ({ kop, toon, soort: "rij", rijen, ...extra, _t: rijen.map((r) => [r.t, r.s, r.w].filter(Boolean).join(" · ")) });
+function vrAntw(blokken, leeg) {
+  const vol = blokken.filter((b) => b._t.length);
+  if (!vol.length) return { a: leeg, blokken: [] };
+  const a = vol.map((b) => `**${b.kop}${b.tel === false ? "" : ` (${b._t.length})`}**\n${
+    b._t.map((r) => `- ${r}`).join("\n")}`).join("\n\n");
+  vol.forEach((b) => { delete b._t; });
+  return { a, blokken: vol };
+}
+const vrDeel = (...x) => x.filter(Boolean).join(" · ");
+const vrTaken = (kop, test, leeg, toon) => vrAntw([vrBlokTaken(kop, DB.tasks.filter(test).sort(vrOpDatum), toon)], leeg);
 
-function vrAgendaTekst(van, tot, leeg) {
-  const dagen = [];
+/* Per dag een blok, zoals de agenda op het dashboard. */
+function vrAgenda(van, tot, leeg) {
+  const blokken = [];
   for (let d = van; d <= tot; d = addDays(1, parseD(d))) {
     const ms = DB.meetings.filter((m) => !m.cancelled && String(m.startsAt).slice(0, 10) === d)
       .sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
-    if (!ms.length) continue;
-    dagen.push(`**${vrDagNaam(d)} (${ms.length})**\n${ms.map((m) => {
-      const wie = (m.attendees || []).map(attName).filter(Boolean);
-      const tijd = isAllDay(m) ? vrL("all day", "hele dag")
-        : `${String(m.startsAt).slice(11, 16)}${m.endsAt ? `–${String(m.endsAt).slice(11, 16)}` : ""}`;
-      return `- ${[`${tijd} ${m.title}`, m.location && truncate(m.location, 40),
-        wie.length && `${wie.slice(0, 5).join(", ")}${wie.length > 5 ? ` +${wie.length - 5}` : ""}`].filter(Boolean).join(" · ")}`;
-    }).join("\n")}`);
+    const naam = vrDagNaam(d);
+    if (ms.length) blokken.push(vrBlokAfspraken(naam.charAt(0).toUpperCase() + naam.slice(1), ms, "petrol"));
   }
-  return dagen.join("\n\n") || leeg;
+  return vrAntw(blokken, leeg);
 }
 
-function vrUrenTekst(k) {
+function vrUren(k) {
   const [van, tot] = vrWeek(k), per = new Map();
   let totaal = 0;
   (DB.timeEntries || []).filter((e) => e.date >= van && e.date <= tot).forEach((e) => {
@@ -23887,9 +24081,10 @@ function vrUrenTekst(k) {
     per.set(naam, (per.get(naam) || 0) + (Number(e.minutes) || 0));
     totaal += Number(e.minutes) || 0;
   });
-  if (!per.size) return vrL("No hours booked in that week.", "In die week zijn geen uren geboekt.");
-  return `**${vrL("Total", "Totaal")}: ${fmtH(totaal)}**\n${[...per.entries()].sort((a, b) => b[1] - a[1])
-    .map(([naam, v]) => `- ${naam}: ${fmtH(v)}`).join("\n")}`;
+  const rijen = [...per.entries()].sort((a, b) => b[1] - a[1])
+    .map(([naam, v]) => ({ t: naam, w: fmtH(v), pct: totaal ? Math.round((v / totaal) * 100) : 0 }));
+  return vrAntw([vrBlokRijen(`${vrL("Booked in week", "Geboekt in week")} ${isoWeekNo(van)}: ${fmtH(totaal)}`, rijen,
+    "turquoise", { tel: false, nav: "hours" })], vrL("No hours booked in that week.", "In die week zijn geen uren geboekt."));
 }
 
 /* De eerstvolgende dag waarop je werkt, volgens je werkpatroon. */
@@ -23904,7 +24099,7 @@ function vrVolgendeWerkdag() {
 
 const VR_VAST = [
   { id: "t_laat", cat: "taken", view: "tasks", l: ["What is overdue?", "Wat is te laat?"],
-    direct: () => vrTaken(vrL("Overdue", "Te laat"), FOCUS.overdue.test, vrL("Nothing is overdue.", "Er is niets te laat.")) },
+    direct: () => vrTaken(vrL("Overdue", "Te laat"), FOCUS.overdue.test, vrL("Nothing is overdue.", "Er is niets te laat."), "rood") },
   { id: "t_vandaag", cat: "taken", view: "tasks", l: ["What is due today?", "Wat moet vandaag af?"],
     direct: () => vrTaken(vrL("Due today", "Deadline vandaag"), FOCUS.today.test,
       vrL("Nothing is due today.", "Er heeft vandaag niets een deadline.")) },
@@ -23914,45 +24109,43 @@ const VR_VAST = [
         vrL("Nothing is due this week.", "Er heeft deze week niets een deadline.")); } },
   { id: "t_wacht", cat: "taken", view: "tasks", l: ["Which tasks are waiting on someone else?", "Welke taken wachten op iemand anders?"],
     direct: () => vrTaken(vrL("Waiting", "Wachten"), FOCUS.waiting.test,
-      vrL("No task is waiting on someone else.", "Er wacht geen taak op iemand anders.")) },
+      vrL("No task is waiting on someone else.", "Er wacht geen taak op iemand anders."), "petrol") },
   { id: "t_bezig", cat: "taken", view: "tasks", l: ["What am I working on?", "Waar ben ik mee bezig?"],
     direct: () => vrTaken(vrL("In progress", "Onderhanden"), FOCUS.in_progress.test,
       vrL("Nothing is in progress.", "Er staat niets onderhanden.")) },
   { id: "t_klaar", cat: "taken", view: "tasks", l: ["What did I finish this week?", "Wat heb ik deze week afgerond?"],
     direct: () => { const ma = mondayOf();
-      return vrKop(vrL("Finished this week", "Afgerond deze week"),
+      return vrAntw([vrBlokTaken(vrL("Finished this week", "Afgerond deze week"),
         DB.tasks.filter((t) => t.status === "done" && String(t.completedAt || "").slice(0, 10) >= ma)
-          .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))).map((t) => {
-            const p = DB.projects.find((x) => x.id === t.projectId);
-            return [t.title, p && p.name, fmtDate(String(t.completedAt).slice(0, 10))].filter(Boolean).join(" · ");
-          }), vrL("Nothing finished yet this week.", "Deze week is er nog niets afgerond.")); } },
+          .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))))],
+        vrL("Nothing finished yet this week.", "Deze week is er nog niets afgerond.")); } },
 
   { id: "a_vandaag", cat: "agenda", view: "meetings", l: ["What is in my calendar today?", "Wat staat er vandaag in mijn agenda?"],
-    direct: () => vrAgendaTekst(TODAY(), TODAY(), vrL("Nothing in your calendar today.", "Vandaag staat er niets in je agenda.")) },
+    direct: () => vrAgenda(TODAY(), TODAY(), vrL("Nothing in your calendar today.", "Vandaag staat er niets in je agenda.")) },
   { id: "a_morgen", cat: "agenda", view: "meetings", l: ["What is in my calendar tomorrow?", "Wat staat er morgen in mijn agenda?"],
-    direct: () => vrAgendaTekst(addDays(1), addDays(1), vrL("Nothing in your calendar tomorrow.", "Morgen staat er niets in je agenda.")) },
+    direct: () => vrAgenda(addDays(1), addDays(1), vrL("Nothing in your calendar tomorrow.", "Morgen staat er niets in je agenda.")) },
   { id: "a_week", cat: "agenda", view: "meetings", l: ["What is left in my calendar this week?", "Wat staat er deze week nog in mijn agenda?"],
-    direct: () => vrAgendaTekst(TODAY(), vrWeek(0)[1], vrL("Nothing left in your calendar this week.", "Deze week staat er niets meer in je agenda.")) },
+    direct: () => vrAgenda(TODAY(), vrWeek(0)[1], vrL("Nothing left in your calendar this week.", "Deze week staat er niets meer in je agenda.")) },
   { id: "a_volgende", cat: "agenda", view: "meetings", l: ["What is in my calendar next week?", "Wat staat er volgende week in mijn agenda?"],
-    direct: () => vrAgendaTekst(...vrWeek(1), vrL("Nothing in your calendar next week.", "Volgende week staat er nog niets in je agenda.")) },
+    direct: () => vrAgenda(...vrWeek(1), vrL("Nothing in your calendar next week.", "Volgende week staat er nog niets in je agenda.")) },
 
   { id: "o_mijn", cat: "overleg", view: "transcripts", l: ["Which actions from reports are still mine?", "Welke acties uit verslagen staan nog voor mij open?"],
-    direct: () => vrKop(vrL("Open for you", "Voor jou nog open"),
-      trMijnOpen().map(({ t, a }) => `${a.text} · ${t.title} (${fmtDate(t.day)})`),
+    direct: () => vrAntw([vrBlokRijen(vrL("Open for you", "Voor jou nog open"),
+      trMijnOpen().map(({ t, a }) => ({ t: a.text, s: vrDeel(t.title, fmtDate(t.day)), act: "tr-open", id: t.id })))],
       vrL("No actions from reports are open for you.", "Er staan geen acties uit verslagen voor je open.")) },
   { id: "o_anderen", cat: "overleg", view: "transcripts", l: ["What did others promise to do?", "Wat zouden anderen nog doen?"],
     direct: () => { const sinds = addDays(-30);
-      return vrKop(vrL("Promised by others, last 30 days", "Toegezegd door anderen, laatste 30 dagen"),
+      return vrAntw([vrBlokRijen(vrL("Promised by others, last 30 days", "Toegezegd door anderen, laatste 30 dagen"),
         (DB.transcripts || []).filter((t) => t.day >= sinds).sort((a, b) => b.day.localeCompare(a.day))
           .flatMap((t) => trOpenActies(t).filter((a) => a.person && !isMij(a.person))
-            .map((a) => `${a.person}: ${a.text} · ${t.title} (${fmtDate(t.day)})`)),
+            .map((a) => ({ t: a.text, s: vrDeel(a.person, t.title, fmtDate(t.day)), act: "tr-open", id: t.id }))), "petrol")],
         vrL("Nothing open from others in the last 30 days.", "Er staat van anderen niets open uit de laatste 30 dagen.")); } },
   { id: "o_acties", cat: "overleg", view: "meetings", l: ["Which action items from my appointments are open?", "Welke actiepunten uit mijn afspraken staan open?"],
-    direct: () => vrKop(vrL("Open action items", "Open actiepunten"),
+    direct: () => vrAntw([vrBlokRijen(vrL("Open action items", "Open actiepunten"),
       DB.actions.filter((a) => a.status === "open" || a.status === "in_progress").map((a) => {
         const m = DB.meetings.find((x) => x.id === a.meetingId);
-        return [a.text, a.owner, a.due && fmtDate(a.due), m && m.title].filter(Boolean).join(" · ");
-      }), vrL("No open action items.", "Er staan geen actiepunten open.")) },
+        return { t: a.text, s: vrDeel(a.owner, m && m.title), w: a.due ? fmtDate(a.due) : "", ...(m ? { act: "open-meeting", id: m.id } : {}) };
+      }))], vrL("No open action items.", "Er staan geen actiepunten open.")) },
   { id: "o_besloten", cat: "overleg", view: "transcripts", l: ["What was decided last week?", "Wat is er vorige week besloten?"],
     stroom: () => { const [a, b] = vrWeek(-1);
       return { periode: [a, b], hint: ["transcript", "note"],
@@ -23969,49 +24162,53 @@ const VR_VAST = [
         prompt: `Bereid me voor op mijn afspraken van ${d}. Geef per afspraak waar het over gaat, wat er eerder over is besproken of besloten, en welke taken of acties van mij erbij horen. Staat er over een afspraak niets in de gegevens, zeg dat dan in één regel.` }; } },
 
   { id: "p_risico", cat: "projecten", view: "projects", l: ["Which projects are blocked or at risk?", "Welke projecten zijn geblokkeerd of risicovol?"],
-    direct: () => vrKop(vrL("Blocked or at risk", "Geblokkeerd of risicovol"),
+    direct: () => vrAntw([vrBlokRijen(vrL("Blocked or at risk", "Geblokkeerd of risicovol"),
       DB.projects.filter((p) => p.status !== "done" && (p.status === "blocked" || p.health === 2)).map((p) =>
-        [p.name, lbl(meta(PSTAT, p.status)[1]), p.health === 2 && lbl(meta(HEALTH, 2)[1]), p.risks && truncate(p.risks, 120)].filter(Boolean).join(" · ")),
+        ({ t: p.name, s: vrDeel(lbl(meta(PSTAT, p.status)[1]), p.risks && truncate(p.risks, 120)),
+          w: p.health === 2 ? lbl(meta(HEALTH, 2)[1]) : "", act: "open-project", id: p.id })), "rood")],
       vrL("No project is blocked or at risk.", "Er is geen project geblokkeerd of risicovol.")) },
   { id: "p_deadline", cat: "projecten", view: "projects", l: ["Which project deadlines are coming up?", "Welke projectdeadlines komen eraan?"],
     direct: () => { const tot = addDays(30);
-      return vrKop(vrL("Deadline within 30 days or passed", "Deadline binnen 30 dagen of voorbij"),
+      return vrAntw([vrBlokRijen(vrL("Deadline within 30 days or passed", "Deadline binnen 30 dagen of voorbij"),
         DB.projects.filter((p) => p.status !== "done" && p.deadline && p.deadline <= tot)
           .sort((a, b) => a.deadline.localeCompare(b.deadline))
-          .map((p) => [p.name, fmtDate(p.deadline), overdue(p.deadline) && vrL("passed", "voorbij")].filter(Boolean).join(" · ")),
+          .map((p) => ({ t: p.name, s: vrDeel(lbl(meta(PSTAT, p.status)[1]), overdue(p.deadline) && vrL("passed", "voorbij")),
+            w: fmtDate(p.deadline), act: "open-project", id: p.id })))],
         vrL("No project deadline in the next 30 days.", "Er valt geen projectdeadline in de komende 30 dagen.")); } },
   { id: "p_mijlpalen", cat: "projecten", view: "goals", l: ["Which milestones are coming up or late?", "Welke mijlpalen komen eraan of zijn te laat?"],
     direct: () => { const tot = addDays(30);
-      return vrKop(vrL("Milestones within 30 days or late", "Mijlpalen binnen 30 dagen of te laat"),
+      return vrAntw([vrBlokRijen(vrL("Milestones within 30 days or late", "Mijlpalen binnen 30 dagen of te laat"),
         DB.milestones.filter((m) => !m.done && m.due && m.due <= tot).sort((a, b) => a.due.localeCompare(b.due)).map((m) => {
           const g = DB.goals.find((x) => x.id === m.goalId);
-          return [m.title, g && g.code, fmtDate(m.due), overdue(m.due) && vrL("late", "te laat")].filter(Boolean).join(" · ");
-        }), vrL("No milestone in the next 30 days.", "Er valt geen mijlpaal in de komende 30 dagen.")); } },
+          return { t: m.title, s: vrDeel(g && `${g.code} ${g.title}`, overdue(m.due) && vrL("late", "te laat")),
+            w: fmtDate(m.due), ...(g ? { act: "open-goal", id: g.id } : {}) };
+        }))], vrL("No milestone in the next 30 days.", "Er valt geen mijlpaal in de komende 30 dagen.")); } },
   { id: "p_stand", cat: "projecten", view: "projects", l: ["How are my projects doing?", "Hoe staan mijn projecten ervoor?"],
     stroom: () => ({ hint: ["project"],
       prompt: "Hoe staan mijn lopende projecten ervoor? Geef per project in één of twee regels de stand: status, eerstvolgende deadline, open taken en wat er hapert of op iemand wacht. Begin met de projecten die aandacht vragen." }) },
 
   { id: "u_deze", cat: "uren", view: "hours", l: ["How many hours did I book this week?", "Hoeveel uur heb ik deze week geboekt?"],
-    direct: () => vrUrenTekst(0) },
+    direct: () => vrUren(0) },
   { id: "u_vorige", cat: "uren", view: "hours", l: ["How many hours did I book last week?", "Hoeveel uur heb ik vorige week geboekt?"],
-    direct: () => vrUrenTekst(-1) },
+    direct: () => vrUren(-1) },
   { id: "u_boeken", cat: "uren", view: "hours", l: ["Which appointments still need booking?", "Welke afspraken moet ik nog boeken?"],
-    direct: () => vrKop(vrL("Still to book this week", "Deze week nog te boeken"),
-      unbookedMeetings(mondayOf()).map((m) => `${vrDagNaam(String(m.startsAt).slice(0, 10))} ${String(m.startsAt).slice(11, 16)} ${m.title}`),
+    direct: () => vrAntw([vrBlokAfspraken(vrL("Still to book this week", "Deze week nog te boeken"), unbookedMeetings(mondayOf()), "petrol", true)],
       vrL("Every appointment of this week that is over has hours.", "Alle afspraken van deze week die voorbij zijn, hebben uren.")) },
   { id: "u_planning", cat: "uren", view: "planning", l: ["What is my planning for the next four weeks?", "Wat is mijn planning voor de komende vier weken?"],
     direct: () => { const ma = mondayOf(), tot = addDays(27, parseD(ma));
-      return vrKop(vrL("Planning, next four weeks", "Planning, komende vier weken"),
+      return vrAntw([vrBlokRijen(vrL("Planning, next four weeks", "Planning, komende vier weken"),
         (DB.planning || []).filter((p) => p.week >= ma && p.week <= tot && (p.clientId || p.engagement || p.hours || p.notes))
           .sort((a, b) => a.week.localeCompare(b.week)).map((p) => {
             const c = (DB.clients || []).find((x) => x.id === p.clientId);
-            return [`${vrL("week", "week")} ${isoWeekNo(p.week)}`, c && c.name, engLabel(p.engagement),
-              p.hours ? `${num(p.hours, 1)} ${vrL("hours", "uur")}` : "", lbl(meta(PSTATUS, p.status)[1]), p.notes && truncate(p.notes, 80)]
-              .filter(Boolean).join(" · ");
-          }), vrL("Nothing planned for the next four weeks.", "Er staat niets in je planning voor de komende vier weken.")); } },
+            return { t: vrDeel(`Week ${isoWeekNo(p.week)}`, c && c.name, engLabel(p.engagement)),
+              s: vrDeel(lbl(meta(PSTATUS, p.status)[1]), p.notes && truncate(p.notes, 80)),
+              w: p.hours ? `${num(p.hours, 1)} ${vrL("hours", "uur")}` : "" };
+          }), "petrol", { nav: "planning" })],
+        vrL("Nothing planned for the next four weeks.", "Er staat niets in je planning voor de komende vier weken.")); } },
   { id: "u_declaraties", cat: "uren", view: "expenses", l: ["Which expense claims do I still have to submit?", "Welke declaraties moet ik nog indienen?"],
-    direct: () => vrKop(vrL("Still to submit", "Nog indienen"),
-      (DB.expenses || []).filter((x) => x.status === "todo").map((x) => [x.date && fmtDate(x.date), x.description, eur(x.amountCents || 0)].filter(Boolean).join(" · ")),
+    direct: () => vrAntw([vrBlokRijen(vrL("Still to submit", "Nog indienen"),
+      (DB.expenses || []).filter((x) => x.status === "todo").map((x) =>
+        ({ t: x.description, s: x.date ? fmtDate(x.date) : "", w: eur(x.amountCents || 0) })), "turquoise", { nav: "expenses" })],
       vrL("No claims left to submit.", "Er zijn geen declaraties meer in te dienen.")) },
 
   { id: "w_focus", cat: "week", l: ["What should I focus on this week?", "Waar moet ik me deze week op richten?"],
@@ -24044,11 +24241,12 @@ function vrVast(id) {
     void vrStel(lbl(v.l), { vast: id, ...opt });
     return;
   }
-  let a;
-  try { a = v.direct(); } catch (e) { a = tr("vr_direct_fout"); }
+  let r;
+  try { r = v.direct(); } catch (e) { r = { a: tr("vr_direct_fout"), blokken: [] }; }
   const nu = new Date().toISOString();
   VR_NIEUW = uid();
-  vrVoegToe({ id: VR_NIEUW, q: lbl(v.l), at: nu, answeredAt: nu, status: "done", a, direct: true, gezien: true, vast: id });
+  vrVoegToe({ id: VR_NIEUW, q: lbl(v.l), at: nu, answeredAt: nu, status: "done", a: r.a, blokken: r.blokken,
+    direct: true, gezien: true, vast: id });
   VR_ONDER = true;
   olBewaar();
   render();
@@ -24069,7 +24267,7 @@ function vrLogDialog() {
     submit: tr("vr_log_dicht"), cancelLabel: tr("vr_log_dicht"), delLabel: tr("vr_log_clear_t"),
     body: oud.length ? dagen.map((g) => `<p class="vr-log-dag">${esc(vrDagNaam(g.d))}</p>${g.items.map((x) =>
       `<details class="vr-log"><summary><span class="xs mut">${esc(clock(x.at))}</span><span>${esc(x.q)}</span></summary>
-        ${x.status === "done" ? `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>` : `<p class="sm2 mut">${esc(tr("vr_failed"))}</p>`}
+        ${x.status === "done" ? `<div class="vr-lijf">${vrAntwoord(x)}</div>` : `<p class="sm2 mut">${esc(tr("vr_failed"))}</p>`}
         <p class="xs mut" style="margin-top:8px">${vrVoet(x)}</p></details>`).join("")}`).join("")
       : empty(tr("vr_log_leeg"), tr("vr_log_leeg_d")),
     del: oud.length ? () => {

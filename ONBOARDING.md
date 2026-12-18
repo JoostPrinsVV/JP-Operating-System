@@ -657,10 +657,14 @@ zegt welke.
   *Wat is te laat?* of *Hoeveel uur heb ik deze week geboekt?*. De app rekent
   ze zelf uit met dezelfde regels als de pagina waar de gegevens staan. Ze
   gaan niet door de stroom, kosten geen tegoed en werken ook zonder
-  agendamap.
+  agendamap. Het antwoord komt als kaarten: je agenda zoals op het dashboard,
+  taken als dezelfde rijen als op **Taken**. Een klik opent de afspraak of de
+  taak, en een taak afvinken kan meteen in het gesprek.
 - **Tekstballon: via je stroom.** Samenvatten en afwegen, zoals *Wat is er
   vorige week besloten?* of *Bereid me voor op mijn volgende werkdag*. Zo'n
-  vraag weet zelf welke periode en welke gegevens erbij horen.
+  vraag weet zelf welke periode en welke gegevens erbij horen. Noemt het
+  antwoord een taak, project, afspraak of verslag bij naam, dan staat die
+  eronder als knop.
 
 Geef een vraag een **ster** en hij wordt een favoriet. Je favorieten staan
 als kaarten onder het invoerveld zolang je vandaag nog niets vroeg, en
