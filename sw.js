@@ -47,8 +47,10 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-/* De melding van de timer heeft knoppen (Pauzeren, Hervatten, Stoppen). Een
+/* De melding van een timer heeft knoppen (Pauzeren, Hervatten, Stoppen). Een
    klik daarop geeft de service worker door aan de app, die de timer bijhoudt.
+   Er kunnen meer timers tegelijk lopen, elk met een eigen melding: het id
+   van de timer reist mee, zodat de app weet welke bedoeld is.
    Een klik op de melding zelf brengt de app naar voren, of opent hem. */
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
@@ -69,7 +71,7 @@ self.addEventListener("notificationclick", (e) => {
   }
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((lijst) => {
     const app = lijst[0];
-    if (actie && app) { app.postMessage({ type: "timer", action: actie }); return; }
+    if (actie && app) { app.postMessage({ type: "timer", action: actie, id: data.timerId || "" }); return; }
     if (app) return app.focus();
     return self.clients.openWindow("./");
   }));

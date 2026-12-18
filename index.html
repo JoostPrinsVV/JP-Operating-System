@@ -1103,10 +1103,15 @@ details > summary::-webkit-details-marker{display:none}
 ------------------------------------------------------------------------- */
 /* De band zweeft: even breed als de inhoud eronder, met ronde hoeken en wat
    lucht rondom, zodat hij als een eigen vlak boven de pagina ligt. */
-.tbar{display:flex;align-items:center;gap:18px;min-height:60px;padding:9px 16px 9px 20px;
-  width:calc(100% - 40px);max-width:1320px;margin:10px auto 0;
+/* Er kunnen meer timers tegelijk lopen: elke timer is een eigen band, en de
+   banden liggen samen in één vak. De animatie zit op dat vak, niet op de
+   banden: die worden bij elke tekenronde opnieuw gemaakt en zouden anders
+   telkens opnieuw binnenkomen. */
+.tbars{display:grid;gap:6px;width:calc(100% - 40px);max-width:1320px;margin:10px auto 0;
+  animation:tbar-in var(--t-slow) var(--ease)}
+.tbar{display:flex;align-items:center;gap:18px;min-height:60px;padding:9px 16px 9px 20px;min-width:0;
   background:var(--navy);color:var(--navy-ink);border:1px solid var(--navy-border);
-  border-radius:var(--r-block);animation:tbar-in var(--t-slow) var(--ease)}
+  border-radius:var(--r-block)}
 @keyframes tbar-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .tb-main{display:flex;align-items:center;gap:13px;flex:1;min-width:0;margin-left:-8px;
   padding:6px 10px 6px 8px;border:0;border-radius:11px;background:none;color:inherit;
@@ -1185,12 +1190,27 @@ button.tb-tkn:hover{text-decoration:underline;text-underline-offset:3px}
   font-weight:600;white-space:nowrap;cursor:pointer}
 .tb-klaar:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.5)}
 .tb-klaar:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* Meer dan één timer: elke band wordt een lage regel, zodat drie timers niet
+   het halve scherm vullen. Omschrijving en details staan dan naast elkaar,
+   en het dagtotaal staat alleen bij de bovenste. */
+.tbars.meer .tbar{min-height:46px;padding:4px 14px 4px 20px;border-radius:14px 14px 14px 24px}
+.tbars.meer .tb-main{padding-top:3px;padding-bottom:3px}
+.tbars.meer .tb-txt{flex:1 1 auto;flex-direction:row;align-items:baseline;gap:12px}
+.tbars.meer .tb-title{flex:0 1 auto;font-size:13.5px}
+.tbars.meer .tb-meta{flex:1 1 0;min-width:0}
+.tbars.meer .tb-clock{flex-direction:row-reverse;align-items:baseline;gap:12px}
+.tbars.meer .tb-time{font-size:18px}
+.tbars.meer .tb-btn{height:32px}
+.tbars.meer .tb-btn.bin{width:32px}
 @media (prefers-reduced-motion:reduce){.tb-dot::after{display:none}}
 @media (max-width:900px){
   .tb-today{display:none}
 }
 @media (max-width:700px){
-  .tbar{padding:8px 10px 8px 14px;gap:10px;min-height:56px;width:calc(100% - 28px);margin-top:8px}
+  .tbars{width:calc(100% - 28px);margin-top:8px}
+  .tbar{padding:8px 10px 8px 14px;gap:10px;min-height:56px}
+  .tbars.meer .tbar{min-height:44px;padding:4px 8px 4px 14px}
+  .tbars.meer .tb-meta{display:none}
   .tb-acts{padding-left:0;border-left:0;gap:5px}
   .tb-btn{width:36px;padding:0}
   .tb-lbl{display:none}
@@ -1202,7 +1222,9 @@ button.tb-tkn:hover{text-decoration:underline;text-underline-offset:3px}
 .tb-time-sm{display:none}
 @media (max-width:460px){
   .tb-meta,.tb-btn.bin,.tb-clock{display:none}
-  .tb-time.tb-time-sm{display:block;font-size:13px;line-height:1.35}
+  .tb-time.tb-time-sm,.tbars.meer .tb-time.tb-time-sm{display:block;font-size:13px;line-height:1.35}
+  .tbars.meer .tb-txt{justify-content:space-between}
+  .tbars.meer .tb-main{margin-right:-4px}
 }
 
 /* ---- working hours ----------------------------------------------------- */
@@ -2281,7 +2303,7 @@ dialog.paneel::backdrop{background:rgba(16,29,79,.3);backdrop-filter:none}
         <button class="btn icon sm ghost" id="btn-quick" title="Snel toevoegen (N)" aria-label="Snel toevoegen (N)" aria-keyshortcuts="N"></button>
         <button class="btn sm" id="btn-new-task">New task</button>
       </header>
-      <div class="tbar" id="timer-bar" role="region" aria-label="Timer" hidden aria-live="off"></div>
+      <div class="tbars" id="timer-bar" role="region" aria-label="Timer" hidden aria-live="off"></div>
       <div class="fbar-host" id="focus-bar" hidden></div>
       <div class="fbar-host" id="meet-bar" hidden></div>
     </div>
@@ -3675,8 +3697,8 @@ const STR = {
   dl_reset_done:["Workspace emptied","Werkruimte leeggemaakt"],
   /* working hours */
   nav_hours:["Working hours","Urenregistratie"],
-  h_sub:["Run a timer, or add hours by hand. At the end of the week you write the total into AFAS in one go.",
-         "Zet een timer aan, of vul uren handmatig aan. Eind van de week schrijf je het totaal in één keer in AFAS."],
+  h_sub:["Run a timer - or several side by side - or add hours by hand. At the end of the week you write the total into AFAS in one go.",
+         "Zet een timer aan, of meer naast elkaar, of vul uren handmatig aan. Eind van de week schrijf je het totaal in één keer in AFAS."],
   h_start:["Start","Starten"], h_stop:["Stop","Stoppen"], h_running:["Running","Loopt"],
   /* Niet h_pause: die sleutel is verderop het pauzeveld van een boeking, en
      de laatste in deze lijst wint - de knop heette daardoor "Pauze (min)". */
@@ -3688,7 +3710,13 @@ const STR = {
   h_what_ph:["e.g. Interim audit — fieldwork","Bijv. Interim-controle — veldwerk"],
   h_noclient:["No client","Geen klant"], h_billable:["Billable","Declarabel"],
   h_nonbillable:["Non-billable","Niet-declarabel"],
-  h_started:["Timer started","Timer gestart"], h_stopped:["{0} saved","{0} opgeslagen"],
+  h_started:["Timer started","Timer gestart"],
+  h_started_n:["Timer started, {0} are running now","Timer gestart, er lopen er nu {0}"],
+  h_stop_other:["Stop the other","Andere stoppen"], h_stop_others:["Stop the others","Andere stoppen"],
+  h_start_more:["Start another","Nog een starten"],
+  h_more_1:["A timer is already running; a new one runs next to it","Er loopt al een timer; een nieuwe loopt ernaast"],
+  h_more_n:["{0} timers are already running; a new one runs next to them","Er lopen al {0} timers; een nieuwe loopt ernaast"],
+  h_stopped:["{0} saved","{0} opgeslagen"],
   h_discarded:["Timer discarded","Timer weggegooid"], h_discard:["Discard","Weggooien"],
   h_toosmall:["Under a minute — not saved.","Korter dan een minuut — niet opgeslagen."],
   h_today:["Today","Vandaag"], h_week:["This week","Deze week"],
@@ -4898,7 +4926,7 @@ function seed() {
     sources: seedSources(),
     planning: seedPlanning(),
     reviews: {},
-    timer: null,
+    timers: [],
     engagements: [],
     backup: { at: null, since: new Date().toISOString() },
   };
@@ -5708,7 +5736,19 @@ function migrate() {
     if (!e.date && e.period) { e.date = `${e.period}-01`; changed = true; }
   });
   if (!Array.isArray(DB.timeEntries)) { DB.timeEntries = []; changed = true; }
-  if (DB.timer === undefined) { DB.timer = null; changed = true; }
+  /* Vroeger liep er hooguit één timer, in DB.timer. Nu is het een lijst; de
+     timer die er nog liep verhuist erheen en loopt gewoon door. */
+  if (!Array.isArray(DB.timers)) { DB.timers = []; changed = true; }
+  if (DB.timer !== undefined) {
+    if (DB.timer && typeof DB.timer === "object") DB.timers.push(DB.timer);
+    delete DB.timer; changed = true;
+  }
+  DB.timers = DB.timers.filter((t) => t && typeof t === "object" && t.startedAt);
+  DB.timers.forEach((t) => {
+    if (!t.id) { t.id = uid(); changed = true; }
+    // A timer saved before pausing existed has no segment fields yet.
+    if (t.runningSince === undefined) { t.runningSince = t.startedAt; t.accumulatedMs = 0; changed = true; }
+  });
   if (!Array.isArray(DB.engagements)) { DB.engagements = []; changed = true; }
   if (!Array.isArray(DB.profile.workDays)) { DB.profile.workDays = [0, 1, 2, 3, 4]; changed = true; }
   if (DB.profile.fte === undefined) { DB.profile.fte = 1; changed = true; }
@@ -5737,13 +5777,6 @@ function migrate() {
     m.notes = stripJoinBlurb(m.notes);
     changed = true;
   });
-
-  // A timer saved before pausing existed has no segment fields yet.
-  if (DB.timer && DB.timer.runningSince === undefined) {
-    DB.timer.runningSince = DB.timer.startedAt;
-    DB.timer.accumulatedMs = 0;
-    changed = true;
-  }
 
   /* `since` dates the workspace so "never backed up" can be aged from
      something, instead of nagging a workspace that is an hour old. */
@@ -8723,8 +8756,8 @@ function tpInplannen(t) {
     taskId: t.id, projectId: t.projectId || "", blijf: true });
 }
 
-/* De timer voor de taak van dit blok. Loopt er al een, dan wordt die eerst
-   geboekt - overstappen, niet weggooien. */
+/* De timer voor de taak van dit blok. Loopt er al een voor iets anders, dan
+   loopt die door: de nieuwe komt ernaast. */
 function tpTimer(m, taskId = "") {
   // Bij een afspraak met meerdere taken zegt de knop zelf voor welke.
   const t = taskId ? DB.tasks.find((x) => x.id === taskId) : tpTaak(m);
@@ -8736,9 +8769,15 @@ function tpTimer(m, taskId = "") {
    wordt geraden uit de taak en het project; de taak zelf gaat mee, zodat de
    boeking eraan vast zit. */
 function taakTimer(t) {
+  /* Twee timers voor dezelfde taak tellen de tijd dubbel. Stond hij op pauze,
+     dan gaat hij verder; liep hij al, dan blijft het daarbij. */
+  const al = DB.timers.find((x) => !x.focusBlok && x.taskId === t.id);
+  if (al) {
+    if (timerPaused(al)) resumeTimer(al.id); else toast(tr("tt_running"));
+    return;
+  }
   const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
   const c = guessClient({ title: `${t.title} ${p ? p.name : ""}` });
-  if (DB.timer) stopTimer(false);
   startTimer({ description: t.title, clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c), billable: Boolean(c),
     taskId: t.id, projectId: t.projectId || null });
 }
@@ -13997,27 +14036,37 @@ function viewSettings() {
 /* A session is banked time plus the segment that is running right now, so a
    pause never loses what you already clocked. `startedAt` stays the original
    start - it decides which day the entry lands on. */
-const timerMs = () => {
-  const t = DB.timer;
+/* Er kunnen meer timers tegelijk lopen, voor werk dat door elkaar heen loopt.
+   Ze staan in DB.timers, elk met een eigen id, een eigen klok en een eigen
+   pauze. Elke timer telt zijn eigen tijd: twee timers die een uur naast
+   elkaar lopen, worden samen twee uur. */
+const timerVan = (id) => (DB.timers || []).find((t) => t.id === id) || null;
+const timerMs = (t) => {
   if (!t) return 0;
   return (t.accumulatedMs || 0) +
     (t.runningSince ? Date.now() - new Date(t.runningSince).getTime() : 0);
 };
-const timerMinutes = () => Math.round(timerMs() / 60000);
-const timerPaused = () => Boolean(DB.timer) && !DB.timer.runningSince;
+const timerMinutes = (t) => Math.round(timerMs(t) / 60000);
+const timerPaused = (t) => Boolean(t) && !t.runningSince;
+const timerNaam = (t) => {
+  const c = clientOf(t.clientId);
+  return t.description || (c ? c.name : tr("h_running"));
+};
 
-function pauseTimer() {
-  const t = DB.timer;
+function pauseTimer(id) {
+  const t = timerVan(id);
   if (!t || !t.runningSince) return;
   t.accumulatedMs = (t.accumulatedMs || 0) + (Date.now() - new Date(t.runningSince).getTime());
   t.runningSince = null;
   save(); render(); toast(tr("h_paused_t"));
+  timerMeld(t);
 }
-function resumeTimer() {
-  const t = DB.timer;
+function resumeTimer(id) {
+  const t = timerVan(id);
   if (!t || t.runningSince) return;
   t.runningSince = new Date().toISOString();
   save(); render(); toast(tr("h_resumed_t"));
+  timerMeld(t);
 }
 
 function fmtHMS(ms) {
@@ -14160,41 +14209,53 @@ function taakTijd(taskId) {
   }
   const r = TT_IDX.get(taskId) || { min: 0, n: 0 };
   let live = 0, loopt = false;
-  if (DB.timer && DB.timer.focusBlok) {
-    live = Math.round((fcPerTaak().get(taskId) || 0) / 60000);
-    loopt = DB.timer.focusTask === taskId;
-  } else if (DB.timer && DB.timer.taskId === taskId) {
-    live = timerMinutes(); loopt = true;
-  }
+  DB.timers.forEach((t) => {
+    if (t.focusBlok) {
+      live += Math.round((fcPerTaak(t).get(taskId) || 0) / 60000);
+      if (t.focusTask === taskId) loopt = true;
+    } else if (t.taskId === taskId) {
+      live += timerMinutes(t); loopt = true;
+    }
+  });
   return { min: r.min + live, n: r.n, loopt };
 }
 
 /* Met een taak erbij weet de boeking straks waar de tijd heen ging: zo zie je
    bij de taak hoeveel je eraan besteedde, ook als de titel later verandert. */
+/* Wat er al liep, loopt door: een nieuwe timer komt ernaast. Wilde je juist
+   overstappen, dan staat in de melding een knop die de rest stopt en boekt. */
 function startTimer({ description, clientId, engagement, billable, taskId, projectId }) {
   const now = new Date().toISOString();
-  DB.timer = {
-    startedAt: now, runningSince: now, accumulatedMs: 0,
+  const andere = DB.timers.map((x) => x.id);
+  const t = {
+    id: uid(), startedAt: now, runningSince: now, accumulatedMs: 0,
     description: description || "", clientId: clientId || null,
     engagement: engagement || "intern", billable: billable !== false,
     taskId: taskId || null, projectId: projectId || null,
   };
-  save(); render(); toast(tr("h_started"));
+  DB.timers.push(t);
+  save(); render();
+  if (andere.length) {
+    tpToast(tr("h_started_n", DB.timers.length), tr(andere.length === 1 ? "h_stop_other" : "h_stop_others"),
+      () => andere.forEach((id) => stopTimer(id, false)));
+  } else toast(tr("h_started"));
   /* Melding en zwevend venster. Het venster lukt alleen na een klik; start
      de focusmodus de timer zelf, dan blijft het stil bij de melding. */
-  timerMeld("running");
+  timerMeld(t);
   if (DB.profile.timerPip !== false) pipOpen(true);
+  return t;
 }
-function stopTimer(discard) {
-  if (!DB.timer) return;
+function stopTimer(id, discard) {
+  const t = timerVan(id);
+  if (!t) return;
   /* Weggooien zit in de timerband op elke pagina, één klik van Stoppen af.
      Daarom kan het terug: de klok loopt dan gewoon door alsof er niets was. */
   if (discard) checkpoint(tr("h_timer"));
-  const t = DB.timer, mins = timerMinutes();
+  const mins = timerMinutes(t);
   // Een focusblok: het stuk van de taak waar je nu aan werkt hoort er nog bij.
-  if (t.focusBlok) fcSegSluit(t, timerMs());
-  DB.timer = null;
-  timerMeldWeg();
+  if (t.focusBlok) fcSegSluit(t);
+  DB.timers = DB.timers.filter((x) => x !== t);
+  timerMeldWeg(t.id);
 
   if (discard) { save(); render(); toast(tr("h_discarded"), true); return; }
   if (mins < 1) { save(); render(); toast(tr("h_toosmall")); return; }
@@ -14240,10 +14301,10 @@ function refreshCountdowns() {
     el.className = `badge ${rel.tone}`;
   });
 }
-/* Wat er vandaag al geboekt is plus wat de klok nu telt - maar alleen als de
-   timer vandaag begon, want daar landt hij straks ook. */
+/* Wat er vandaag al geboekt is plus wat de klokken nu tellen - maar alleen
+   van timers die vandaag begonnen, want daar landen ze straks ook. */
 const todayMinutesLive = () => minutesOn(TODAY()) +
-  (DB.timer && iso(new Date(DB.timer.startedAt)) === TODAY() ? timerMinutes() : 0);
+  DB.timers.reduce((s, t) => s + (iso(new Date(t.startedAt)) === TODAY() ? timerMinutes(t) : 0), 0);
 
 /* Afspelen, pauze en stop als volle vlakken. De lijniconen van de app zijn
    daar te dun voor: de twee pauzestrepen liepen in elkaar over. */
@@ -14294,8 +14355,10 @@ function fcNu(nu = Date.now()) {
     .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
     .find((m) => { const r = log[fcKey(m)]; return !r || (!r.eind && !r.weg); }) || null;
 }
-/* De timer is van dit blok als Start focus (of de automaat) hem startte. */
-const fcBezig = (m) => Boolean(DB.timer && m && DB.timer.focusBlok === m.id);
+/* De timer is van dit blok als Start focus (of de automaat) hem startte.
+   Daarnaast kunnen er gewone timers lopen; die horen niet bij het blok. */
+const fcT = (m) => (m && DB.timers.find((t) => t.focusBlok === m.id)) || null;
+const fcBezig = (m) => Boolean(fcT(m));
 
 /* De regel van dit blok in het logboek. Een week oud mag weg: zo lang loopt
    geen blok. */
@@ -14334,33 +14397,32 @@ function fcVraagMelding() {
 
 /* De timer voor een taak van het blok, zoals tpTimer, maar zonder een open
    venster te sluiten: de automaat kan starten terwijl je iets aan het typen
-   bent. Wat er liep wordt eerst geboekt. */
+   bent. Wat er al liep, loopt door. */
 /* ---- tijd per taak binnen een focusblok -----------------------------------
    Het hele blok wordt één boeking. Daarbinnen telt de timer per taak mee,
    van het moment dat je een taak kiest tot je hem afvinkt of een andere
    kiest. Gemeten in timertijd: een pauze telt voor geen enkele taak. Elk
-   stuk staat in DB.timer.focusSegs; het stuk dat nu loopt begint bij
-   focusMsAt (de stand van de klok toen je de taak koos). */
-function fcSegSluit(t = DB.timer, totMs = timerMs()) {
+   stuk staat in focusSegs van de timer van het blok; het stuk dat nu loopt
+   begint bij focusMsAt (de stand van de klok toen je de taak koos). */
+function fcSegSluit(t, totMs = timerMs(t)) {
   if (!t || !t.focusTask) return;
   const ms = Math.max(0, totMs - (t.focusMsAt || 0));
   t.focusSegs = t.focusSegs || [];
   if (ms >= 1000) t.focusSegs.push({ taskId: t.focusTask, van: t.focusVan || t.startedAt, tot: new Date().toISOString(), ms });
   t.focusTask = null;
 }
-function fcSegOpen(taskId) {
-  const t = DB.timer;
+function fcSegOpen(t, taskId) {
   if (!t) return;
   t.focusTask = taskId;
-  t.focusMsAt = timerMs();
+  t.focusMsAt = timerMs(t);
   t.focusVan = new Date().toISOString();
 }
 // Hoeveel ms elke taak tot nu toe kreeg, het lopende stuk meegeteld.
-function fcPerTaak(t = DB.timer) {
+function fcPerTaak(t) {
   const uit = new Map();
   if (!t) return uit;
   (t.focusSegs || []).forEach((s) => uit.set(s.taskId, (uit.get(s.taskId) || 0) + s.ms));
-  if (t.focusTask) uit.set(t.focusTask, (uit.get(t.focusTask) || 0) + Math.max(0, timerMs() - (t.focusMsAt || 0)));
+  if (t.focusTask) uit.set(t.focusTask, (uit.get(t.focusTask) || 0) + Math.max(0, timerMs(t) - (t.focusMsAt || 0)));
   return uit;
 }
 /* Een totaal in hele minuten verdelen naar verhouding, zo dat de delen
@@ -14387,22 +14449,22 @@ const fcDuur = (ms) => {
    wisselt alleen de taak: het stuk van de vorige taak wordt afgesloten. */
 function fcTimer(m, t) {
   if (!m || !t) return;
-  if (!fcBezig(m)) {
+  let klok = fcT(m);
+  if (!klok) {
     const taken = fcTaken(m);
     const projecten = [...new Set(taken.map((x) => x.projectId).filter(Boolean))];
     const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
     const c = guessClient({ title: `${taken.map((x) => x.title).join(" ")} ${p ? p.name : ""}` });
-    if (DB.timer) stopTimer(false);
-    startTimer({ description: fcTitel(m), clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c),
+    klok = startTimer({ description: fcTitel(m), clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c),
       billable: Boolean(c), taskId: null, projectId: projecten.length === 1 ? projecten[0] : null });
-    DB.timer.focusBlok = m.id;
-    DB.timer.focusSegs = [];
+    klok.focusBlok = m.id;
+    klok.focusSegs = [];
     fcMerk(m, "gestart");
   } else {
-    if (DB.timer.focusTask === t.id) return;
-    fcSegSluit();
+    if (klok.focusTask === t.id) return;
+    fcSegSluit(klok);
   }
-  fcSegOpen(t.id);
+  fcSegOpen(klok, t.id);
   save(); paintTimerBar(); paintFocusBar();
 }
 // Een taak kiezen in de timerbalk of de focusbalk.
@@ -14422,13 +14484,13 @@ function fcStart(m, auto = false) {
    je het pas later (laptop dicht, tabblad sliep), dan telt die tijd niet mee.
    De rest tussen begin en stop wordt pauze, zoals bij elke stop. */
 function fcBoek(m, tot) {
-  if (!fcBezig(m)) return;
-  const t = DB.timer;
+  const t = fcT(m);
+  if (!t) return;
   if (tot && t.runningSince) {
     t.accumulatedMs = (t.accumulatedMs || 0) + Math.max(0, tot - Date.parse(t.runningSince));
     t.runningSince = null;
   }
-  stopTimer(false);
+  stopTimer(t.id, false);
 }
 
 /* Afvinken in de balk: dezelfde afronding als het vinkje in de lijst. Liep
@@ -14442,11 +14504,12 @@ function fcVink(m, taskId) {
   t.completedAt = af ? TODAY() : null;
   const herhaal = taskAfterStatus(t);
   save();
-  const liep = af && fcBezig(m) && DB.timer.focusTask === t.id;
+  const klok = fcT(m);
+  const liep = af && klok && klok.focusTask === t.id;
   const volgende = fcOpen(m)[0];
-  if (liep) fcSegSluit();
-  if (liep && volgende) { fcSegOpen(volgende.id); save(); }
-  else if (liep) stopTimer(false);
+  if (liep) fcSegSluit(klok);
+  if (liep && volgende) { fcSegOpen(klok, volgende.id); save(); }
+  else if (liep) stopTimer(klok.id, false);
   render();
   if (herhaal) toast(herhaal);
   if (af && !volgende) toast(tr("fc_all_done"));
@@ -14529,7 +14592,7 @@ function focusCheck(nu = Date.now()) {
       }
       if (!fcHeeft(m, "auto")) {
         fcMerk(m, "auto"); bewaar = true;
-        if (vers && DB.profile && DB.profile.focusAuto && !DB.timer && viewOn("hours") && fcOpen(m).length) fcStart(m, true);
+        if (vers && DB.profile && DB.profile.focusAuto && !DB.timers.length && viewOn("hours") && fcOpen(m).length) fcStart(m, true);
       }
     }
     if (!r.eind && (!r.weg || fcBezig(m)) && tpEindMs(m) - nu <= FC_VOOR && meetingMinutes(m) > 10 &&
@@ -14584,7 +14647,8 @@ function fcHtml(nu = Date.now()) {
   if (m && !r.eind && !r.weg && !(uren && fcBezig(m))) {
     const taken = fcTaken(m), open = taken.filter((t) => t.status !== "done");
     const bezig = fcBezig(m);
-    const cur = bezig && open.find((t) => t.id === DB.timer.focusTask) ? DB.timer.focusTask : (open[0] || {}).id;
+    const nuTaak = bezig ? fcT(m).focusTask : null;
+    const cur = nuTaak && open.find((t) => t.id === nuTaak) ? nuTaak : (open[0] || {}).id;
     const rest = tpEindMs(m) - nu;
     const bijna = rest <= FC_VOOR;
     // Open taken eerst; wat af is mag blijven staan, als bewijs, maar achteraan.
@@ -15073,37 +15137,45 @@ function paintTimerBar() {
   const host = $("#timer-bar");
   if (!host) return;
   pipPaint();
-  if (!DB.timer || !viewOn("hours")) { host.hidden = true; host.innerHTML = ""; return; }
-
-  const t = DB.timer, c = clientOf(t.clientId);
-  const paused = timerPaused();
-  const longRun = !paused && timerMs() > 8 * 3600e3;
-  const sep = `<span class="tb-sep">·</span>`;
-  const since = clock(t.startedAt);
-  const ctl = (act, icon, label, cls = "") =>
-    `<button class="tb-btn ${cls}" data-act="${act}" aria-label="${esc(label)}" title="${esc(label)}">
-      ${tbIco(icon)}<span class="tb-lbl">${esc(label)}</span></button>`;
+  if (!DB.timers.length || !viewOn("hours")) { host.hidden = true; host.innerHTML = ""; return; }
 
   host.hidden = false;
-  host.classList.toggle("paused", paused);
-  host.innerHTML = `
+  host.classList.toggle("meer", DB.timers.length > 1);
+  host.innerHTML = DB.timers.map((t, i) => tbBand(t, i === 0)).join("");
+}
+/* Eén timer als band. Het dagtotaal telt alle timers samen en staat daarom
+   maar één keer, bij de bovenste. */
+function tbBand(t, eerste) {
+  const c = clientOf(t.clientId);
+  const paused = timerPaused(t);
+  const longRun = !paused && timerMs(t) > 8 * 3600e3;
+  const sep = `<span class="tb-sep">·</span>`;
+  const since = clock(t.startedAt);
+  const naam = timerNaam(t);
+  // Met meer timers zegt de knop erbij welke hij bedient, ook voor een schermlezer.
+  const ctl = (act, icon, label, cls = "") =>
+    `<button class="tb-btn ${cls}" data-act="${act}" data-id="${t.id}" aria-label="${esc(`${label}: ${naam}`)}" title="${esc(label)}">
+      ${tbIco(icon)}<span class="tb-lbl">${esc(label)}</span></button>`;
+  const taken = tbTaken(t);
+
+  return `<div class="tbar${paused ? " paused" : ""}${taken ? " met-taken" : ""}" data-tm="${t.id}">
     <button class="tb-main" data-nav="hours" title="${esc(tr("h_open_tab"))}">
       <span class="tb-dot" aria-hidden="true"></span>
       <span class="tb-txt">
         <span class="tb-title">
-          <span class="tb-desc">${esc(t.description || (c ? c.name : tr("h_running")))}</span>
+          <span class="tb-desc">${esc(naam)}</span>
           ${paused ? `<span class="tb-chip" title="${esc(tr("h_paused_note"))}">${esc(tr("h_paused"))}</span>` : ""}
           ${longRun ? `<span class="tb-chip" title="${esc(tr("h_forgot"))}">${ico("alert", "", 11)} ${esc(tr("h_longrun"))}</span>` : ""}
         </span>
         <span class="tb-meta">${c
           ? `<span class="tb-cdot" style="background:${slotColor(c.slot)}"></span><b>${esc(c.name)}</b>`
           : esc(tr("h_noclient"))}${sep}${esc(engLabel(t.engagement))}${sep}${esc(t.billable ? tr("h_billable") : tr("h_nonbillable"))}${since ? `${sep}${esc(tr("h_since", since))}` : ""}</span>
-        <span class="tb-time tb-time-sm tab">${fmtHMS(timerMs())}</span>
+        <span class="tb-time tb-time-sm tab">${fmtHMS(timerMs(t))}</span>
       </span>
     </button>
     <span class="tb-clock">
-      <span class="tb-time tab">${fmtHMS(timerMs())}</span>
-      <span class="tb-today">${esc(tr("h_today_total", fmtH(todayMinutesLive())))}</span>
+      <span class="tb-time tab">${fmtHMS(timerMs(t))}</span>
+      ${eerste ? `<span class="tb-today">${esc(tr("h_today_total", fmtH(todayMinutesLive())))}</span>` : ""}
     </span>
     <span class="tb-acts">
       ${paused ? ctl("timer-resume", "play", tr("h_resume"))
@@ -15111,10 +15183,10 @@ function paintTimerBar() {
       ${ctl("timer-stop", "stop", tr("h_stop"), "stop")}
       ${PIP_OK ? `<button class="tb-btn bin" data-act="timer-pip" aria-label="${esc(tr("pip_open"))}"
         title="${esc(tr("pip_open"))}">${ico("expand", "ico", 15)}</button>` : ""}
-      <button class="tb-btn bin" data-act="timer-discard" aria-label="${esc(tr("h_discard"))}"
+      <button class="tb-btn bin" data-act="timer-discard" data-id="${t.id}" aria-label="${esc(`${tr("h_discard")}: ${naam}`)}"
         title="${esc(tr("h_discard"))}">${ico("trash", "ico", 15)}</button>
-    </span>${tbTaken(t)}`;
-  host.classList.toggle("met-taken", host.querySelector(".tb-taken") !== null);
+    </span>${taken}
+  </div>`;
 }
 
 /* Loopt de timer voor een focusblok, dan staan de taken van dat blok onder
@@ -15170,6 +15242,12 @@ const PIP_OK = typeof window !== "undefined" && "documentPictureInPicture" in wi
 let PIP = null;
 let PIP_SLUIT = false;               // de app sluit het venster zelf (timer gestopt): geen Terughalen
 let PIP_GROOT = null;                // de maat van het grote venster, om na Klein weer naar terug te gaan
+let PIP_N = 0;                       // voor hoeveel timers het venster nu op maat is
+
+/* Hoe hoog het venster moet zijn: één timer krijgt de ruimte, bij meer staat
+   er per timer een lage regel. */
+const pipHoogte = (n, klein = false) => (klein ? (n < 2 ? 48 : 14 + n * 28)
+  : n < 2 ? 128 : Math.min(420, 14 + n * 46));
 
 /* Klein maken en weer groot. Het venster krimpt echt, zodat het nauwelijks
    ruimte inneemt; mag dat niet (een oudere browser), dan wordt alleen de
@@ -15180,24 +15258,39 @@ function pipKlein(klein) {
   try {
     if (klein) {
       PIP_GROOT = { w: PIP.innerWidth, h: PIP.innerHeight };
-      PIP.resizeBy(170 - PIP.innerWidth, 48 - PIP.innerHeight);
+      PIP.resizeBy(170 - PIP.innerWidth, pipHoogte(DB.timers.length, true) - PIP.innerHeight);
     } else if (PIP_GROOT) {
-      PIP.resizeBy(PIP_GROOT.w - PIP.innerWidth, PIP_GROOT.h - PIP.innerHeight);
+      PIP.resizeBy(PIP_GROOT.w - PIP.innerWidth,
+        Math.max(PIP_GROOT.h, pipHoogte(DB.timers.length)) - PIP.innerHeight);
     }
   } catch (e) { /* dan alleen de inhoud */ }
   b.classList.toggle("klein", klein);
 }
+/* Komt er een timer bij of gaat er een af, dan past de hoogte zich aan. Een
+   browser staat dat alleen toe vlak na een klik in het venster zelf; lukt het
+   niet, dan schuift de lijst en kun je het venster zelf groter trekken. */
+function pipPas() {
+  if (!PIP || PIP.closed) return;
+  const n = DB.timers.length;
+  if (n === PIP_N) return;
+  PIP_N = n;
+  try { PIP.resizeBy(0, pipHoogte(n, PIP.document.body.classList.contains("klein")) - PIP.innerHeight); }
+  catch (e) { /* dan schuift de lijst */ }
+}
 
 async function pipOpen(stil = false) {
-  if (!PIP_OK || !DB.timer) return;
+  if (!PIP_OK || !DB.timers.length) return;
   if (PIP && !PIP.closed) { pipPaint(); return; }
+  let w;
   try {
-    PIP = await window.documentPictureInPicture.requestWindow({ width: 400, height: 128 });
+    w = await window.documentPictureInPicture.requestWindow({ width: 400, height: pipHoogte(DB.timers.length) });
   } catch (e) {
     PIP = null;
     if (!stil) toast(tr("pip_failed"));
     return;
   }
+  PIP = w;
+  PIP_N = DB.timers.length;
   // De kleuren van de timerbalk, uit de app zelf: zo volgt het venster ook donkere modus.
   const css = getComputedStyle(document.documentElement);
   const kleur = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
@@ -15208,9 +15301,13 @@ async function pipOpen(stil = false) {
     @font-face{font-family:"Plex";src:url("${font("IBMPlexSans-Bold.woff2")}") format("woff2");font-weight:700}
     html,body{margin:0;height:100%}
     body{font-family:"Plex",system-ui,sans-serif;background:${kleur("--navy", "#13254b")};color:${kleur("--navy-ink", "#fff")};
-      display:flex;align-items:center;gap:12px;padding:10px 14px;box-sizing:border-box;user-select:none}
+      display:flex;align-items:center;gap:8px;padding:10px 14px;box-sizing:border-box;user-select:none}
+    /* Elke timer een regel; passen ze niet allemaal, dan schuift de lijst. */
+    .rs{flex:1;min-width:0;max-height:100%;display:flex;flex-direction:column;gap:8px;overflow-y:auto;scrollbar-width:thin}
+    .r{display:flex;align-items:center;gap:12px;min-width:0}
     .d{width:10px;height:10px;border-radius:50%;flex:none;background:${kleur("--vv-rood", "#e6332a")}}
-    body.p .d{background:${kleur("--navy-muted", "#9aa6c3")}}
+    .r.p .d{background:${kleur("--navy-muted", "#9aa6c3")}}
+    .r.p .k{color:${kleur("--navy-muted", "#9aa6c3")}}
     .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
     .n{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .m{font-size:11px;color:${kleur("--navy-muted", "#9aa6c3")};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -15222,23 +15319,32 @@ async function pipOpen(stil = false) {
     button.s{background:#fff;color:${kleur("--navy", "#13254b")}}
     button.i{width:30px;height:30px;padding:0;font-size:16px;line-height:1;border-radius:8px;flex:none}
     .mx{display:none}
+    /* Meer timers: per timer een lage regel met de naam en de klok. */
+    body.meer{align-items:flex-start}
+    body.meer .m{display:none}
+    body.meer .t{gap:0}
+    body.meer .n{font-size:12px}
+    body.meer .k{font-size:17px}
+    body.meer button{padding:6px 9px}
+    body.meer button.i{padding:0}
     /* Klein: alleen de stip, de klok en een plus om hem weer groot te maken. */
-    body.klein{gap:9px;padding:6px 8px 6px 12px}
-    body.klein .n,body.klein .m,body.klein .b{display:none}
+    body.klein{gap:9px;padding:6px 8px 6px 12px;align-items:center}
+    body.klein .n,body.klein .m,body.klein .b,body.klein .mn{display:none}
+    body.klein .rs{gap:3px}
     body.klein .k{font-size:17px}
     body.klein .mx{display:block}
     @media (max-width:300px){.t .m{display:none}.k{font-size:18px}}
   </style>`;
-  PIP.document.body.innerHTML = `<span class="d"></span>
-    <span class="t"><span class="n"></span><span class="m"></span><span class="k"></span></span>
-    <span class="b"><button type="button" data-a="pz"></button><button type="button" class="s" data-a="stop"></button>
-      <button type="button" class="i" data-a="min" title="${esc(tr("pip_min"))}" aria-label="${esc(tr("pip_min"))}">–</button></span>
+  w.document.body.innerHTML = `<div class="rs"></div>
+    <button type="button" class="i mn" data-a="min" title="${esc(tr("pip_min"))}" aria-label="${esc(tr("pip_min"))}">–</button>
     <button type="button" class="i mx" data-a="max" title="${esc(tr("pip_max"))}" aria-label="${esc(tr("pip_max"))}">+</button>`;
-  PIP.document.addEventListener("click", (e) => {
+  w.document.addEventListener("click", (e) => {
     const b = e.target.closest && e.target.closest("[data-a]");
     if (b) {
-      if (b.dataset.a === "pz") (timerPaused() ? resumeTimer : pauseTimer)();
-      else if (b.dataset.a === "stop") stopTimer(false);
+      const rij = b.closest("[data-id]");
+      const t = rij ? timerVan(rij.dataset.id) : null;
+      if (b.dataset.a === "pz" && t) (timerPaused(t) ? resumeTimer : pauseTimer)(t.id);
+      else if (b.dataset.a === "stop" && t) stopTimer(t.id, false);
       else if (b.dataset.a === "min") pipKlein(true);
       else if (b.dataset.a === "max") pipKlein(false);
       return;
@@ -15246,36 +15352,45 @@ async function pipOpen(stil = false) {
     // Ergens anders in het venster: terug naar de app.
     try { window.focus(); } catch (err) { /* mag niet altijd */ }
   });
-  /* Dicht via de knop van de browser terwijl de timer nog loopt: dan een
+  /* Dicht via de knop van de browser terwijl er nog een timer loopt: dan een
      melding met Terughalen. Die knop is een klik, dus mag het venster weer
-     open. Gaat hij dicht omdat de timer stopt, dan niet. */
-  PIP.addEventListener("pagehide", () => {
-    PIP = null;
+     open. Gaat hij dicht omdat de laatste timer stopt, dan niet. */
+  w.addEventListener("pagehide", () => {
+    if (PIP === w) PIP = null;
     if (PIP_SLUIT) { PIP_SLUIT = false; return; }
-    if (DB.timer) tpToast(tr("pip_closed"), tr("pip_back"), () => pipOpen());
+    if (DB.timers.length) tpToast(tr("pip_closed"), tr("pip_back"), () => pipOpen());
   });
   pipPaint();
-  PIP.setInterval(pipTick, 1000);
+  w.setInterval(pipTick, 1000);
 }
 
-/* Alles opnieuw: na starten, pauzeren of een andere omschrijving. Is de timer
-   gestopt, dan gaat het venster dicht. */
+/* Alles opnieuw: na starten, pauzeren of een andere omschrijving. Is de
+   laatste timer gestopt, dan gaat het venster dicht. */
 function pipPaint() {
   if (!PIP || PIP.closed) { PIP = null; return; }
-  if (!DB.timer || !viewOn("hours")) { PIP_SLUIT = true; PIP.close(); PIP = null; return; }
-  const d = PIP.document, t = DB.timer, c = clientOf(t.clientId);
-  d.body.classList.toggle("p", timerPaused());
-  d.querySelector(".n").textContent = t.description || (c ? c.name : tr("h_running"));
-  d.querySelector(".m").textContent = [c ? c.name : tr("h_noclient"),
-    timerPaused() ? tr("h_paused") : tr("h_today_total", fmtH(todayMinutesLive()))].join(" · ");
-  const pz = d.querySelector('[data-a="pz"]');
-  pz.textContent = timerPaused() ? tr("h_resume") : tr("h_pause_btn");
-  d.querySelector('[data-a="stop"]').textContent = tr("h_stop");
-  pipTick();
+  if (!DB.timers.length || !viewOn("hours")) { PIP_SLUIT = true; PIP.close(); PIP = null; return; }
+  const d = PIP.document;
+  d.body.classList.toggle("meer", DB.timers.length > 1);
+  d.querySelector(".rs").innerHTML = DB.timers.map((t) => {
+    const c = clientOf(t.clientId), p = timerPaused(t);
+    return `<div class="r${p ? " p" : ""}" data-id="${esc(t.id)}">
+      <span class="d"></span>
+      <span class="t"><span class="n">${esc(timerNaam(t))}</span>
+        <span class="m">${esc([c ? c.name : tr("h_noclient"),
+          p ? tr("h_paused") : tr("h_today_total", fmtH(todayMinutesLive()))].join(" · "))}</span>
+        <span class="k">${fmtHMS(timerMs(t))}</span></span>
+      <span class="b"><button type="button" data-a="pz">${esc(p ? tr("h_resume") : tr("h_pause_btn"))}</button>
+        <button type="button" class="s" data-a="stop">${esc(tr("h_stop"))}</button></span>
+    </div>`;
+  }).join("");
+  pipPas();
 }
 function pipTick() {
-  if (!PIP || PIP.closed || !DB.timer) return;
-  PIP.document.querySelector(".k").textContent = fmtHMS(timerMs());
+  if (!PIP || PIP.closed) return;
+  PIP.document.querySelectorAll(".r").forEach((r) => {
+    const t = timerVan(r.dataset.id);
+    if (t && t.runningSince) r.querySelector(".k").textContent = fmtHMS(timerMs(t));
+  });
 }
 
 /* ---- melding bij het starten ----------------------------------------------
@@ -15283,17 +15398,21 @@ function pipTick() {
    ook vanuit de meldingen kunt bedienen. Knoppen in een melding kan alleen de
    service worker; die geeft een klik door aan de app (zie sw.js). Toestemming
    wordt gevraagd bij de eerste start, want dan druk je zelf op een knop. */
-function timerMeld(staat) {
-  if (DB.profile.timerNotify === false || !DB.timer) return;
+/* Elke timer heeft zijn eigen melding, met zijn eigen knoppen: de melding
+   draagt het id van de timer mee, zodat een klik de goede bedient. */
+const TM_TAG = "joost-os-timer";
+function timerMeld(t) {
+  if (DB.profile.timerNotify === false || !t) return;
   if (!("Notification" in window) || !navigator.serviceWorker) return;
   const toon = () => {
-    if (Notification.permission !== "granted") return;
-    const t = DB.timer, c = clientOf(t.clientId);
-    const gepauzeerd = staat === "paused";
+    if (Notification.permission !== "granted" || !timerVan(t.id)) return;
+    const c = clientOf(t.clientId);
+    const gepauzeerd = timerPaused(t);
     navigator.serviceWorker.ready.then((r) => r.showNotification(
       gepauzeerd ? tr("tn_paused") : tr("tn_started"), {
         body: [t.description || tr("h_running"), c ? c.name : ""].filter(Boolean).join(" · "),
-        tag: "joost-os-timer", renotify: false, silent: true,
+        tag: `${TM_TAG}-${t.id}`, renotify: false, silent: true,
+        data: { timerId: t.id },
         icon: new URL("icon-192.png", location.href).href,
         actions: [gepauzeerd ? { action: "resume", title: tr("h_resume") } : { action: "pause", title: tr("h_pause_btn") },
           { action: "stop", title: tr("h_stop") }],
@@ -15303,21 +15422,27 @@ function timerMeld(staat) {
     try { const p = Notification.requestPermission(); if (p && p.then) p.then(toon).catch(() => {}); } catch (e) { /* oude browser */ }
   } else toon();
 }
-// Na het stoppen hoort er geen melding met knoppen meer te staan.
-function timerMeldWeg() {
+/* Na het stoppen hoort er geen melding met knoppen meer te staan. Ook de
+   melding van vóór er meer timers konden lopen (zonder id) gaat dan weg. */
+function timerMeldWeg(id) {
   if (!navigator.serviceWorker) return;
-  navigator.serviceWorker.ready.then((r) => r.getNotifications({ tag: "joost-os-timer" }))
-    .then((lijst) => lijst.forEach((n) => n.close())).catch(() => {});
+  navigator.serviceWorker.ready.then((r) => r.getNotifications())
+    .then((lijst) => lijst.forEach((n) => { if (n.tag === `${TM_TAG}-${id}` || n.tag === TM_TAG) n.close(); }))
+    .catch(() => {});
 }
-/* Een klik op een knop in de melding komt via de service worker binnen. De
-   melding toont daarna de nieuwe stand, zodat hij blijft kloppen. */
+/* Een klik op een knop in de melding komt via de service worker binnen; de
+   timer werkt daarna zelf zijn melding bij, zodat hij blijft kloppen. Een
+   service worker van een eerdere versie stuurt nog geen id mee: dan gaat het
+   om de enige timer die er loopt. */
 if (navigator.serviceWorker) {
   navigator.serviceWorker.addEventListener("message", (e) => {
     const d = e.data || {};
-    if (d.type !== "timer" || !DB.timer) return;
-    if (d.action === "pause") { pauseTimer(); timerMeld("paused"); }
-    else if (d.action === "resume") { resumeTimer(); timerMeld("running"); }
-    else if (d.action === "stop") stopTimer(false);
+    if (d.type !== "timer") return;
+    const t = d.id ? timerVan(d.id) : (DB.timers.length === 1 ? DB.timers[0] : null);
+    if (!t) return;
+    if (d.action === "pause") pauseTimer(t.id);
+    else if (d.action === "resume") resumeTimer(t.id);
+    else if (d.action === "stop") stopTimer(t.id, false);
   });
 }
 
@@ -15327,23 +15452,28 @@ function startTick() {
     // Minutes move slowly; a quarter-minute is plenty for a countdown.
     if (++tickCount % 15 === 0) refreshCountdowns();
 
-    if (!DB.timer || timerPaused()) return;   // a held clock has nothing to repaint
-    const now = fmtHMS(timerMs());
-    document.querySelectorAll("#timer-bar .tb-time").forEach((el) => { el.textContent = now; });
+    const lopend = DB.timers.filter((t) => t.runningSince);
+    if (!lopend.length) return;               // a held clock has nothing to repaint
+    lopend.forEach((t) => {
+      const band = $(`#timer-bar [data-tm="${CSS.escape(t.id)}"]`);
+      if (!band) return;
+      const now = fmtHMS(timerMs(t));
+      band.querySelectorAll(".tb-time").forEach((el) => { el.textContent = now; });
+      // De taak waar je nu aan werkt telt mee in de band.
+      if (t.focusTask) {
+        const el = band.querySelector(`[data-tb-tk="${CSS.escape(t.focusTask)}"]`);
+        if (el) el.textContent = fcDuur(fcPerTaak(t).get(t.focusTask) || 0);
+      }
+      const restEl = band.querySelector("[data-tb-rest]");
+      const blok = restEl && t.focusBlok && DB.meetings.find((x) => x.id === t.focusBlok);
+      if (blok) {
+        const rest = tpEindMs(blok) - Date.now();
+        restEl.textContent = fcRest(Math.max(0, rest));
+        restEl.classList.toggle("bijna", rest <= FC_VOOR);
+      }
+    });
     const today = $("#timer-bar .tb-today");
     if (today) today.textContent = tr("h_today_total", fmtH(todayMinutesLive()));
-    // De taak waar je nu aan werkt telt mee in de band.
-    if (DB.timer.focusTask) {
-      const el = $(`#timer-bar [data-tb-tk="${CSS.escape(DB.timer.focusTask)}"]`);
-      if (el) el.textContent = fcDuur(fcPerTaak().get(DB.timer.focusTask) || 0);
-    }
-    const restEl = $("#timer-bar [data-tb-rest]");
-    const blok = restEl && DB.timer.focusBlok && DB.meetings.find((x) => x.id === DB.timer.focusBlok);
-    if (blok) {
-      const rest = tpEindMs(blok) - Date.now();
-      restEl.textContent = fcRest(Math.max(0, rest));
-      restEl.classList.toggle("bijna", rest <= FC_VOOR);
-    }
   }, 1000);
 }
 
@@ -15533,11 +15663,11 @@ function clientsCard() {
     `<button class="btn sm outline" data-act="new-client">${ico("plus", "", 13)} ${esc(tr("h_newclient"))}</button>`);
 }
 
-/* Timer card: the start form when idle. A running timer has its own band
-   across the top of every page, so repeating it here would only show the
-   same clock twice. */
+/* Timer card: the start form. A running timer has its own band across the
+   top of every page, so the clock itself is not repeated here - but the form
+   stays, because a second timer can run next to the first. */
 function timerCard() {
-  if (DB.timer) return "";
+  const lopen = DB.timers.length;
 
   // Pre-fill the client from this week's planning: usually the right answer.
   const plan = DB.planning.find((p) => p.week === mondayOf());
@@ -15569,10 +15699,10 @@ function timerCard() {
         <input type="checkbox" id="t-bill" ${preset ? "checked" : ""} style="width:16px;height:16px">
         <span class="sm2">${esc(tr("h_billable"))}</span>
       </label>
-      <button class="btn" type="button" data-act="timer-start">${ico("play", "", 13)} ${esc(tr("h_start"))}</button>
+      <button class="btn${lopen ? " outline" : ""}" type="button" data-act="timer-start">${ico(lopen ? "plus" : "play", "", 13)} ${esc(tr(lopen ? "h_start_more" : "h_start"))}</button>
     </div>
     <p class="xs mut" style="margin-top:9px">
-      ${preset ? `${ico("planning", "", 11)} ${esc(tr("h_fromplan"))} · ` : ""}${esc(tr("h_freetype"))}</p>
+      ${lopen ? `${ico("timer", "", 11)} ${esc(tr(lopen === 1 ? "h_more_1" : "h_more_n", lopen))} · ` : ""}${preset ? `${ico("planning", "", 11)} ${esc(tr("h_fromplan"))} · ` : ""}${esc(tr("h_freetype"))}</p>
   </section>`;
 }
 
@@ -23729,10 +23859,10 @@ document.addEventListener("click", (e) => {
 
     /* working hours */
     case "timer-start": startTimerFromForm(); break;
-    case "timer-pause": pauseTimer(); break;
-    case "timer-resume": resumeTimer(); break;
-    case "timer-stop": stopTimer(false); break;
-    case "timer-discard": stopTimer(true); break;
+    case "timer-pause": pauseTimer(id); break;
+    case "timer-resume": resumeTimer(id); break;
+    case "timer-stop": stopTimer(id, false); break;
+    case "timer-discard": stopTimer(id, true); break;
     case "timer-pip": pipOpen(); break;
     case "meet-pref": {
       const k = el.dataset.v === "banner" ? "meetBanner" : el.dataset.v === "os" ? "meetOs" : "meetNotify";
