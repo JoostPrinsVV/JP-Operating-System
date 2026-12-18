@@ -710,6 +710,11 @@ zegt welke.
 Typ je een vaste vraag letterlijk over, dan herkent de app hem: *Wat is te
 laat?* komt dan meteen, zonder de stroom.
 
+**Assistent** staat in het menu direct onder Dashboard. Met de toets **A**
+open je hem vanaf elke pagina, met de cursor in het invoerveld. Dat werkt
+alleen als je nergens aan het typen bent en er geen venster openstaat, net
+als **N** voor snel toevoegen.
+
 Op het dashboard staat tussen het overzicht en **Vandaag** een smalle strook
 **Vraag het de assistent…**. Typ daar je vraag en druk op Enter: de app opent
 Assistent en stelt hem. Enter in een lege strook opent alleen het tabblad.

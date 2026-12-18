@@ -2957,6 +2957,7 @@ const STR = {
   s_keys:["Keyboard:","Sneltoetsen:"],
   s_k_jump:["jump","springen"], s_k_menu:["menu wider or narrower","menu breder of smaller"],
   s_k_new:["new task","nieuwe taak"], s_k_close:["close","sluiten"],
+  s_k_quick:["quick add","snel toevoegen"], s_k_ask:["assistant","assistent"],
 
   /* goals / projects */
   g_sub:["Progress blends milestones (×2), linked tasks (×1) and KPI attainment (×2). The year is {0}% gone.",
@@ -5013,11 +5014,12 @@ const ico = (n, cls = "ico", size = 15) =>
 /* [view, string key, icon] - labels resolve through tr() at render time. */
 const NAV = [
   { g: "today_g", items: [
-    ["dashboard", "nav_dashboard", "dashboard"], ["planning", "nav_planning", "planning"],
+    ["dashboard", "nav_dashboard", "dashboard"], ["ask", "nav_ask", "chat"],
+    ["planning", "nav_planning", "planning"],
     ["hours", "nav_hours", "hours"], ["tasks", "nav_tasks", "tasks"],
     ["meetings", "nav_meetings", "meetings"], ["transcripts", "nav_transcripts", "mic"],
     ["people", "nav_people", "users"],
-    ["expenses", "nav_expenses", "receipt"], ["ask", "nav_ask", "chat"]] },
+    ["expenses", "nav_expenses", "receipt"]] },
   { g: "steer", items: [
     ["goals", "nav_goals", "goals"], ["projects", "nav_projects", "projects"], ["kpis", "nav_kpis", "kpis"]] },
   { g: "grow", items: [
@@ -14453,7 +14455,8 @@ function viewSettings() {
     ${cardF("set-s_about", tr("s_about"), `<p class="sm2 mut" style="line-height:1.6">${esc(tr("s_about_d"))}</p>
       <p class="xs mut" style="margin-top:10px">${esc(tr("s_keys"))}
         <kbd>⌘K</kbd> ${esc(tr("s_k_jump"))} · <kbd>⌘B</kbd> ${esc(tr("s_k_menu"))} ·
-        <kbd>⌘⇧N</kbd> ${esc(tr("s_k_new"))} · <kbd>Esc</kbd> ${esc(tr("s_k_close"))}</p>`)}
+        <kbd>⌘⇧N</kbd> ${esc(tr("s_k_new"))} · <kbd>N</kbd> ${esc(tr("s_k_quick"))} ·
+        <kbd>A</kbd> ${esc(tr("s_k_ask"))} · <kbd>Esc</kbd> ${esc(tr("s_k_close"))}</p>`)}
   </div></div>`;
 }
 
@@ -19031,7 +19034,9 @@ function renderRail() {
       ${items.map(([v, l, i]) => {
         const n = navTeller(v);
         const naam = n ? `${viewLabel(v)} · ${n.tekst}` : viewLabel(v);
-        return `<button class="nav-btn" data-nav="${v}" title="${esc(naam)}"${n ? ` aria-label="${esc(naam)}"` : ""}
+        // De assistent heeft een sneltoets; die staat in de tooltip, waar je hem zoekt.
+        const toets = v === "ask" ? ' aria-keyshortcuts="A"' : "";
+        return `<button class="nav-btn" data-nav="${v}" title="${esc(v === "ask" ? `${naam} (A)` : naam)}"${toets}${n ? ` aria-label="${esc(naam)}"` : ""}
         ${UI.view === v && !UI.detail ? 'aria-current="page"' : ""}>${ico(i, "ico", 16)}<span class="nav-txt">${esc(viewLabel(v))}</span>${
           n ? `<span class="nav-n" aria-hidden="true">${n.n > 99 ? "99+" : n.n}</span>` : ""}</button>`;
       }).join("")}
@@ -19664,6 +19669,22 @@ function qaSneltoets(e) {
   const el = e.target instanceof Element ? e.target : null;
   if (el && (el.closest("input,textarea,select") || el.isContentEditable)) return false;
   return !(document.activeElement && document.activeElement.isContentEditable);
+}
+/* A opent de assistent, onder dezelfde voorwaarden: een a in een notitie is
+   gewoon een a. De cursor staat daarna in het invoerveld, zodat je meteen
+   kunt typen. */
+function vrSneltoets(e) {
+  if (String(e.key || "").toLowerCase() !== "a" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
+      e.repeat || e.isComposing) return false;
+  if (document.querySelector("dialog[open]") || !viewOn("ask")) return false;
+  const el = e.target instanceof Element ? e.target : null;
+  if (el && (el.closest("input,textarea,select") || el.isContentEditable)) return false;
+  return !(document.activeElement && document.activeElement.isContentEditable);
+}
+function vrNaar() {
+  if (!vrHier()) go("ask");
+  const veld = $("#vr-q");
+  if (veld) { veld.focus(); veld.setSelectionRange(veld.value.length, veld.value.length); }
 }
 
 /* ---- het taakpaneel -------------------------------------------------------
@@ -26443,6 +26464,8 @@ document.addEventListener("keydown", (e) => {
   }
   // N: snel toevoegen, alleen buiten invoervelden en vensters (zie qaSneltoets).
   if (qaSneltoets(e)) { e.preventDefault(); quickDialog(); return; }
+  // A: de assistent, onder dezelfde voorwaarden (zie vrSneltoets).
+  if (vrSneltoets(e)) { e.preventDefault(); vrNaar(); return; }
   const mod = e.metaKey || e.ctrlKey;
   if (!mod) return;
   const k = e.key.toLowerCase();
