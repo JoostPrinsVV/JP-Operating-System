@@ -3665,6 +3665,8 @@ const STR = {
   dl_task_new:["New task","Nieuwe taak"], dl_task_edit:["Edit task","Taak bewerken"],
   dl_task_d:["Linking a task to a project or goal raises its priority score.",
              "Een taak koppelen aan een project of doel verhoogt de prioriteitsscore."],
+  dl_task_pre:["Suggested link: {0}. You can change it below.",
+               "Voorstel: gekoppeld aan {0}. Je kunt het hieronder aanpassen."],
   dl_create_task:["Create task","Taak aanmaken"], dl_save_changes:["Save changes","Wijzigingen opslaan"],
   /* het taakpaneel: samenvatting, score en stappen */
   tk_nodue:["No deadline","Geen deadline"], tk_est:["Estimate","Schatting"],
@@ -16333,7 +16335,9 @@ function viewGoalDetail(id) {
   </div>
   <div style="margin-top:12px">${card(`${tr("g_opentasks")} (${tasks.length})`,
     tasks.length ? `<div>${tasks.map((t) => taskRow(t, { hideGoal: true })).join("")}</div>`
-      : empty(tr("g_notasks"), tr("g_notasks_d")), "", "", "g-tasks")}</div>`;
+      : empty(tr("g_notasks"), tr("g_notasks_d")), "",
+    `<button class="btn sm ghost" data-act="new-task" data-goal="${g.id}">${ico("plus", "", 13)} ${esc(tr("pr_addtask"))}</button>`,
+    "g-tasks")}</div>`;
 }
 
 /* ---- project detail ---------------------------------------------------- */
@@ -19298,7 +19302,47 @@ function taakPaneelKoppel(vorm, task) {
   });
 }
 
+/* Een nieuwe taak neemt over waar je bent: op de pagina van een project het
+   project, op de pagina van een doel het doel. Een project brengt zijn eigen
+   doel mee. Wat de aanroeper meegeeft gaat voor, en het blijft een voorstel:
+   de keuzelijsten staan gewoon open. */
+function taakVoorstel(defaults = {}) {
+  const d = { ...defaults }, hier = UI.detail || {};
+  if (!d.projectId && !d.goalId && !d.subId) {
+    if (hier.type === "project" && DB.projects.some((p) => p.id === hier.id)) d.projectId = hier.id;
+    else if (hier.type === "goal" && DB.goals.some((g) => g.id === hier.id)) d.goalId = hier.id;
+  }
+  if (d.projectId && !d.goalId) d.goalId = projectDoel(d.projectId);
+  return d;
+}
+// Het doel van een project, als dat doel nog bestaat.
+const projectDoel = (projectId) => {
+  const p = DB.projects.find((x) => x.id === projectId);
+  return p && p.goalId && DB.goals.some((g) => g.id === p.goalId) ? p.goalId : "";
+};
+/* In een nieuwe taak volgt het doel het project dat je kiest, zolang je het
+   doel niet zelf anders hebt gezet. */
+function doelVolgtProject(vorm) {
+  const proj = vorm && vorm.querySelector('[name="projectId"]');
+  const sub = vorm && vorm.querySelector('[name="subId"]');
+  const doel = vorm && vorm.querySelector('[name="goalId"]');
+  if (!proj || !doel) return;
+  let voorgesteld = projectDoel(proj.value);
+  const volg = () => {
+    const nieuw = projectDoel(proj.value);
+    if (!doel.value || doel.value === voorgesteld) {
+      doel.value = nieuw;
+      doel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    voorgesteld = nieuw;
+  };
+  proj.addEventListener("change", volg);
+  // Een subproject kiezen kan het project erbij zetten; dan volgt het doel ook.
+  if (sub) sub.addEventListener("change", volg);
+}
+
 function taskDialog(task, defaults = {}) {
+  if (!task) defaults = taakVoorstel(defaults);
   const t = task || {
     // Een voorgestelde taak komt met zijn tekst al ingevuld binnen.
     title: defaults.title || "", notes: "", status: defaults.status || "inbox", priority: defaults.priority || "medium", energy: "shallow",
@@ -19310,12 +19354,16 @@ function taskDialog(task, defaults = {}) {
   const apKeuze = agendaOptions(apNu, [t.title, t.waitingOn].join(" "), t.projectId);
   const proj = t.projectId ? DB.projects.find((p) => p.id === t.projectId) : null;
   const sub = t.subId ? subOf(t.subId) : null;
+  // Wat er bij een nieuwe taak al gekoppeld staat, zegt de kop erbij.
+  const doelNu = !task && t.goalId ? DB.goals.find((g) => g.id === t.goalId) : null;
+  const voorstel = task ? "" : [proj && proj.name, sub && sub.name, doelNu && doelNu.code].filter(Boolean).join(" · ");
   openDialog({
     /* Een bestaande taak heet in de kop zoals hij heet, met zijn status
        erboven en zijn project eronder. */
     title: task ? t.title : tr("dl_task_new"),
     tag: task ? lbl(meta(STATUSES, t.status)[1]) : "",
-    desc: task && proj ? [proj.name, sub && sub.name].filter(Boolean).join(" · ") : tr("dl_task_d"),
+    desc: task && proj ? [proj.name, sub && sub.name].filter(Boolean).join(" · ")
+      : voorstel ? tr("dl_task_pre", voorstel) : tr("dl_task_d"),
     side: Boolean(task), wide: task ? false : "ruim",
     submit: task ? tr("dl_save_changes") : tr("dl_create_task"),
     delLabel: task ? tr("conf_del_task") : "",
@@ -19399,6 +19447,7 @@ function taskDialog(task, defaults = {}) {
     },
   });
   subVeldenKoppel(dlg);
+  if (!task) doelVolgtProject(dlg);
   taakPaneelKoppel(dlg, task);
 }
 
@@ -22993,7 +23042,7 @@ document.addEventListener("click", (e) => {
 
   switch (act) {
     case "new-task": taskDialog(null, { status: el.dataset.status || (el.dataset.due ? "planned" : undefined),
-      projectId: el.dataset.project, dueDate: el.dataset.due }); break;
+      projectId: el.dataset.project, goalId: el.dataset.goal, dueDate: el.dataset.due }); break;
     case "task-week": {
       const v = el.dataset.v;
       UI.taskWeek = v === "now" ? 0 : (UI.taskWeek || 0) + (v === "prev" ? -1 : 1);
