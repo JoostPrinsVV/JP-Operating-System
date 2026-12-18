@@ -111,6 +111,13 @@ Op één plek schrijft de app wél in de eerste map: in de submap
 /AI operating system/Agenda/Naar Outlook
 ```
 
+Hetzelfde geldt voor de submap `Vragen`, waar de app een vraag aan de
+assistent neerzet (zie Deel 3, *De assistent*):
+
+```
+/AI operating system/Agenda/Vragen
+```
+
 > **Maak je eigen map.** Wijs niet de map van een collega aan, ook niet als je
 > die gedeeld hebt gekregen. In die bestanden staan hun afspraken,
 > vergaderverslagen en mailanalyses.
@@ -135,6 +142,8 @@ beveiligde omgeving van Visser & Visser.
 | `nieuws-*.json` | Copilot-nieuwsronde uit je nieuwsbrieven, met de aangekondigde webinars |
 | `Naar Outlook/*.json` | De app zelf: een afspraak die naar Outlook moet. De stroom *Afspraken naar Outlook* haalt het weer weg |
 | `bevestiging-*.json` | *Afspraken naar Outlook*: onder welke sleutel een nieuwe afspraak in Outlook staat. De app ruimt het zelf op |
+| `Vragen/vraag-*.json` | De app zelf: een vraag aan de assistent, met de gegevens die erbij horen. De stroom *Assistent* haalt het weer weg |
+| `assistent-*.txt` | *Assistent*: het antwoord op een vraag. De app ruimt het zelf op |
 
 De app herkent ze aan die namen. Houd je er dus aan.
 
@@ -492,6 +501,156 @@ paar minuten naar Outlook. Je kunt dus beide kanten gebruiken.
 **Test:** zet **Naar Outlook** aan, maak in de app een afspraak voor morgen,
 en kijk of hij binnen een paar minuten in Outlook staat. Verschuif hem dan in
 de app en kijk of Outlook meeschuift. Verwijder hem tot slot in de app.
+
+## De assistent
+
+Op het tabblad **Assistent** stel je een vraag over wat er in de app staat:
+je taken, afspraken, vergaderverslagen, projecten, planning en uren. De app
+heeft zelf geen taalmodel en doet geen netwerkverzoeken. De vraag loopt
+daarom via een stroom, net als een afspraak naar Outlook.
+
+**Hoe het werkt.** De stroom kan niet in de app kijken, en dat hoeft ook
+niet. De app zoekt zelf uit wat bij je vraag hoort en zet dat, samen met de
+vraag, in een bestand in `/AI operating system/Agenda/Vragen`. De stroom geeft
+die tekst aan een taalmodel en schrijft het antwoord terug in
+`/AI operating system/Agenda`. De app leest het en ruimt beide bestanden op.
+
+Wat er meegaat:
+
+- **Altijd:** je agenda van twee weken terug tot drie weken vooruit, je open
+  taken, wat je de laatste twee weken afrondde, open actiepunten, lopende
+  projecten, doelen met mijlpalen en KPI's, je planning, je geboekte uren per
+  week en lopende declaraties.
+- **Bij de vraag gezocht:** vergaderverslagen, notities bij afspraken,
+  artikelen, nieuws, webinars, tips, ideeën, bronnen en personen waar de
+  woorden van je vraag in voorkomen. Vraag je naar "vorige week" of "deze
+  maand", dan telt die periode mee.
+- **Nooit:** mail. Een antwoord wordt in de app bewaard en komt dus in je
+  back-up, en mailinhoud hoort daar niet in.
+
+Onder elk antwoord staat wat er is meegestuurd. De grens ligt rond 48.000
+tekens per vraag; wat er niet bij past, valt af en dat staat er dan bij.
+
+Een antwoord duurt één tot een paar minuten: OneDrive moet het bestand eerst
+naar de cloud brengen, de stroom moet het oppakken, en het antwoord moet weer
+terug naar je laptop. Het statusblok in de app laat zien waar het wacht.
+
+### Wat je nodig hebt
+
+De stroom heeft één stap die tekst aan een taalmodel geeft. Die stap zit niet
+in de gewone licentie: **AI Builder-prompts verbruiken Copilot-tegoed**. De
+AI Builder-credits die vroeger bij een licentie zaten, zijn per 1 november
+2026 vervallen. Vraag je beheerder of jouw omgeving Copilot-tegoed heeft
+voordat je begint; zonder dat tegoed mislukt stap 5 van de stroom.
+
+Heeft jullie omgeving een andere manier om vanuit Power Automate een
+taalmodel aan te roepen, dan werkt die ook. De app stelt maar twee eisen: de
+stap krijgt de tekst uit `prompt`, en het antwoord komt als bestand terug
+onder de naam uit `receipt`.
+
+### Het bestand dat de app neerzet
+
+```json
+{
+  "version": 1,
+  "id": "k3x9q2m1ab7z",
+  "receipt": "assistent-k3x9q2m1ab7z.txt",
+  "askedAt": "2026-12-18T10:29:14.687Z",
+  "question": "Wat is er vorige week besloten in mijn overleggen?",
+  "prompt": "Je bent de assistent in de persoonlijke werk-app van … === VRAAG ===\nWat is er vorige week besloten in mijn overleggen?"
+}
+```
+
+- `prompt` is de hele tekst voor het taalmodel: de opdracht, de gegevens uit
+  de app, wat er eerder in het gesprek is gezegd en de vraag. De stroom geeft
+  hem ongewijzigd door.
+- `receipt` is de naam die het antwoordbestand moet krijgen.
+- `question` en `askedAt` zijn er alleen om een run in Power Automate terug te
+  kunnen vinden.
+
+### De prompt maken
+
+De stap *Een prompt uitvoeren* vraagt om een opgeslagen prompt. Die is hier
+een doorgeefluik, want de app schrijft de opdracht zelf.
+
+1. Ga in Power Automate naar **AI-hub → Prompts** en maak een nieuwe prompt.
+   De naam van dit menu wisselt nog weleens; zoek anders op "Prompts".
+2. Noem hem `Assistent`.
+3. Voeg één **invoer** toe van het type tekst, met de naam `Vraag`.
+4. Zet in het instructieveld alleen die invoer, zonder tekst eromheen.
+5. Laat het model op de standaard staan en sla op.
+
+### De stroom bouwen
+
+Maak een **Geautomatiseerde cloudstroom** met de naam `Assistent`. Geef elke
+actie precies de naam hieronder: de formules verwijzen ernaar.
+
+1. **Trigger:** OneDrive voor Bedrijven → **Wanneer een bestand wordt gemaakt
+   (alleen eigenschappen)** (*When a file is created (properties only)*).
+   - **Map:** `/AI operating system/Agenda/Vragen`
+   - Bij **Instellingen** van de trigger: zet **Gelijktijdigheidsbeheer** aan,
+     met **Mate van parallelle uitvoering** op `1`.
+2. **OneDrive voor Bedrijven → Bestandsinhoud ophalen** (*Get file content*),
+   naam `Inhoud`.
+   - **Bestand:** de **Id** uit de dynamische inhoud van de trigger. Of via
+     `fx`: `triggerOutputs()?['body/Id']`
+3. **Samenstellen** (*Compose*), naam `Verzoek`. Invoer, via `fx`:
+   ```
+   json(if(contains(string(body('Inhoud')), '$content'), base64ToString(coalesce(json(string(body('Inhoud')))?['$content'], '')), string(body('Inhoud'))))
+   ```
+   Dit is dezelfde formule als in *Afspraken naar Outlook*.
+4. **OneDrive voor Bedrijven → Bestand verwijderen** (*Delete file*), naam
+   `Opgepakt`.
+   - **Bestand:** weer de **Id** van de trigger.
+
+   Deze stap staat hier, en niet aan het eind. Zodra het bestand weg is, zet
+   de app het statusblok op *Opgepakt door je stroom*. Zo zie je dat alleen
+   het taalmodel nog bezig is.
+5. **AI Builder → Een prompt uitvoeren** (*Run a prompt*), naam `Antwoord`.
+   - **Prompt:** `Assistent`
+   - **Vraag**, via `fx`: `outputs('Verzoek')?['prompt']`
+6. **OneDrive voor Bedrijven → Bestand maken** (*Create file*), naam `Terug`.
+   - **Mappad:** `/AI operating system/Agenda`
+   - **Bestandsnaam**, via `fx`: `outputs('Verzoek')?['receipt']`
+   - **Bestandsinhoud:** kies **Text** uit de dynamische inhoud van
+     `Antwoord`. Staat die er niet tussen, gebruik dan via `fx`:
+     `outputs('Antwoord')?['body/responsev2/predictionOutput/text']`
+     en controleer in de uitvoer van een testrun of het pad klopt.
+
+Laat bij elke actie **Uitvoeren na** op de standaard staan (*is geslaagd*).
+Mislukt stap 5, dan wordt de run rood en komt er geen antwoord. De app meldt
+dat na tien minuten, en je kunt de vraag dan opnieuw stellen.
+
+De stroom geeft alleen tekst door en schrijft één bestand in je eigen map.
+Een bestand in `Vragen` kan dus niets in je mail of agenda veranderen.
+
+> **De uitvoeringsgeschiedenis bewaart wat er doorheen ging.** Power Automate
+> houdt van elke run de invoer en uitvoer vast, en daar staan dan je vraag en
+> de meegestuurde gegevens in. Wil je dat niet, zet dan bij `Inhoud`,
+> `Verzoek`, `Antwoord` en `Terug` onder **Instellingen** de opties
+> **Beveiligde invoer** en **Beveiligde uitvoer** (*Secure inputs*, *Secure
+> outputs*) aan.
+
+### Wat je in de app ziet
+
+- *Vraag klaargezet in je map*: het bestand staat in `Vragen`.
+- *Opgepakt door je stroom*: de stroom heeft het bestand weggehaald en het
+  taalmodel is bezig.
+- Het antwoord, met eronder wat er is meegestuurd.
+- Na tien minuten zonder beweging een melding. Is de vraag niet opgepakt,
+  kijk dan of de stroom aan staat en of OneDrive op je laptop draait. Is hij
+  wel opgepakt, kijk dan in Power Automate of de laatste run rood is.
+
+Je stelt één vraag tegelijk. De laatste drie vragen en antwoorden gaan mee
+met de volgende, zodat een vervolgvraag begrijpt waar het over ging.
+**Gesprek wissen** begint opnieuw.
+
+**Kopieer als prompt** zet dezelfde tekst op je klembord, om zelf in Copilot
+te plakken. Dat werkt ook zonder de stroom.
+
+**Test:** stel een vraag waarvan je het antwoord kent, bijvoorbeeld *Welke
+taken wachten op iemand anders?*, en vergelijk het antwoord met je tabblad
+**Taken**.
 
 ## De collegalijst voor deelnemers
 
