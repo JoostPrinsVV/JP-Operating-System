@@ -3947,9 +3947,8 @@ const STR = {
   db_sources:["AI news sources","AI-nieuwsbronnen"],
   db_mailwait:["Awaiting reply","Wacht op antwoord"],
   db_overleg:["From your meetings","Uit je overleggen"],
-  db_overleg_d:["Actions from your reports, and what today's appointments ask of you",
-                "Acties uit je verslagen, en wat je afspraken van vandaag vragen"],
-  db_ov_prep:["Prepare today","Vandaag voorbereiden"],
+  db_overleg_d:["Actions from your reports, and what your next appointments ask of you",
+                "Acties uit je verslagen, en wat je komende afspraken vragen"],
   db_ov_all:["All reports","Alle verslagen"],
   db_waiting:["Waiting on colleagues","Wachten op collega's"],
   db_waiting_d:["Tasks that are with someone else","Taken die bij een ander liggen"],
@@ -6586,19 +6585,24 @@ function viewDashboard() {
    Bovenaan wat er uit je verslagen nog voor jou openstaat, met dezelfde
    knoppen als op het tabblad: afvinken, naar je takenlijst, naar het verslag.
    Daaronder de afspraken van vandaag waar Copilot om voorbereiding vraagt,
-   taken voorstelt of over reistijd begint. Is er niets, dan is er geen blok. */
-const OV_ACTIES = 4, OV_PREP = 3;
+   taken voorstelt of over reistijd begint, en dan die van de volgende
+   werkdag: een reis of een stuk om door te lezen regel je de dag ervoor.
+   Is er niets, dan is er geen blok. */
+const OV_ACTIES = 4, OV_PREP = 3, OV_STRAKS = 2;
 function overlegDelen() {
+  const morgen = dbVolgendeWerkdag();
   return {
     acties: viewOn("transcripts") ? trMijnOpen() : [],
-    prep: viewOn("meetings") ? briefVandaag() : [],
+    prep: viewOn("meetings") ? briefDag() : [],
+    morgen,
+    straks: viewOn("meetings") ? briefDag(morgen) : [],
   };
 }
-const overlegTelling = () => { const d = overlegDelen(); return d.acties.length + d.prep.length; };
+const overlegTelling = () => { const d = overlegDelen(); return d.acties.length + d.prep.length + d.straks.length; };
 
 function overlegCard() {
-  const { acties, prep } = overlegDelen();
-  if (!acties.length && !prep.length) return "";
+  const { acties, prep, morgen, straks } = overlegDelen();
+  if (!acties.length && !prep.length && !straks.length) return "";
   const kop = (tekst, n) => `<p class="lbl ov-kop">${esc(tekst)} <span class="mut tab">${n}</span></p>`;
 
   const actieRij = ({ t, a }) => `<li class="ov-rij">
@@ -6629,11 +6633,20 @@ function overlegCard() {
         ${chips.length ? `<span class="dbb-l">${chips.map(dbChip).join("")}</span>` : ""}</span>
     </button></li>`;
   };
-  const restP = prep.length - OV_PREP;
-  const prepHtml = prep.length ? `<div${acties.length ? ' class="ov-blok"' : ""}>${kop(tr("db_ov_prep"), prep.length)}
-    <ul class="dbb-lijst">${prep.slice(0, OV_PREP).map(prepRij).join("")}</ul>
-    ${restP > 0 ? `<button class="btn sm ghost" data-act="meet-today" style="margin-top:4px;padding-left:0">
-      ${ico("arrow", "", 12)} ${esc(tr(restP === 1 ? "db_more_1" : "db_more_n", restP))}</button>` : ""}</div>` : "";
+  /* Dezelfde kop als in de dagbriefing: "Voorbereiden voor vandaag", "voor
+     morgen", of de datum als er een weekend tussen zit. De rest van vandaag
+     staat op de agenda van vandaag; die van morgen in de dagbriefing. */
+  const prepBlok = (lijst, max, wanneer, meerAct, eerste) => {
+    if (!lijst.length) return "";
+    const rest = lijst.length - max;
+    return `<div${eerste ? "" : ' class="ov-blok"'}>${kop(tr("dbb_tomorrow", wanneer), lijst.length)}
+    <ul class="dbb-lijst">${lijst.slice(0, max).map(prepRij).join("")}</ul>
+    ${rest > 0 ? `<button class="btn sm ghost" data-act="${meerAct}" style="margin-top:4px;padding-left:0">
+      ${ico("arrow", "", 12)} ${esc(tr(rest === 1 ? "db_more_1" : "db_more_n", rest))}</button>` : ""}</div>`;
+  };
+  const prepHtml = prepBlok(prep, OV_PREP, tr("today").toLowerCase(), "meet-today", !acties.length) +
+    prepBlok(straks, OV_STRAKS, daysUntil(morgen) === 1 ? tr("tomorrow").toLowerCase() : fmtDate(morgen),
+      "dagbriefing", !acties.length && !prep.length);
 
   return card(tr("db_overleg"), actiesHtml + prepHtml, tr("db_overleg_d"),
     viewOn("transcripts") ? `<button class="btn sm ghost" data-nav="transcripts">${esc(tr("db_ov_all"))}</button>` : "");
@@ -10483,10 +10496,10 @@ const briefChips = (v) => [
   v.reis ? { t: tr("dbb_travel"), k: "warn", i: "clock" } : null,
   v.taken.length ? { t: tr(v.taken.length === 1 ? "dbb_sug_1" : "dbb_sug", v.taken.length), k: "sig", i: "" } : null,
 ].filter(Boolean);
-/* De afspraken van vandaag die nog moeten komen en waar Copilot iets voor
-   vraagt. Wat voorbij is, bereid je niet meer voor. */
-function briefVandaag(nu = Date.now()) {
-  const dag = TODAY();
+/* De afspraken van een dag die nog moeten komen en waar Copilot iets voor
+   vraagt. Wat voorbij is, bereid je niet meer voor. Standaard vandaag; de
+   briefing loopt een dag vooruit, dus voor de volgende werkdag kan het ook. */
+function briefDag(dag = TODAY(), nu = Date.now()) {
   return DB.meetings.filter((m) => !m.cancelled && !isAllDay(m) && String(m.startsAt).slice(0, 10) === dag &&
       Date.parse(m.endsAt || m.startsAt) >= nu).sort(byStart)
     .map((m) => ({ m, v: briefVraagt(m) })).filter((x) => x.v);
@@ -14950,11 +14963,11 @@ function dbExtern(m) {
    taken die eraan hangen, wat Copilot voorstelt, mensen van buiten, en of je
    ergens heen moet. De voorbereiding van Copilot zelf is geen label meer: die
    staat als regel onder de afspraak, zodat je leest wat hij vraagt. */
-function dbLabels(m, metCopilot = true) {
+function dbLabels(m) {
   const uit = [];
   const loc = dbOpLocatie(m);
   if (loc) uit.push({ t: tr("dbb_loc", loc), k: "warn", i: "pin" });
-  const cop = metCopilot ? briefVraagt(m) : null;
+  const cop = briefVraagt(m);
   const copChips = cop ? briefChips(cop) : [];
   // Reistijd hoort naast de locatie: samen zeggen ze dat je op tijd weg moet.
   uit.push(...copChips.filter((c) => c.k === "warn"));
@@ -15070,14 +15083,18 @@ function dagBriefingHtml(nu = Date.now()) {
   const groot = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const dagNaam = groot(isMorgen ? tr("tomorrow") : fmtDate(morgen));
   const morgenM = vanDag(morgen).filter((m) => !isAllDay(m) && !m.taskId);
-  const aandacht = morgenM.map((m) => ({ m, labels: dbLabels(m, false), vroeg: klokMin(fmtTime(m.startsAt)) < 9 * 60 + 30 }))
-    .filter((x) => x.labels.length || x.vroeg);
+  /* Schrijft Copilot ook al over de afspraken van die dag, dan staat zijn
+     voorbereiding hier bij: een reis of iets om door te lezen regel je de dag
+     ervoor, niet op de ochtend zelf. */
+  const aandacht = morgenM.map((m) => ({ m, labels: dbLabels(m), cop: dbCopRegels(m), vroeg: klokMin(fmtTime(m.startsAt)) < 9 * 60 + 30 }))
+    .filter((x) => x.labels.length || x.cop || x.vroeg);
   const opLocatie = aandacht.find((x) => dbOpLocatie(x.m));
   const morgenHtml = morgenM.length
     ? `${opLocatie ? `<p class="dbb-let">${ico("pin", "", 14)} <span>${esc(tr("dbb_be_at", dagNaam, fmtTime(opLocatie.m.startsAt), dbOpLocatie(opLocatie.m)))}</span></p>` : ""}
-       ${aandacht.length ? `<ul class="dbb-lijst">${aandacht.map(({ m, labels, vroeg }) => `<li><button type="button" class="dbb-r" data-act="peek-meeting" data-id="${m.id}">
+       ${aandacht.length ? `<ul class="dbb-lijst">${aandacht.map(({ m, labels, cop, vroeg }) => `<li><button type="button" class="dbb-r" data-act="peek-meeting" data-id="${m.id}">
           <span class="dbb-t tab">${esc(fmtTime(m.startsAt))}</span>
           <span class="dbb-b"><span class="dbb-n">${esc(m.title)}</span>
+            ${cop}
             <span class="dbb-l">${vroeg ? dbChip({ t: tr("dbb_early"), k: "warn", i: "clock" }) : ""}${labels.map(dbChip).join("")}</span></span>
         </button></li>`).join("")}</ul>` : ""}
        <p class="xs mut" style="margin-top:6px">${esc(tr(morgenM.length === 1 ? "dbb_tom_n1" : "dbb_tom_n", morgenM.length, dagNaam,
@@ -21702,10 +21719,11 @@ async function agendaFiles(dir, pattern, max = 7) {
 /* De briefing uit dezelfde map, op dezelfde voorwaarden als de mail: nieuwste
    bestand wint, alleen in het geheugen, en een fout hierin houdt de agenda
    niet tegen. */
-/* Copilot schrijft elke ochtend alleen de afspraken van die dag weg. Eén
-   bestand is dus één dag, en als de app alleen het nieuwste zou lezen, zou de
-   briefing van gisteren bij het openen verdwijnen - ook die van een afspraak
-   die nog moest komen toen hij geschreven werd.
+/* Copilot schrijft elke ochtend de afspraken van die dag weg, en die van de
+   dag erna als de prompt daarom vraagt. Een bestand gaat dus over een of twee
+   dagen, en als de app alleen het nieuwste zou lezen, zou de briefing van
+   gisteren bij het openen verdwijnen - ook die van een afspraak die nog moest
+   komen toen hij geschreven werd.
 
    Daarom worden de bestanden van een week samengevoegd, oudste eerst, op dag
    plus tijd plus titel. Schrijft een nieuwer bestand over dezelfde afspraak,

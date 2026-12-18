@@ -568,6 +568,33 @@ en meldt hij geen fout — hij doet gewoon niets.
 Die onderwerpregels mogen blijven zoals ze zijn, ook al staat er "Joost OS" in.
 Ze zijn een afspraak tussen Copilot en de stroom, en niemand ziet ze.
 
+### De briefing: een dag vooruit, en reistijd
+
+De app zet wat Copilot voor een afspraak vraagt op het dashboard (blok **Uit
+je overleggen**) en in de **dagbriefing**: de eerste zin onder het kopje
+Voorbereiding, het aantal voorgestelde taken, en een label **Reistijd**. Dat
+werkt met de briefingprompt zoals hij is. Twee regels erin maken het
+betrouwbaarder:
+
+```text
+Neem naast de afspraken van vandaag ook die van de eerstvolgende werkdag mee
+(op vrijdag is dat maandag), in hetzelfde formaat en met hun eigen datum in
+de kopregel.
+
+Is een afspraak op een andere locatie dan mijn kantoor, schrijf dan onder
+Voorbereiding een aparte zin die begint met "Reistijd:", met de geschatte
+reistijd en het uiterste tijdstip van vertrek. Is er geen reis nodig, laat
+die zin dan weg.
+```
+
+- **Een dag vooruit:** de app toont de voorbereiding voor de volgende werkdag
+  onder *Voorbereiden voor morgen*. Staat er in de prompt "morgen" in plaats
+  van "de eerstvolgende werkdag", dan blijft dat blok op vrijdag leeg.
+- **Reistijd:** dit staat nergens als los veld, dus de app herkent het aan
+  woorden in de tekst (reistijd, rijtijd, vertrektijd, "vertrek uiterlijk").
+  Met een vaste zin hangt het label niet af van hoe Copilot het die dag
+  toevallig opschrijft.
+
 ### De prompt voor vergeten taken
 
 Deze staat hier voluit, omdat hij het nieuwst is:
