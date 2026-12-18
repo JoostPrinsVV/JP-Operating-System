@@ -1550,13 +1550,23 @@ a.btn{text-decoration:none}
 /* Bestede tijd in het taakvenster: een rustige regel met de timerknop ernaast. */
 .tt-box{padding:9px 12px;border-radius:10px;background:var(--surface-2);margin:2px 0 4px}
 /* ---- dashboard in rijen ------------------------------------------------
-   Blokken in een rij zijn even hoog; de kopjes Vandaag, Opvolgen en Verder
-   maken de rijen herkenbaar. Op het dashboard hebben alle kaarten hetzelfde
-   streepje: een kleur per kaart betekende niets en trok wel de aandacht. */
+   Blokken in een rij zijn even hoog. Boven elke groep - Vandaag, Opvolgen,
+   Verder - staat een band zoals bij de domeinen op Projecten, maar lager:
+   het dashboard heeft bovenaan al een groot blok. De band zegt in één regel
+   wat er in de groep speelt en klapt hem in. Op het dashboard hebben alle
+   kaarten hetzelfde streepje: een kleur per kaart betekende niets en trok
+   wel de aandacht. */
 .db .pilaar{--pil:var(--accent) !important}
 .db-tiles{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:22px}
 .db-lab{margin:0 0 9px}
 .db-rij{display:grid;gap:14px;align-items:stretch;margin-bottom:24px}
+.db-zone{margin-bottom:22px}
+.db-zone.dicht{margin-bottom:12px}
+.db-zone .db-rij{margin-bottom:0}
+.db-band{gap:6px 12px;padding:8px 12px 8px 20px;border-radius:14px 14px 14px 30px}
+.db-band .pd-pil{width:10px;height:30px}
+.db-band .pd-bn{font-size:19px}
+.db-bt{flex:1 1 180px;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 12px}
 .db-rij>*{min-width:0;margin:0 !important}
 /* Uit je overleggen: acties uit verslagen, en daaronder wat de afspraken van
    vandaag vragen. De regel met de voorbereiding kapt af op twee regels; de
@@ -1612,8 +1622,6 @@ a.btn{text-decoration:none}
 .db-open>*{min-width:0;margin:0 !important}
 /* Twee naast elkaar of twee bij twee: per rij even hoog, en wat langer is
    scrolt in zijn eigen vak, zodat het rooster recht blijft. */
-.db-lab-rij{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}
-.db-lab-rij .db-lab{margin-bottom:0}
 .db-weergave{display:inline-flex;align-items:center;gap:2px}
 .db-weergave .xs{margin-right:6px}
 .db-weergave button{padding:4px 11px;font-size:12px}
@@ -3961,6 +3969,15 @@ const STR = {
   db_m_kpis:["{0} KPIs","{0} KPI's"],
   db_m_flow:["{0} done this week","{0} afgerond deze week"],
   db_m_count:["{0}","{0}"],
+  /* de regel in de band boven een groep op het dashboard */
+  db_zk_meetings1:["{0} appointment","{0} afspraak"], db_zk_meetings:["{0} appointments","{0} afspraken"],
+  db_zk_focus1:["{0} task","{0} taak"], db_zk_focus:["{0} tasks","{0} taken"],
+  db_zk_deadlines1:["{0} deadline coming up","{0} deadline op komst"], db_zk_deadlines:["{0} deadlines coming up","{0} deadlines op komst"],
+  db_zk_overleg1:["{0} from your meetings","{0} uit je overleggen"], db_zk_overleg:["{0} from your meetings","{0} uit je overleggen"],
+  db_zk_mailwait1:["{0} awaiting a reply","{0} wacht op antwoord"], db_zk_mailwait:["{0} awaiting a reply","{0} wachten op antwoord"],
+  db_zk_waiting1:["{0} with a colleague","{0} bij een collega"], db_zk_waiting:["{0} with colleagues","{0} bij collega's"],
+  db_z_none:["Nothing open","Niets open"],
+  db_z_more1:["{0} block","{0} blok"], db_z_more:["{0} blocks","{0} blokken"], db_z_more_open:["{0} open","{0} open"],
   wa_tile_d:["Mail without a reply","Mail zonder reactie"],
   mm_soon:["In {0} min: {1}","Over {0} min: {1}"],
   mm_now:["Starting now: {0}","Begint nu: {0}"],
@@ -6493,6 +6510,37 @@ function viewDashboard() {
   /* Een rij: blokken naast elkaar en even hoog. Focus krijgt meer breedte,
      want daar staat de meeste tekst; meer dan drie naast elkaar wordt te
      smal, dan loopt de rij door op een tweede regel. */
+  /* De band boven een groep: de naam, één regel met wat erin speelt, en de
+     knop om de groep in te klappen. Ingeklapt blijft de regel staan, dus je
+     ziet nog steeds of er iets is. De kleuren onderscheiden de groepen; ze
+     betekenen verder niets. */
+  const ZONE_KLEUR = { today: "var(--accent)", follow: "var(--vv-petrolblauw)", more: "var(--dom-donkerblauw)" };
+  const band = (zone, regel, body, extra = "") => {
+    const naam = lbl(DASH_COLS.find(([c]) => c === zone)[1]), key = `db-z-${zone}`;
+    const dicht = foldDicht(key);
+    return `<section class="db-zone${dicht ? " dicht" : ""}" style="--dk:${ZONE_KLEUR[zone]}">
+      <div class="pd-band db-band">
+        <span class="pd-pil" aria-hidden="true"></span>
+        <div class="db-bt"><h2 class="pd-bn">${esc(naam)}</h2><p class="xs mut">${esc(regel)}</p></div>
+        ${dicht ? "" : extra}
+        <button class="btn icon sm outline" data-act="card-fold" data-v="${key}" aria-expanded="${!dicht}"
+          aria-label="${esc(tr(dicht ? "pd_open_dom" : "pd_close_dom", naam))}">${ico(dicht ? "chevdown" : "chevup", "", 14)}</button>
+      </div>
+      ${dicht ? "" : body}</section>`;
+  };
+  /* De regel in de band telt per blok wat erin staat, en slaat over wat leeg
+     is. Een blok dat je zelf naar deze groep hebt gesleept, doet mee met zijn
+     eigen samenvatting. */
+  const zoneTel = { meetings: () => meetingsToday.length, focus: () => todayAll.length, deadlines: () => dlAll.length,
+    overleg: () => overlegTelling(), mailwait: () => (waN || []).length, waiting: () => wachtAll.length };
+  const zoneRegel = (items) => items.map((x) => {
+    try {
+      if (zoneTel[x.key]) { const n = zoneTel[x.key](); return n ? tr(`db_zk_${x.key}${n === 1 ? "1" : ""}`, n) : ""; }
+      const k = kort[x.key] ? kort[x.key]() : "";
+      return k ? `${dashBlockLabel(x.key)}: ${k}` : "";
+    } catch (e) { return ""; }
+  }).filter(Boolean).join(" · ") || tr("db_z_none");
+
   const rij = (zone, items) => {
     if (!items.length) return "";
     /* Vier blokken: twee bij twee. In drie kolommen bleef het vierde alleen
@@ -6500,8 +6548,8 @@ function viewDashboard() {
     const kol = items.length <= 3
       ? items.map((x) => (x.key === "focus" ? "minmax(0,1.7fr)" : "minmax(0,1fr)")).join(" ")
       : items.length === 4 ? "repeat(2,minmax(0,1fr))" : "repeat(3,minmax(0,1fr))";
-    return `<p class="eyebrow-mono db-lab">${esc(lbl(DASH_COLS.find(([c]) => c === zone)[1]))}</p>
-      <div class="db-rij" style="grid-template-columns:${kol}">${items.map((x) => x.html).join("")}</div>`;
+    return band(zone, zoneRegel(items),
+      `<div class="db-rij" style="grid-template-columns:${kol}">${items.map((x) => x.html).join("")}</div>`);
   };
 
   /* Verder: wat je niet elke dag nodig hebt, ingeklapt tot één regel met
@@ -6538,8 +6586,12 @@ function viewDashboard() {
       ${[[1, "db_view1"], [2, "db_view2"], [4, "db_view4"]].map(([n, k]) => `<button type="button" data-act="db-modus" data-v="${n}"
         aria-pressed="${modus === n}">${esc(tr(k))}</button>`).join("")}
     </span>`;
-  const verderHtml = verder.length ? `<div class="db-lab-rij"><p class="eyebrow-mono db-lab">${esc(lbl(DASH_COLS.find(([c]) => c === "more")[1]))}</p>${weergave}</div>
-    <div class="db-minis">${verder.map((x) => {
+  /* Verder staat dicht tot je het opent - behalve als je er al een blok in
+     open had staan; dat verstoppen we niet achter een extra klik. */
+  FOLD_DEFAULT["db-z-more"] = !openLijst.length;
+  const verderRegel = [tr(verder.length === 1 ? "db_z_more1" : "db_z_more", verder.length),
+    openLijst.length ? tr("db_z_more_open", openLijst.length) : ""].filter(Boolean).join(" · ");
+  const verderHtml = verder.length ? band("more", verderRegel, `<div class="db-minis">${verder.map((x) => {
       const open = isOpen(x.key);
       let s = ""; try { s = kort[x.key] ? kort[x.key]() : ""; } catch (e) { s = ""; }
       /* Het geopende blok staat in het rooster direct na zijn vakje, over de
@@ -6551,7 +6603,7 @@ function viewDashboard() {
       </button>${x.key === openKey ? `<div class="db-open" id="db-open-${x.key}">${x.html}</div>` : ""}`;
     }).join("")}</div>
     ${modus > 1 && openLijst.length ? `<div class="db-open-grid">${verder.filter((x) => isOpen(x.key))
-      .map((x) => `<div class="db-open-cel" id="db-open-${x.key}">${x.html}</div>`).join("")}</div>` : ""}` : "";
+      .map((x) => `<div class="db-open-cel" id="db-open-${x.key}">${x.html}</div>`).join("")}</div>` : ""}`, weergave) : "";
 
   const rijen = rij("today", pick("today")) + rij("follow", pick("follow")) + verderHtml;
 
