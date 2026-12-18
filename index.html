@@ -2056,8 +2056,8 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--surface-2);border:1p
    grote ronde hoek linksonder en het kopfont.
 
    Het verloop staat op wat je aankijkt als je binnenkomt of iets opent - het
-   menu, het blok bovenaan het dashboard, de kop van een venster, de
-   timerband. Niet op de werkpagina's zelf: daar zit je de hele dag, en die
+   menu, het blok bovenaan het dashboard, de timerband. De kop van een venster
+   is één kleur: daar lees je een titel, en het verloop leidde ervan af. Niet op de werkpagina's zelf: daar zit je de hele dag, en die
    blijven licht en rustig. Schaduwen blijven weg.
 
    Hij staat als laatste in het stijlblad, zodat hij wint van wat erboven
@@ -2168,13 +2168,12 @@ kbd{font-family:var(--mono);font-size:10px;background:var(--surface-2);border:1p
 }
 
 /* ---- vensters -------------------------------------------------------------
-   De kop van elk venster draagt het verloop, met de titel in het kopfont. Een
-   venster scrolt zelf als het lang is; de ronde hoek knipt de inhoud mee af. */
+   De kop van elk venster is één vlak in donkerblauw, met de ronde hoek
+   linksonder en de titel in het kopfont. Een venster scrolt zelf als het lang
+   is; de ronde hoek knipt de inhoud mee af. */
 dialog{border-radius:var(--hoek-l)}
-.dlg-h{position:relative;overflow:hidden;background:var(--verloop);color:#fff;border-bottom:0;
+.dlg-h{position:relative;overflow:hidden;background:var(--navy);color:#fff;border-bottom:0;
   border-radius:0 0 0 30px;padding:20px 60px 22px 24px}
-.dlg-h::before{content:"";position:absolute;right:-70px;top:-170px;width:320px;height:320px;
-  background:var(--lijn) center/contain no-repeat;pointer-events:none}
 .dlg-t{position:relative;font-family:var(--font-display);font-weight:800;font-size:23px;
   letter-spacing:0;line-height:1.2}
 .dlg-h .card-d{position:relative;color:#fff;font-size:12.5px;margin-top:5px}
@@ -2184,8 +2183,10 @@ dialog{border-radius:var(--hoek-l)}
 .dlg-x:focus-visible{outline-color:#fff}
 .dlg-b{padding:18px 24px}
 .dlg-f{padding:14px 24px 20px;border-top:0}
-/* Een taak opent als paneel vanaf rechts, over de volle hoogte: het formulier
-   is lang, en zo blijft de lijst waar je vandaan komt ernaast in beeld. */
+/* Een bestaande taak opent als paneel vanaf rechts, over de volle hoogte: de
+   samenvatting en het formulier zijn samen lang, en zo blijft de lijst waar je
+   vandaan komt ernaast in beeld. Een nieuwe taak is een gewoon venster in het
+   midden. */
 dialog.paneel{margin:0 0 0 auto;width:min(560px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;
   border-radius:28px 0 0 28px;animation:paneel-in var(--t-slow) var(--ease)}
 dialog.paneel form{min-height:100%;display:flex;flex-direction:column}
@@ -18940,7 +18941,7 @@ function taskDialog(task, defaults = {}) {
     title: task ? t.title : tr("dl_task_new"),
     tag: task ? lbl(meta(STATUSES, t.status)[1]) : "",
     desc: task && proj ? [proj.name, sub && sub.name].filter(Boolean).join(" · ") : tr("dl_task_d"),
-    side: true,
+    side: Boolean(task),
     submit: task ? tr("dl_save_changes") : tr("dl_create_task"),
     delLabel: task ? tr("conf_del_task") : "",
     del: task ? () => {
