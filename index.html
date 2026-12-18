@@ -2402,8 +2402,6 @@ const STR = {
   tr_mine_from:["From {0} · {1}","Uit {0} · {1}"],
   tr_mine_all:["Show all {0}","Toon alle {0}"],
   tr_mine_less:["Show fewer","Toon minder"],
-  nav_tr_n:["{0} actions open for you","{0} acties voor jou open"],
-  nav_tr_n_1:["1 action open for you","1 actie voor jou open"],
   tr_others:["For others","Voor anderen"],
   tr_link:["Link to a meeting","Koppel aan een afspraak"],
   tr_relink:["Other meeting","Andere afspraak"],
@@ -4111,6 +4109,14 @@ const STR = {
   db_view1:["1 block","1 blok"],
   db_view2:["2 side by side","2 naast elkaar"],
   db_view4:["2 × 2","2 × 2"],
+  s_counts:["Numbers in the menu","Getallen in het menu"],
+  s_counts_d:["A number next to a tab shows how much is still waiting for you there.",
+              "Een getal naast een tabblad laat zien hoeveel daar nog op je wacht."],
+  s_counts_on:["Show numbers next to the tabs","Getallen naast de tabbladen tonen"],
+  s_counts_on_d:["Switch them all off here, or below only for the tabs where the number tells you nothing.",
+                 "Zet ze hier allemaal uit, of hieronder alleen bij de tabbladen waar het getal je niets zegt."],
+  s_counts_note:["No number for: {0}. Nothing is open there that is not already counted on another tab.",
+                 "Geen getal bij: {0}. Daar staat niets open dat niet al bij een ander tabblad meetelt."],
   s_sound:["Sound","Geluid"],
   s_sound_d:["A small reward when you get something done.","Een klein beloninkje als je iets afrondt."],
   s_sound_on:["A chime when you tick something off","Een belletje als je iets afvinkt"],
@@ -14032,6 +14038,32 @@ function viewSettings() {
     </div>
     <p class="xs mut" style="margin-top:10px">${esc(tr("s_tabs_note"))}</p>`, tr("s_tabs_d"))}
 
+    ${(() => {
+      /* De getallen in het menu: één schakelaar voor alles, en per tabblad
+         een vinkje met erbij wat dat getal telt. Alleen de tabbladen die aan
+         staan en een telling hebben; de rest wordt eronder genoemd, zodat je
+         niet zoekt naar een vinkje dat er niet is. */
+      const aan = navTellersAan();
+      const tabs = switchableViews().filter(([v]) => viewOn(v));
+      const zonder = tabs.filter(([v]) => !NAV_TELLERS[v]).map(([v]) => viewLabel(v));
+      return cardF("set-s_counts", tr("s_counts"), `<label class="row" style="gap:9px;margin-bottom:10px;align-items:flex-start;cursor:pointer">
+          <input type="checkbox" role="switch" data-act="nav-count-pref" data-v="" ${aan ? "checked" : ""}
+            style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+          <span><span class="sm2" style="display:block">${esc(tr("s_counts_on"))}</span>
+            <span class="xs mut">${esc(tr("s_counts_on_d"))}</span></span>
+        </label>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 16px;margin-left:25px;${aan ? "" : "opacity:.5"}">
+          ${tabs.filter(([v]) => NAV_TELLERS[v]).map(([v, l, i]) => `<label class="row" style="gap:9px;padding:6px 0;align-items:flex-start;${aan ? "cursor:pointer" : ""}">
+            <input type="checkbox" data-act="nav-count-pref" data-v="${v}" ${navTellerAan(v) ? "checked" : ""} ${aan ? "" : "disabled"}
+              style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+            <span style="min-width:0"><span class="row sm2" style="gap:7px">${ico(i, "", 14)}<span class="trunc">${esc(viewLabel(v))}</span></span>
+              <span class="xs mut" style="display:block;line-height:1.45">${esc(lbl(NAV_TELLERS[v].wat))}</span></span>
+          </label>`).join("")}
+        </div>
+        ${zonder.length ? `<p class="xs mut" style="margin-top:10px">${esc(tr("s_counts_note", zonder.join(", ")))}</p>` : ""}`,
+        tr("s_counts_d"));
+    })()}
+
     ${cardF("set-s_scoring", tr("s_scoring"), `<dl class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
       ${[["s_w_urg", W.urgency, "s_w_urg_d"], ["s_w_flag", W.flag, "s_w_flag_d"],
          ["s_w_str", W.strategic, "s_w_str_d"], ["s_w_goal", W.goal, "s_w_goal_d"],
@@ -18549,14 +18581,76 @@ const TITLE_KEY = {
 };
 
 /* Een getal naast een tabblad, voor wat daar nog op jou wacht. Zo zie je op
-   elke pagina dat er iets ligt, ook als je dat tabblad zelf niet opent. Nu
-   alleen bij Transcripties: de acties uit je verslagen die voor jou zijn en
-   die je nog niet hebt afgevinkt of naar je takenlijst hebt gezet. */
+   elke pagina dat er iets ligt, ook als je dat tabblad zelf niet opent.
+
+   Per tabblad één telling, en steeds dezelfde als de pagina zelf laat zien:
+   het getal bij Taken is de kaart Te laat, dat bij Declaraties de tegel Nog
+   indienen. Het telt wat om actie vraagt, niet alles wat er staat - een getal
+   dat nooit naar nul kan, zegt niets meer.
+
+   Mijn planning en KPI's hebben er geen: dat zijn overzichten, daar staat
+   niets open. Personen ook niet: wat je iemand schuldig bent, is een taak of
+   een actie uit een verslag en telt daar al mee.
+
+   `een` en `meer` zijn de tekst in de tooltip, `wat` de uitleg in
+   Instellingen, waar je de getallen per tabblad uitzet. */
+const NAV_TELLERS = {
+  hours: { n: () => unbookedMeetings(mondayOf()).length,
+    een: ["1 appointment this week still to book", "1 afspraak van deze week nog te boeken"],
+    meer: ["{0} appointments this week still to book", "{0} afspraken van deze week nog te boeken"],
+    wat: ["Appointments this week that are over and have no hours yet", "Afspraken van deze week die voorbij zijn en nog geen uren hebben"] },
+  tasks: { n: () => DB.tasks.filter(FOCUS.overdue.test).length,
+    een: ["1 task overdue", "1 taak te laat"], meer: ["{0} tasks overdue", "{0} taken te laat"],
+    wat: ["Tasks past their deadline", "Taken die over hun deadline zijn"] },
+  meetings: { n: () => DB.actions.filter((a) => a.status === "open" || a.status === "in_progress").length,
+    een: ["1 open action item", "1 open actiepunt"], meer: ["{0} open action items", "{0} open actiepunten"],
+    wat: ["Action items from your appointments that are still open", "Actiepunten uit je afspraken die nog openstaan"] },
+  transcripts: { n: () => trMijnOpen().length,
+    een: ["1 action open for you", "1 actie voor jou open"], meer: ["{0} actions open for you", "{0} acties voor jou open"],
+    wat: ["Actions from your reports that are yours and not yet ticked off or made a task",
+          "Acties uit je verslagen die voor jou zijn en nog niet zijn afgevinkt of een taak zijn"] },
+  expenses: { n: () => DB.expenses.filter((x) => x.status === "todo").length,
+    een: ["1 claim still to submit", "1 declaratie nog in te dienen"], meer: ["{0} claims still to submit", "{0} declaraties nog in te dienen"],
+    wat: ["Claims you still have to submit", "Declaraties die je nog moet indienen"] },
+  goals: { n: () => DB.milestones.filter((m) => !m.done && overdue(m.due)).length,
+    een: ["1 milestone past its date", "1 mijlpaal over de datum"], meer: ["{0} milestones past their date", "{0} mijlpalen over de datum"],
+    wat: ["Milestones that are not done and past their date", "Mijlpalen die niet af zijn en over hun datum"] },
+  projects: { n: () => DB.projects.filter((p) => p.status !== "done" && (p.status === "blocked" || p.health === 2)).length,
+    een: ["1 project blocked or at risk", "1 project geblokkeerd of risicovol"],
+    meer: ["{0} projects blocked or at risk", "{0} projecten geblokkeerd of risicovol"],
+    wat: ["Running projects that are blocked or at risk", "Lopende projecten die geblokkeerd of risicovol zijn"] },
+  knowledge: { n: () => (DB.news || []).filter((x) => nwsDezeWeek(x) && x.status === "open").length +
+      (DB.webinars || []).filter((w) => !wbnVoorbij(w) && w.status === "open").length,
+    een: ["1 news item or webinar to review", "1 nieuwsbericht of webinar te beoordelen"],
+    meer: ["{0} news items and webinars to review", "{0} nieuwsberichten en webinars te beoordelen"],
+    wat: ["This week's news and upcoming webinars you have not reviewed yet",
+          "Nieuws van deze week en komende webinars die je nog niet hebt beoordeeld"] },
+  tips: { n: () => DB.tips.filter((t) => t.status !== "sent" && t.plannedFor && t.plannedFor < TODAY()).length,
+    een: ["1 tip past its date, not sent", "1 tip over de datum, niet verzonden"],
+    meer: ["{0} tips past their date, not sent", "{0} tips over de datum, niet verzonden"],
+    wat: ["Tips that were planned for a date that has passed and were not sent", "Tips die voor een voorbije datum stonden en niet zijn verzonden"] },
+  ideas: { n: () => DB.ideas.filter((i) => !i.cls).length,
+    een: ["1 idea not classified yet", "1 idee nog niet ingedeeld"], meer: ["{0} ideas not classified yet", "{0} ideeën nog niet ingedeeld"],
+    wat: ["Ideas you have not classified yet", "Ideeën die je nog niet hebt ingedeeld"] },
+  development: { n: () => DB.learning.filter((l) => l.status !== "completed" && l.status !== "abandoned" && overdue(l.target)).length,
+    een: ["1 learning goal past its date", "1 leerdoel over de datum"], meer: ["{0} learning goals past their date", "{0} leerdoelen over de datum"],
+    wat: ["Learning goals that are not completed and past their date", "Leerdoelen die niet zijn afgerond en over hun datum"] },
+  review: { n: () => (weekCloseDue() ? 1 : 0),
+    een: ["This week still has to be closed", "De week moet nog worden afgesloten"],
+    meer: ["This week still has to be closed", "De week moet nog worden afgesloten"],
+    wat: ["A 1 from Friday afternoon until you have closed the week", "Een 1 vanaf vrijdagmiddag, tot je de week hebt afgesloten"] },
+};
+/* Aan tenzij je ze uitzet: allemaal tegelijk, of alleen bij de tabbladen
+   waar het getal je niets zegt. */
+const navTellersAan = () => DB.profile.navCounts !== false;
+const navTellerAan = (v) => navTellersAan() && !(DB.profile.navCountsOff || []).includes(v);
 function navTeller(v) {
-  if (v !== "transcripts") return null;
+  const t = NAV_TELLERS[v];
+  if (!t || !navTellerAan(v)) return null;
   let n = 0;
-  try { n = trMijnOpen().length; } catch (e) { n = 0; }
-  return n ? { n, tekst: tr(n === 1 ? "nav_tr_n_1" : "nav_tr_n", n) } : null;
+  // Een telling die struikelt, mag het menu niet meenemen: dan geen getal.
+  try { n = Number(t.n()) || 0; } catch (e) { n = 0; }
+  return n > 0 ? { n, tekst: lbl(n === 1 ? t.een : t.meer).replace("{0}", n) } : null;
 }
 
 function renderRail() {
@@ -23983,6 +24077,19 @@ document.addEventListener("click", (e) => {
     case "db-pref":
       DB.profile.dayBriefing = DB.profile.dayBriefing === false;
       save(); render(); break;
+    /* De getallen in het menu. Zonder tabblad erbij is het de schakelaar voor
+       allemaal; met een tabblad alleen dat ene. Wat je per tabblad koos,
+       blijft bewaard als je alles uit- en weer aanzet. */
+    case "nav-count-pref": {
+      const v = el.dataset.v;
+      if (!v) DB.profile.navCounts = DB.profile.navCounts === false;
+      else {
+        const uit = new Set(DB.profile.navCountsOff || []);
+        if (uit.has(v)) uit.delete(v); else uit.add(v);
+        DB.profile.navCountsOff = [...uit];
+      }
+      save(); render(); break;
+    }
     case "sound-pref":
       DB.profile.sounds = DB.profile.sounds === false;
       save(); render();
