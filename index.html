@@ -1052,6 +1052,16 @@ details > summary::-webkit-details-marker{display:none}
 .tl-more{margin-left:auto;border:0;background:none;font:inherit;font-size:12px;font-weight:600;
   color:var(--accent-text);cursor:pointer;padding:2px 4px;border-radius:6px}
 .tl-more:hover{text-decoration:underline}
+/* Ruim acht regels zichtbaar; de rest scrolt binnen de groep. De schaduw
+   onderaan laat zien dat er meer is. */
+.tl-rows.kort{max-height:min(470px,62vh);overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--border-strong,var(--border)) transparent;
+  background:linear-gradient(var(--surface) 30%,transparent) center top,
+    linear-gradient(transparent,var(--surface) 70%) center bottom,
+    radial-gradient(farthest-side at 50% 0,rgba(0,0,0,.10),transparent) center top,
+    radial-gradient(farthest-side at 50% 100%,rgba(0,0,0,.10),transparent) center bottom;
+  background-repeat:no-repeat;background-size:100% 28px,100% 28px,100% 10px,100% 10px;
+  background-attachment:local,local,scroll,scroll}
 .tl-r{position:relative;display:flex;align-items:center;gap:13px;padding:11px 18px;cursor:pointer;
   border-top:1px solid var(--grid);transition:background var(--t-fast) var(--ease)}
 .tl-r:hover{background:var(--surface-2)}
@@ -7539,7 +7549,8 @@ function taskSummary() {
 
 /* De lijst: wat vandaag moet (te laat, vandaag, onderhanden), wat binnen de
    week valt, waar je op wacht, en de rest. Afgeronde taken alleen als het
-   filter erom vraagt. Lange groepen klappen in tot acht regels. */
+   filter erom vraagt. Een lange groep toont ruim acht regels en scrolt
+   daarbinnen verder; "Toon alle" zet de hele groep onder elkaar. */
 const TL_KORT = 8;
 function taskList(list) {
   if (!list.length) return empty(tr("no_match"));
@@ -7567,7 +7578,7 @@ function taskList(list) {
   /* De hele kopregel klapt een groep dicht. Dicht zie je nog hoeveel erin
      zit, en het blijft dicht tot je hem zelf weer opent - ook na herladen. */
   return `<div class="tlist">${meta.filter(([k]) => groups[k].length).map(([k, key, pil]) => {
-    const items = groups[k], all = UI.tlAll[k] || items.length <= TL_KORT;
+    const items = groups[k], kort = !UI.tlAll[k] && items.length > TL_KORT;
     const dicht = Boolean(UI.tlDicht[k]);
     return `<section class="tl-g${dicht ? " dicht" : ""}">
       <header class="tl-gh">
@@ -7578,7 +7589,8 @@ function taskList(list) {
         </button>
         ${!dicht && items.length > TL_KORT ? `<button class="tl-more" data-act="tl-more" data-v="${k}">
           ${esc(UI.tlAll[k] ? tr("tl_less") : tr("tl_all", items.length))}</button>` : ""}</header>
-      ${dicht ? "" : (all ? items : items.slice(0, TL_KORT)).map(taskRow).join("")}
+      ${dicht ? "" : `<div class="tl-rows${kort ? " kort" : ""}" data-keep-scroll="tl-${k}">
+        ${items.map(taskRow).join("")}</div>`}
     </section>`;
   }).join("")}</div>`;
 }
@@ -18638,7 +18650,14 @@ function render() {
   const gewisseld = `${UI.view}|${UI.detail ? UI.detail.id : ""}` !== LAST_VIEW;
   LAST_VIEW = `${UI.view}|${UI.detail ? UI.detail.id : ""}`;
   view.classList.remove("v-in");
+  /* Een lijst die zelf scrolt (zoals een lange takengroep) blijft staan waar
+     hij stond als de pagina opnieuw tekent, bijvoorbeeld na het afvinken. */
+  const scrolls = gewisseld ? {} : Object.fromEntries([...view.querySelectorAll("[data-keep-scroll]")]
+    .map((el) => [el.dataset.keepScroll, el.scrollTop]));
   view.innerHTML = html;
+  view.querySelectorAll("[data-keep-scroll]").forEach((el) => {
+    if (scrolls[el.dataset.keepScroll]) el.scrollTop = scrolls[el.dataset.keepScroll];
+  });
   if (gewisseld) { void view.offsetWidth; view.classList.add("v-in"); }
   paintTimerBar();
   paintFocusBar();
