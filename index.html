@@ -720,6 +720,11 @@ ol.vr-ul{list-style:decimal}
 .vr-n{margin-left:auto;min-width:24px;padding:1px 8px;border-radius:999px;background:var(--surface-2);
   color:var(--ink-2);font-size:11px;font-weight:700;text-align:center}
 .vr-ag{display:grid;gap:2px;padding:0 8px 8px}
+/* In een antwoord van het taalmodel: de kop is een zin en mag doorlopen, en
+   wat het model bij een taak schreef staat eronder, onder de titel. */
+.vr-antw-t .vr-blok{line-height:1.5}
+.vr-blok-h b{flex:1;min-width:0;font-weight:600}
+.vr-bij{padding:0 18px 10px 49px;margin-top:-4px;font-size:12px;line-height:1.45;color:var(--ink-2)}
 .vr-r{display:flex;align-items:center;gap:12px;width:100%;padding:9px 16px;border:0;
   border-top:1px solid var(--grid);background:none;font:inherit;color:inherit;text-align:left}
 button.vr-r{cursor:pointer;transition:background var(--t-fast) var(--ease)}
@@ -23784,7 +23789,7 @@ async function vrKijk() {
     try { antwoord = vrLees(await (await (await AGENDA_DIR.getFileHandle(x.receipt)).getFile()).text()); }
     catch (e) { if (!e || e.name !== "NotFoundError") return; }
     if (antwoord) {
-      Object.assign(x, { a: antwoord, status: "done", answeredAt: new Date().toISOString(), links: vrKoppel(antwoord) });
+      Object.assign(x, { a: antwoord, status: "done", answeredAt: new Date().toISOString() });
       VR_NIEUW = x.id;
       veranderd = true;
       // Gelezen is genoeg; mag hij schrijven, dan ruimt hij beide bestanden op.
@@ -23843,33 +23848,35 @@ const vrWanneer = (stamp) => {
   const d = iso(new Date(stamp));
   return d === TODAY() ? clock(stamp) : `${fmtDate(d)} ${clock(stamp)}`;
 };
-/* Tekst van het taalmodel. Alles gaat eerst door esc(); daarna alleen wat een
-   model vaak toch schrijft: alinea's, opsommingen, genummerde lijsten, vet en
-   een enkel kopje. Opsommingen krijgen ronde tekens, zoals de huisstijl wil. */
-function vrOpmaak(t) {
-  const inl = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "$1");
+/* Tekst van het taalmodel, in stukken: alinea's, kopjes en lijsten. Een lege
+   regel tussen twee punten breekt een lijst niet af; modellen zetten die er
+   vaak tussen. */
+function vrDelen(t) {
   const uit = [];
-  let lijst = null, soort = "";
-  const sluit = () => {
-    if (lijst) uit.push(`<${soort} class="vr-ul">${lijst.map((r) => `<li>${r}</li>`).join("")}</${soort}>`);
-    lijst = null;
-  };
-  const erbij = (s, tekst) => { if (soort !== s) sluit(); soort = s; (lijst = lijst || []).push(inl(tekst)); };
+  let lijst = null;
   for (const ruw of String(t || "").trim().split(/\r?\n/)) {
     const r = ruw.trim();
-    let m;
-    if (!r) sluit();
-    else if ((m = /^[-*•]\s+(.+)$/.exec(r))) erbij("ul", m[1]);
-    else if ((m = /^\d{1,2}[.)]\s+(.+)$/.exec(r))) erbij("ol", m[1]);
-    else {
-      sluit();
-      m = /^#{1,4}\s+(.+)$/.exec(r) || /^\*\*([^*]+)\*\*:?$/.exec(r);
-      uit.push(m ? `<p class="vr-h">${inl(m[1])}</p>` : `<p>${inl(r)}</p>`);
+    if (!r) continue;
+    let m = /^[-*•]\s+(.+)$/.exec(r) || /^\d{1,2}[.)]\s+(.+)$/.exec(r);
+    if (m) {
+      const soort = /^\d/.test(r) ? "ol" : "ul";
+      if (!lijst || lijst.soort !== soort) { lijst = { soort, items: [] }; uit.push(lijst); }
+      lijst.items.push(m[1]);
+      continue;
     }
+    lijst = null;
+    m = /^#{1,4}\s+(.+)$/.exec(r) || /^\*\*([^*]+)\*\*:?$/.exec(r);
+    uit.push(m ? { soort: "h", tekst: m[1] } : { soort: "p", tekst: r });
   }
-  sluit();
-  return uit.join("");
+  return uit;
 }
+/* Alles gaat eerst door esc(); daarna alleen vet. Opsommingen krijgen ronde
+   tekens, zoals de huisstijl wil. */
+const vrInl = (s) => esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "$1");
+const vrDeelHtml = (d) => (d.soort === "p" ? `<p>${vrInl(d.tekst)}</p>`
+  : d.soort === "h" ? `<p class="vr-h">${vrInl(d.tekst)}</p>`
+  : `<${d.soort} class="vr-ul">${d.items.map((r) => `<li>${vrInl(r)}</li>`).join("")}</${d.soort}>`);
+const vrOpmaak = (t) => vrDelen(t).map(vrDeelHtml).join("");
 
 /* ---- antwoorden tekenen ---------------------------------------------------
    Een direct antwoord bestaat uit blokken (zie vrAntw). Taken worden dezelfde
@@ -23931,46 +23938,166 @@ function vrBlokHtml(b) {
     ${lijf || `<p class="xs mut" style="padding:2px 16px 12px">${esc(tr("vr_weg"))}</p>`}</section>`;
 }
 
-/* Wat het taalmodel bij naam noemt en in de app bestaat: taken, projecten,
-   afspraken en verslagen. Die komen als knoppen onder het antwoord, zodat je
-   van de tekst naar het ding zelf kunt. Eén keer uitgezocht, als het
-   antwoord binnenkomt. Van een afspraak die vaker voorkomt telt de keer die
-   het dichtst bij vandaag ligt; de datum staat op de knop. */
-function vrKoppel(tekst) {
-  const n = zkNorm(tekst), uit = [];
-  const zoek = (type, id, titel, min) => {
-    const t = zkNorm(titel).trim();
-    const p = t.length >= min ? n.indexOf(t) : -1;
-    if (p >= 0) uit.push({ type, id, p, l: t.length });
+/* ---- van tekst naar kaarten -------------------------------------------------
+   Het taalmodel schrijft tekst, maar noemt daarin dingen die in de app
+   bestaan. Somt het taken of afspraken op, dan wordt die opsomming dezelfde
+   kaart als bij een direct antwoord: de rijen van Taken en van de agenda,
+   met een klik naar de taak of afspraak zelf. De zin die de opsomming
+   inleidt, wordt de kop van de kaart.
+
+   Herkennen gaat op de titel, letterlijk: daarom vraagt de werkinstructie het
+   model om titels over te nemen zoals ze er staan. Dat gebeurt bij het
+   tekenen en niet bij het binnenkomen, zodat de kaart de taak toont zoals
+   hij nu is, en ook een antwoord van gisteren zo getekend wordt.
+------------------------------------------------------------------------- */
+const vrKaal = (s) => zkNorm(s).replace(/[^a-z0-9]+/g, " ").trim();
+/* Alles wat een titel heeft, één keer per tekenronde verzameld. `rang`
+   beslist bij gelijke stand: een open taak gaat voor een afgeronde. */
+let VR_IDX = null;
+function vrIndex() {
+  if (VR_IDX) return VR_IDX;
+  const uit = [];
+  const erbij = (type, ding, titel, rang) => {
+    const k = vrKaal(titel);
+    if (k.length >= 5) uit.push({ type, id: ding.id, ding, k, n: zkNorm(titel).trim(), titel: String(titel), rang });
   };
-  DB.tasks.forEach((t) => zoek("task", t.id, t.title, 8));
-  DB.projects.forEach((p) => zoek("project", p.id, p.name, 5));
-  const van = addDays(-30), tot = addDays(30), vandaag = parseD(TODAY()), dichtst = new Map();
-  const kies = (k, ding, dag) => {
-    const afst = Math.abs(parseD(dag) - vandaag), had = dichtst.get(k);
-    if (!had || afst < had.afst) dichtst.set(k, { ding, afst });
-  };
+  DB.tasks.forEach((t) => erbij("task", t, t.title, t.status === "done" ? 1 : 3));
+  const van = addDays(-45), tot = addDays(45);
   DB.meetings.forEach((m) => {
     const d = String(m.startsAt).slice(0, 10);
-    if (!m.cancelled && d >= van && d <= tot) kies(`meeting|${zkNorm(m.title).trim()}`, m, d);
+    if (!m.cancelled && d >= van && d <= tot) erbij("meeting", m, m.title, 2);
   });
-  (DB.transcripts || []).forEach((t) => { if (t.day) kies(`transcript|${zkNorm(t.title).trim()}`, t, t.day); });
-  dichtst.forEach(({ ding }, k) => zoek(k.split("|")[0], ding.id, ding.title, 8));
-  return uit.sort((a, b) => a.p - b.p || b.l - a.l).slice(0, 6).map(({ type, id }) => ({ type, id }));
+  (DB.transcripts || []).forEach((t) => { if (t.day) erbij("transcript", t, t.title, 1); });
+  DB.projects.forEach((p) => erbij("project", p, p.name, 1));
+  return (VR_IDX = uit);
 }
-function vrLinks(x) {
+const vrDagVan = (d) => (d.type === "meeting" ? String(d.ding.startsAt).slice(0, 10) : d.ding.day);
+/* Een datum die in de tekst staat, als JJJJ-MM-DD, of leeg. */
+function vrDatumIn(tekst) {
+  let m = /\b(\d{4}-\d{2}-\d{2})\b/.exec(tekst);
+  if (m) return m[1];
+  const n = zkNorm(tekst);
+  if (/\b(vandaag|today)\b/.test(n)) return TODAY();
+  if (/\b(morgen|tomorrow)\b/.test(n)) return addDays(1);
+  if (/\b(gisteren|yesterday)\b/.test(n)) return addDays(-1);
+  m = /\b(\d{1,2})\s+(jan|feb|mrt|maa|mar|apr|mei|may|jun|jul|aug|sep|okt|oct|nov|dec)/.exec(n);
+  if (!m) return "";
+  const maand = { jan: 0, feb: 1, mrt: 2, maa: 2, mar: 2, apr: 3, mei: 4, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, dec: 11 }[m[2]];
+  const nu = new Date(), jaar = nu.getFullYear();
+  // Het jaar staat er zelden bij: de keer die het dichtst bij vandaag ligt.
+  return iso([jaar - 1, jaar, jaar + 1].map((j) => new Date(j, maand, Number(m[1])))
+    .reduce((a, b) => (Math.abs(b - nu) < Math.abs(a - nu) ? b : a)));
+}
+/* Van afspraken en verslagen met dezelfde titel de keer bij `dag`. */
+function vrDichtst(d, dag) {
+  const doel = parseD(dag || TODAY());
+  return vrIndex().filter((x) => x.type === d.type && x.k === d.k)
+    .reduce((a, b) => (Math.abs(parseD(vrDagVan(b)) - doel) < Math.abs(parseD(vrDagVan(a)) - doel) ? b : a), d);
+}
+/* Het ding waar één regel van een opsomming over gaat, of null. De hele
+   titel moet erin staan, als hele woorden; de langste titel wint, en een
+   regel die precies de titel is, wint van alles. */
+function vrZoekDing(tekst) {
+  const n = zkNorm(tekst).replace(/\*\*/g, "").trim(), k = ` ${vrKaal(tekst)} `;
+  let best = null, hoogst = 0;
+  for (const d of vrIndex()) {
+    if (!k.includes(` ${d.k} `)) continue;
+    const score = (n === d.n ? 3000 : k.trim() === d.k ? 2000 : 0) + d.k.length * 10 + d.rang;
+    if (score > hoogst) { best = d; hoogst = score; }
+  }
+  if (!best) return null;
+  if (best.type === "meeting" || best.type === "transcript") best = vrDichtst(best, vrDatumIn(tekst));
+  // Wat het model er nog bij schreef, zonder de titel en de leestekens eromheen.
+  const p = tekst.toLowerCase().indexOf(best.titel.toLowerCase());
+  // Een tijd die ervoor stond, staat al in de rij zelf.
+  const rest = (p < 0 ? "" : `${tekst.slice(0, p)} ${tekst.slice(p + best.titel.length)}`)
+    .replace(/\*\*/g, "").replace(/\b\d{1,2}[:.]\d{2}(\s*[-–]\s*\d{1,2}[:.]\d{2})?\b/g, " ")
+    .replace(/\s+([,.;:])/g, "$1").replace(/\s{2,}/g, " ")
+    .replace(/^[\s·\-–—:;,.()"“”'‘’]+|[\s·\-–—:;,("“”'‘’]+$/g, "");
+  return { type: best.type, id: best.id, ding: best.ding, rest: rest.length >= 25 ? rest : "" };
+}
+
+/* Eén opsomming als kaart. Wat niet herkend is, blijft een gewone regel
+   tussen de andere. */
+function vrLijstKaart(kop, items, gevonden, getoond) {
+  const rijen = [];
+  let agenda = [];
+  const spoel = () => { if (agenda.length) rijen.push(`<ul class="vr-ag">${agenda.join("")}</ul>`); agenda = []; };
+  items.forEach((tekst, i) => {
+    const g = gevonden[i];
+    if (!g) { spoel(); rijen.push(`<div class="vr-r"><span class="vr-r-b"><span class="vr-r-s" style="font-size:13px;color:inherit">${vrInl(tekst)}</span></span></div>`); return; }
+    getoond.add(`${g.type}:${g.id}`);
+    const bij = g.rest ? `<p class="vr-bij">${vrInl(g.rest)}</p>` : "";
+    if (g.type === "meeting") { agenda.push(vrMtgRij(g.ding, true)); if (bij) { spoel(); rijen.push(bij); } return; }
+    spoel();
+    if (g.type === "task") rijen.push(taskRow(g.ding) + bij);
+    else if (g.type === "project") rijen.push(vrRij({ t: g.ding.name, s: vrDeel(lbl(meta(PSTAT, g.ding.status)[1]), g.rest),
+      w: g.ding.deadline ? fmtDate(g.ding.deadline) : "", act: "open-project", id: g.id }, {}));
+    else rijen.push(vrRij({ t: g.ding.title, s: vrDeel(tr("zk_t_transcript"), fmtDate(g.ding.day), g.rest), act: "tr-open", id: g.id }, {}));
+  });
+  spoel();
+  const soorten = new Set(gevonden.filter(Boolean).map((g) => g.type));
+  const toon = /te laat|overdue|risico|geblokkeerd|blocked/i.test(kop) ? "rood"
+    : soorten.size === 1 && soorten.has("meeting") ? "petrol" : "turquoise";
+  const titel = kop || (soorten.size > 1 ? vrL("Mentioned", "Genoemd")
+    : soorten.has("task") ? vrL("Tasks", "Taken") : soorten.has("meeting") ? vrL("Appointments", "Afspraken")
+    : soorten.has("project") ? vrL("Projects", "Projecten") : vrL("Reports", "Verslagen"));
+  return `<section class="vr-blok" style="--pil:${VR_TOON[toon]}">
+    <header class="vr-blok-h"><span class="vr-pil"></span><b>${vrInl(titel)}</b><span class="vr-n">${items.length}</span></header>
+    ${rijen.join("")}</section>`;
+}
+
+/* De tekst met kaarten erin. Een opsomming wordt een kaart als minstens de
+   helft van de regels iets uit de app is; anders blijft het een gewone
+   lijst. `getoond` onthoudt wat er als rij staat, zodat het er niet nog eens
+   als knop onder komt. */
+function vrRijk(tekst) {
+  const delen = vrDelen(tekst), getoond = new Set();
+  const lijsten = delen.map((d) => {
+    if (!d.items) return null;
+    const g = d.items.map(vrZoekDing), n = g.filter(Boolean).length;
+    return n && n * 2 >= d.items.length ? g : null;
+  });
+  const inleiding = (i) => i >= 0 && delen[i].soort === "p" && /[:：]\s*$/.test(delen[i].tekst);
+  const html = delen.map((d, i) => {
+    if (lijsten[i]) return vrLijstKaart(inleiding(i - 1) ? delen[i - 1].tekst.replace(/[:：]\s*$/, "") : "", d.items, lijsten[i], getoond);
+    return lijsten[i + 1] && inleiding(i) ? "" : vrDeelHtml(d);   // de inleiding staat al in de kop van de kaart
+  }).join("");
+  return { html, getoond };
+}
+
+/* Wat het model verder bij naam noemt, als knoppen onder het antwoord. Van
+   twee titels op dezelfde plek telt de langste: "Uren boeken!" is niet ook
+   nog eens "Uren boeken". */
+function vrLinks(x, getoond) {
+  const k = ` ${vrKaal(x.a)} `, raak = [];
+  for (const d of vrIndex()) {
+    if (d.k.length < (d.type === "project" ? 5 : 8)) continue;
+    const p = k.indexOf(` ${d.k} `);
+    if (p >= 0) raak.push({ d, p, e: p + d.k.length });
+  }
+  raak.sort((a, b) => (b.e - b.p) - (a.e - a.p));
+  /* `bezet` zijn de plekken in de tekst die al een titel hebben, ook als die
+     titel al als rij in een kaart staat: anders komt de kortere titel op
+     dezelfde plek er alsnog als knop onder. Alleen precies dezelfde woorden
+     van een andere soort mogen ernaast: een afspraak en het verslag ervan
+     heten vaak hetzelfde. */
+  const houd = [], bezet = [], gezien = new Set();
+  for (const r of raak) {
+    if (bezet.some((h) => r.p >= h.p && r.e <= h.e && !(h.p === r.p && h.e === r.e && h.type !== r.d.type))) continue;
+    bezet.push({ type: r.d.type, p: r.p, e: r.e });
+    const d = r.d.type === "meeting" || r.d.type === "transcript" ? vrDichtst(r.d, "") : r.d;
+    const sleutel = `${d.type}:${d.id}`;
+    if (getoond.has(sleutel) || gezien.has(sleutel)) continue;
+    gezien.add(sleutel); houd.push({ ...r, d });
+  }
   const knop = (act, id, icoon, tekst) => `<button class="vr-link" data-act="${act}" data-id="${esc(id)}">${
     ico(icoon, "", 12)}<span>${esc(tekst)}</span></button>`;
-  const uit = (x.links || []).map(({ type, id }) => {
-    if (type === "task") { const t = DB.tasks.find((y) => y.id === id); return t ? knop("edit-task", id, "tasks", t.title) : ""; }
-    if (type === "project") { const p = DB.projects.find((y) => y.id === id); return p ? knop("open-project", id, "projects", p.name) : ""; }
-    if (type === "meeting") {
-      const m = DB.meetings.find((y) => y.id === id);
-      return m ? knop("peek-meeting", id, "meetings", `${m.title} · ${fmtDate(String(m.startsAt).slice(0, 10))}`) : "";
-    }
-    const t = (DB.transcripts || []).find((y) => y.id === id);
-    return t ? knop("tr-open", id, "mic", `${t.title} · ${fmtDate(t.day)}`) : "";
-  }).filter(Boolean);
+  const uit = houd.sort((a, b) => a.p - b.p).slice(0, 6).map(({ d }) => (
+    d.type === "task" ? knop("edit-task", d.id, "tasks", d.ding.title)
+    : d.type === "project" ? knop("open-project", d.id, "projects", d.ding.name)
+    : d.type === "meeting" ? knop("peek-meeting", d.id, "meetings", `${d.ding.title} · ${fmtDate(vrDagVan(d))}`)
+    : knop("tr-open", d.id, "mic", `${d.ding.title} · ${fmtDate(d.ding.day)}`)));
   return uit.length ? `<div class="vr-links"><span class="xs mut">${esc(tr("vr_genoemd"))}</span>${uit.join("")}</div>` : "";
 }
 
@@ -23979,7 +24106,9 @@ function vrAntwoord(x) {
   if (x.blokken && x.blokken.length) return x.blokken.map(vrBlokHtml).join("");
   // Een direct antwoord zonder blokken is "er is niets": dat mag een vinkje hebben.
   if (x.direct && !/\n/.test(x.a || "")) return `<p class="vr-niets">${ico("check", "", 15)}<span>${esc(x.a)}</span></p>`;
-  return `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>${vrLinks(x)}`;
+  if (x.direct) return `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>`;
+  const r = vrRijk(x.a);
+  return `<div class="vr-antw-t">${r.html}</div>${vrLinks(x, r.getoond)}`;
 }
 
 /* Drie stappen, zodat je ziet waar het wacht: bij OneDrive en de stroom, of
@@ -24315,6 +24444,7 @@ function vrVast(id) {
    geen gesprek: je ziet de vraag, en het antwoord pas als je erop klikt. Zo
    staat het niet in de weg en is het toch één klik weg. */
 function vrLogDialog() {
+  VR_IDX = null;
   const oud = vrDB().items.filter((x) => !vrNu(x));
   const dagen = [];
   oud.forEach((x) => {
@@ -24347,6 +24477,7 @@ function vrLogDialog() {
    onderaan, en alleen het gesprek scrolt. Is er vandaag nog niets gevraagd,
    dan staat het invoerveld midden op de pagina met je favorieten eronder. */
 function viewAsk() {
+  VR_IDX = null;               // elke tekenronde opnieuw: de gegevens kunnen veranderd zijn
   const db = vrDB(), lopend = vrLopend();
   let bewaar = vrSnoei();
   // Wat je hier ziet, heb je gezien: het getal in het menu gaat eraf.

@@ -701,9 +701,10 @@ zegt welke.
   taak, en een taak afvinken kan meteen in het gesprek.
 - **Tekstballon: via je stroom.** Samenvatten en afwegen, zoals *Wat is er
   vorige week besloten?* of *Bereid me voor op mijn volgende werkdag*. Zo'n
-  vraag weet zelf welke periode en welke gegevens erbij horen. Noemt het
-  antwoord een taak, project, afspraak of verslag bij naam, dan staat die
-  eronder als knop.
+  vraag weet zelf welke periode en welke gegevens erbij horen. Somt het
+  antwoord taken of afspraken op, dan wordt die opsomming dezelfde kaart als
+  bij een direct antwoord, met de zin ervoor als kop. Wat het antwoord verder
+  bij naam noemt, staat eronder als knop.
 
 Typ je een vaste vraag letterlijk over, dan herkent de app hem: *Wat is te
 laat?* komt dan meteen, zonder de stroom.
