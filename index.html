@@ -822,6 +822,18 @@ button.vr-r:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .vr-log summary::-webkit-details-marker{display:none}
 .vr-log summary:hover{color:var(--accent-text)}
 .vr-log[open] summary{font-weight:600;margin-bottom:8px}
+/* De assistent op het dashboard: een smalle strook over de hele breedte,
+   tussen het overzicht en Vandaag. Eén regel om iets te vragen. */
+.db-vraag{display:flex;align-items:center;gap:11px;margin-bottom:16px;padding:6px 7px 6px 8px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-pill);
+  transition:border-color var(--t-fast) var(--ease)}
+.db-vraag:hover{border-color:var(--ink-3)}
+.db-vraag:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--ring)}
+.db-vraag .vr-av{margin-top:0}
+.db-vraag input{flex:1;min-width:0;height:32px;border:0;outline:0;background:none;font:inherit;
+  font-size:14px;color:var(--ink)}
+.db-vraag input::placeholder{color:var(--ink-3)}
+.db-vraag .vr-stuur{flex:0 0 32px;height:32px}
 
 /* Een projecttegel: de hele kaart is de knop. De kleur van het domein zit in
    de voortgangsbalk en in de rand als je eroverheen gaat. */
@@ -4821,6 +4833,7 @@ const STR = {
   vr_m_projects:["projects","projecten"], vr_m_goals:["goals","doelen"],
   vr_m_plan:["planning weeks","planningsweken"], vr_m_hours:["weeks of hours","weken uren"],
   vr_m_exp:["expense claims","declaraties"],
+  vr_balk:["Ask the assistant…","Vraag het de assistent…"],
   vr_alle:["All questions","Alle vragen"],
   vr_soort_direct:["Answered by the app straight away","Meteen beantwoord door de app"],
   vr_soort_stroom:["Goes through your flow, takes a few minutes","Gaat via je stroom, duurt een paar minuten"],
@@ -6861,6 +6874,15 @@ function viewDashboard() {
      <button class="btn sm" data-act="dash-setup">${ico("dashboard")} ${esc(tr("db_setup"))}</button>
      ${viewOn("review") ? `<button class="btn sm" data-nav="review">${ico("review")} ${esc(tr("nav_review"))}</button>` : ""}`,
     heroTiles) +
+    /* De assistent, één regel breed tussen het overzicht en Vandaag. Enter
+       opent het tabblad en stelt de vraag meteen. Wat je al typte blijft
+       staan als de pagina tussendoor opnieuw tekent. */
+    (!viewOn("ask") ? "" : `<form class="db-vraag" id="db-vraag">
+      <span class="vr-av" aria-hidden="true">${ico("sparkle", "", 15)}</span>
+      <input id="db-vraag-q" type="text" maxlength="1500" autocomplete="off" enterkeyhint="send"
+        placeholder="${esc(tr("vr_balk"))}" aria-label="${esc(tr("vr_balk"))}" value="${esc(UI.vrBalk || "")}">
+      <button class="vr-stuur" type="submit" title="${esc(tr("vr_send"))}" aria-label="${esc(tr("vr_send"))}">${
+        ico("send", "", 14)}</button></form>`) +
     agendaStaleBanner() + weekCloseBanner() +
     `<div class="db">${top.join("")}${rijen}</div>` +
     (rijen || top.length ? "" : empty(tr("db_empty"), tr("db_empty_d"),
@@ -24253,6 +24275,19 @@ function vrFav() {
   return db.fav;
 }
 
+/* Wat je zelf typt, in het invoerveld of in de vraagbalk bovenin. Staat er
+   letterlijk een vaste vraag, dan is het die vraag: "Wat is te laat?" hoeft
+   dan niet door de stroom. Alleen letterlijk, op hoofdletters en leestekens
+   na - raden wat je bedoelde levert antwoorden op een andere vraag op. */
+function vrVraag(tekst) {
+  const kaal = (s) => zkNorm(s).replace(/[^a-z0-9]+/g, " ").trim();
+  const t = kaal(tekst);
+  const v = t && vrVasteLijst().find((x) => x.l.some((l) => kaal(l) === t));
+  if (!v) { void vrStel(tekst); return; }
+  if (String(UI.vrDraft || "").trim() === String(tekst).trim()) UI.vrDraft = "";
+  vrVast(v.id);
+}
+
 /* Een vaste vraag stellen. Een directe staat er meteen; de andere gaat de
    gewone weg, met wat de vraag zelf al weet over periode en soorten. */
 function vrVast(id) {
@@ -24407,6 +24442,20 @@ let VR_NIEUW = "";
 function wireView() {
   // De assistent: Enter verstuurt, Shift+Enter is een nieuwe regel.
   const vrForm = $("#vr-form"), vrQ = $("#vr-q");
+  /* De strook op het dashboard: Enter opent Assistent en stelt de vraag. Leeg
+     en Enter opent alleen het tabblad, met de cursor in het invoerveld. */
+  const dbVraag = $("#db-vraag"), dbQ = $("#db-vraag-q");
+  if (dbVraag && dbQ) {
+    dbQ.oninput = () => { UI.vrBalk = dbQ.value; };
+    dbVraag.onsubmit = (e) => {
+      e.preventDefault();
+      const tekst = dbQ.value.trim();
+      UI.vrBalk = "";
+      go("ask");
+      if (tekst) vrVraag(tekst);
+      else { const veld = $("#vr-q"); if (veld) veld.focus(); }
+    };
+  }
   const vrScroll = $("#vr-scroll");
   vrMaat();
   if (vrScroll && (!VR_WAS_HIER || VR_ONDER)) vrScroll.scrollTop = vrScroll.scrollHeight;
@@ -24419,7 +24468,7 @@ function wireView() {
     vrQ.onkeydown = (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); vrForm.requestSubmit(); }
     };
-    vrForm.onsubmit = (e) => { e.preventDefault(); void vrStel(vrQ.value); };
+    vrForm.onsubmit = (e) => { e.preventDefault(); if (vrQ.value.trim()) vrVraag(vrQ.value); };
   }
 
   const bind = (id, key) => {

@@ -705,6 +705,13 @@ zegt welke.
   antwoord een taak, project, afspraak of verslag bij naam, dan staat die
   eronder als knop.
 
+Typ je een vaste vraag letterlijk over, dan herkent de app hem: *Wat is te
+laat?* komt dan meteen, zonder de stroom.
+
+Op het dashboard staat tussen het overzicht en **Vandaag** een smalle strook
+**Vraag het de assistent…**. Typ daar je vraag en druk op Enter: de app opent
+Assistent en stelt hem. Enter in een lege strook opent alleen het tabblad.
+
 Geef een vraag een **ster** en hij wordt een favoriet. Je favorieten staan
 als kaarten onder het invoerveld zolang je vandaag nog niets vroeg, en
 daarna als smalle rij erboven. Haal de ster weg en hij verdwijnt. Zo kies je
