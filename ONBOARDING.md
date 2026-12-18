@@ -648,8 +648,10 @@ er stond gaat naar het logboek.
 
 ### Vaste vragen
 
-Onder het invoerveld staat **Alle vragen**: een lijst per categorie met de
-vragen die je vaak stelt. Er zijn twee soorten, en het icoon zegt welke.
+Het tabblad is een chatvenster: het gesprek staat in het midden, het
+invoerveld onderaan. In het invoerveld staat **Alle vragen**: een lijst per
+categorie met de vragen die je vaak stelt. Er zijn twee soorten, en het icoon
+zegt welke.
 
 - **Bliksem: meteen beantwoord door de app.** Lijsten en tellingen, zoals
   *Wat is te laat?* of *Hoeveel uur heb ik deze week geboekt?*. De app rekent
@@ -660,16 +662,18 @@ vragen die je vaak stelt. Er zijn twee soorten, en het icoon zegt welke.
   vorige week besloten?* of *Bereid me voor op mijn volgende werkdag*. Zo'n
   vraag weet zelf welke periode en welke gegevens erbij horen.
 
-Geef een vraag een **ster** en hij staat als knop boven de lijst. Haal de
-ster weg en de knop verdwijnt. Zo kies je zelf welke vragen één klik zijn.
-Een vraag over een tabblad dat je hebt uitgezet, staat niet in de lijst.
+Geef een vraag een **ster** en hij wordt een favoriet. Je favorieten staan
+als kaarten onder het invoerveld zolang je vandaag nog niets vroeg, en
+daarna als smalle rij erboven. Haal de ster weg en hij verdwijnt. Zo kies je
+zelf welke vragen één klik zijn. Een vraag over een tabblad dat je hebt
+uitgezet, staat niet in de lijst.
 
 ### Het logboek
 
-Onderaan de pagina staat het **Logboek**, standaard dichtgeklapt. Daarin
-staan de vragen van eerdere dagen en wat je met **Nieuw gesprek** hebt
-weggelegd, per dag. Klik op een vraag om het antwoord te zien. Na zeven dagen
-verdwijnt een vraag vanzelf; **Logboek legen** doet het meteen.
+Rechtsboven staat **Logboek**. Dat opent een paneel met de vragen van eerdere
+dagen en wat je met **Nieuw gesprek** hebt weggelegd, per dag. Klik op een
+vraag om het antwoord te zien. Na zeven dagen verdwijnt een vraag vanzelf;
+**Logboek legen** doet het meteen.
 
 **Kopieer als prompt** zet dezelfde tekst op je klembord, om zelf in Copilot
 te plakken. Dat werkt ook zonder de stroom.

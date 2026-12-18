@@ -672,21 +672,48 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 @keyframes zk-flits{0%,45%{box-shadow:0 0 0 3px var(--signal)}100%{box-shadow:0 0 0 3px transparent}}
 
 /* ---- assistent ------------------------------------------------------------
-   Het invoerveld staat bovenaan en het nieuwste antwoord direct eronder: een
-   antwoord doet er minuten over, dus je hoeft nooit naar beneden te scrollen
-   om te zien of het er al is. */
-.vr-q{height:auto;min-height:62px;padding:9px 11px;line-height:1.5;resize:vertical;font-size:13.5px}
-.vr-chips{display:flex;flex-wrap:wrap;gap:6px}
-.vr-item{display:grid;gap:8px;margin-bottom:20px}
-.vr-vraag{justify-self:end;max-width:min(78ch,88%);background:var(--surface-2);
-  border:1px solid var(--border);border-radius:var(--r-block);padding:10px 14px}
-.vr-vraag p{font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.vr-antw{max-width:min(86ch,100%);background:var(--surface);border:1px solid var(--border);
-  border-radius:var(--r-block);padding:14px 16px}
-.vr-antw-t{font-size:13.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.vr-status{display:grid;gap:10px;max-width:min(86ch,100%);padding:14px 16px;border-radius:var(--r-block);
-  border:1px solid color-mix(in srgb,var(--info) 30%,transparent);
-  background:color-mix(in srgb,var(--info) 6%,transparent)}
+   Een chatvenster: het gesprek in een smalle kolom in het midden, jouw vraag
+   rechts in donkerblauw, het antwoord links zonder kader, en het invoerveld
+   vast onderaan. Alleen het gesprek scrolt. Vlakke kleuren uit de huisstijl:
+   geen verloop en geen schaduw. */
+.vr-shell{display:flex;flex-direction:column;min-height:440px;margin-bottom:-40px}
+.vr-shell .page-h{flex:0 0 auto;margin-bottom:6px}
+.vr-col{width:100%;max-width:780px;margin:0 auto;display:grid;gap:8px}
+.vr-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px 6px 16px;scrollbar-gutter:stable}
+.vr-scroll .vr-col{gap:0}
+.vr-dok{flex:0 0 auto;padding:4px 6px 0}
+/* Nog geen gesprek: begroeting, invoerveld en favorieten samen in het midden. */
+.vr-shell.leeg{overflow-y:auto}
+.vr-shell.leeg .vr-scroll{flex:0 0 auto;overflow:visible;margin-top:auto;padding-bottom:20px}
+.vr-shell.leeg .vr-dok{margin-bottom:auto;padding-bottom:28px}
+.vr-hero{display:grid;justify-items:center;gap:10px;text-align:center}
+.vr-merk{width:46px;height:46px;border-radius:50%;background:var(--navy);color:var(--navy-ink);
+  display:grid;place-items:center;border:1px solid var(--navy-border)}
+.vr-hero h2{font-family:var(--font-display);font-weight:800;font-size:30px;line-height:1.15;text-wrap:balance}
+.vr-hero p{font-size:13.5px;max-width:52ch}
+
+/* een beurt */
+.vr-m{display:flex;gap:11px;margin-bottom:22px}
+/* Alleen wat er net bij kwam, komt op: bij elk hertekenen het hele gesprek
+   laten invliegen leest als flikkeren. */
+.vr-m.nieuw{animation:rise var(--t-slow) var(--ease)}
+.vr-m.ik{justify-content:flex-end;margin-bottom:14px}
+.vr-bel{max-width:min(82%,62ch);background:var(--navy);color:var(--navy-ink);border:1px solid var(--navy-border);
+  border-radius:18px 18px 5px 18px;padding:9px 15px;font-size:14px;line-height:1.5;
+  white-space:pre-wrap;overflow-wrap:anywhere}
+.vr-av{flex:0 0 30px;height:30px;border-radius:50%;background:var(--navy);color:var(--navy-ink);
+  border:1px solid var(--navy-border);display:grid;place-items:center;margin-top:1px}
+.vr-lijf{flex:1;min-width:0;display:grid;gap:8px;padding-top:4px}
+.vr-antw-t{font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* wachten op het antwoord */
+.vr-status{display:grid;gap:10px;padding:14px 16px;border-radius:16px;border:1px solid var(--border);
+  background:var(--surface)}
+.vr-punten{display:inline-flex;gap:4px;align-items:center}
+.vr-punten i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:vr-punt 1.2s ease-in-out infinite}
+.vr-punten i:nth-child(2){animation-delay:.15s}
+.vr-punten i:nth-child(3){animation-delay:.3s}
+@keyframes vr-punt{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-3px)}}
 .vr-stappen{list-style:none;margin:0;padding:0;display:grid;gap:7px}
 .vr-stap{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink-2)}
 .vr-bol{flex:0 0 18px;height:18px;border-radius:50%;border:1.5px solid var(--border);
@@ -697,12 +724,47 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 .vr-stap.bezig .vr-bol{border-color:var(--info);border-top-color:transparent;animation:draai .9s linear infinite}
 @media (prefers-reduced-motion:reduce){.vr-stap.bezig .vr-bol{border-top-color:var(--info)}}
 .vr-traag{display:flex;gap:6px;align-items:flex-start;color:var(--warning)}
+
+/* het invoerveld: één afgerond vlak met het tekstvak erin en de knoppen eronder */
+.vr-comp{display:grid;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:22px;
+  padding:11px 10px 8px 16px;transition:border-color var(--t-fast) var(--ease)}
+.vr-comp:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px var(--ring)}
+.vr-q{display:block;width:100%;min-height:26px;max-height:180px;padding:3px 6px 3px 0;border:0;outline:0;
+  background:none;resize:none;font:inherit;font-size:14.5px;line-height:1.5;color:var(--ink)}
+.vr-q::placeholder{color:var(--ink-3)}
+.vr-balk{display:flex;align-items:center;gap:4px;margin-left:-8px}
+.vr-stuur{margin-left:auto;flex:0 0 36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;
+  background:var(--primary);color:var(--primary-ink);cursor:pointer;transition:transform var(--t-fast) var(--ease)}
+.vr-stuur:hover:not(:disabled){transform:translateY(-1px)}
+.vr-stuur:disabled{background:var(--surface-3);color:var(--ink-3);cursor:not-allowed}
+.vr-stuur:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.vr-klein{font-size:11px;line-height:1.45;color:var(--ink-2);text-align:center;padding:0 10px 2px;text-wrap:balance}
+.vr-melding{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:9px 14px;border-radius:14px;font-size:12.5px;
+  border:1px solid color-mix(in srgb,var(--warning) 35%,transparent);
+  background:color-mix(in srgb,var(--warning) 7%,transparent)}
+.vr-melding > span:first-child{color:var(--warning);display:grid}
+
+/* favorieten: een smalle rij boven het invoerveld, of kaarten om mee te beginnen */
+.vr-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:1px}
+.vr-chips::-webkit-scrollbar{display:none}
+.vr-chips .btn{flex:0 0 auto}
+.vr-kaarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.vr-kaart{display:grid;gap:10px;align-content:space-between;min-height:84px;padding:12px 14px;text-align:left;
+  border:1px solid var(--border);border-radius:16px;background:var(--surface);font:inherit;color:var(--ink);
+  cursor:pointer;transition:border-color var(--t-fast) var(--ease)}
+.vr-kaart:hover:not(:disabled){border-color:var(--ink)}
+.vr-kaart:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.vr-kaart:disabled{opacity:.5;cursor:not-allowed}
+.vr-kaart b{font-size:13px;font-weight:600;line-height:1.35}
+.vr-kaart small{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-2)}
+
 /* De lijst met vaste vragen: per categorie een kolom, voor elke vraag een
-   ster (maakt hem een knop bovenaan) en de vraag zelf. */
-.vr-menu{display:grid;gap:12px;border-top:1px solid var(--border);padding-top:12px}
+   ster (maakt hem een favoriet) en de vraag zelf. */
+.vr-menu{display:grid;gap:12px;max-height:44vh;overflow-y:auto;padding:14px 16px;
+  border:1px solid var(--border);border-radius:16px;background:var(--surface)}
 .vr-legenda{display:flex;flex-wrap:wrap;gap:5px 16px;align-items:center}
 .vr-legenda span{display:inline-flex;align-items:center;gap:5px}
-.vr-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 22px}
+.vr-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 22px}
 .vr-cat{font-size:11.5px;font-weight:650;letter-spacing:.02em;color:var(--ink-2);margin:0 0 5px}
 .vr-vl{list-style:none;margin:0;padding:0;display:grid;gap:1px}
 .vr-vl li{display:flex;align-items:flex-start;gap:2px}
@@ -723,7 +785,7 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 .vr-log{border-top:1px solid var(--border);padding:7px 0}
 .vr-log summary{display:flex;gap:10px;align-items:baseline;cursor:pointer;font-size:13px;list-style:none}
 .vr-log summary::-webkit-details-marker{display:none}
-.vr-log summary:hover{color:var(--primary)}
+.vr-log summary:hover{color:var(--accent-text)}
 .vr-log[open] summary{font-weight:600;margin-bottom:8px}
 
 /* Een projecttegel: de hele kaart is de knop. De kleur van het domein zit in
@@ -4659,8 +4721,8 @@ const STR = {
   h_yes:["Yes","Ja"], h_no:["No","Nee"],
 
   nav_ask:["Assistant","Assistent"],
-  vr_sub:["Ask a question about your tasks, appointments, meeting reports and planning. The answer comes through your own Power Automate flow.",
-          "Stel een vraag over je taken, afspraken, verslagen en planning. Het antwoord komt via je eigen Power Automate-stroom."],
+  vr_sub:["Ask a question about your tasks, appointments, meeting reports and planning.",
+          "Stel een vraag over je taken, afspraken, verslagen en planning."],
   vr_ph:["e.g. What do I still have to finish this week?","bijv. Wat moet ik deze week nog afmaken?"],
   vr_send:["Ask","Vraag"],
   vr_copy:["Copy as prompt","Kopieer als prompt"],
@@ -4671,8 +4733,8 @@ const STR = {
   vr_copy_fail:["The browser does not allow copying here","De browser staat kopiëren hier niet toe"],
   vr_perm:["The browser has to allow reading your folder again before the answer can come in.",
            "De browser moet het lezen van je map opnieuw toestaan voordat het antwoord kan binnenkomen."],
-  vr_note:["An answer takes one to a few minutes. Your question does not go straight to an AI service: it travels as a file through your own OneDrive to your secured Power Automate flow, so your data stays inside the firm's Microsoft 365 environment.",
-           "Een antwoord duurt één tot een paar minuten. Je vraag gaat niet rechtstreeks naar een AI-dienst: hij reist als bestand via je eigen OneDrive naar je beveiligde Power Automate-stroom, zodat je gegevens binnen de Microsoft 365-omgeving van kantoor blijven."],
+  vr_note:["An answer takes one to a few minutes: your question goes through your secured Microsoft flow, so your data stays inside the firm's environment. Mail is never sent along.",
+           "Een antwoord duurt één tot een paar minuten: je vraag loopt via je beveiligde Microsoft-stroom, zodat je gegevens binnen de omgeving van kantoor blijven. Mail gaat nooit mee."],
   vr_new:["New conversation","Nieuw gesprek"],
   vr_new_d:["Moves what is here to the log. Your next question starts without it as context.",
             "Zet wat hier staat in het logboek. Je volgende vraag begint zonder dit als context."],
@@ -4681,6 +4743,15 @@ const STR = {
   vr_log_d:["Earlier questions stay here for {0} days and are then deleted.",
             "Eerdere vragen blijven hier {0} dagen staan en worden daarna verwijderd."],
   vr_log_clear:["Empty the log","Logboek legen"],
+  vr_log_clear_t:["Empty the log?","Logboek legen?"],
+  vr_log_dicht:["Close","Sluiten"],
+  vr_log_leeg:["Nothing in the log yet","Nog niets in het logboek"],
+  vr_log_leeg_d:["Questions from earlier days and conversations you put away appear here.",
+                 "Vragen van eerdere dagen en gesprekken die je weglegt, komen hier te staan."],
+  vr_hoi:["Hi {0}, what can I help with?","Hoi {0}, waar kan ik mee helpen?"],
+  vr_hoi_0:["What can I help with?","Waar kan ik mee helpen?"],
+  vr_kaart_direct:["Straight away","Meteen"],
+  vr_kaart_stroom:["Through your flow","Via je stroom"],
   vr_log_cleared:["Log emptied","Logboek geleegd"],
   vr_u:["Log","Logboek"],
   vr_nomap:["Link your agenda folder first","Koppel eerst je agendamap"],
@@ -4725,9 +4796,6 @@ const STR = {
                "Nog geen knoppen: geef een vraag een ster onder Alle vragen."],
   vr_direct:["Straight from the app","Direct uit de app"],
   vr_direct_fout:["The app could not work this out.","Dit kon de app niet uitrekenen."],
-  vr_leeg:["No questions asked yet","Nog geen vragen gesteld"],
-  vr_leeg_d:["The app works out what fits your question and sends that along: always your calendar, open tasks, projects and planning, plus what the search finds. Mail is never sent.",
-             "De app zoekt zelf uit wat bij je vraag past en stuurt dat mee: altijd je agenda, open taken, projecten en planning, plus wat de zoekfunctie vindt. Mail gaat nooit mee."],
 
   sv_1:["1 — incremental","1 — incrementeel"], sv_2:["2 — useful","2 — nuttig"],
   sv_3:["3 — meaningful","3 — betekenisvol"], sv_4:["4 — practice-changing","4 — verandert de praktijk"],
@@ -23544,6 +23612,7 @@ async function vrStel(vraag, opt = {}) {
   } catch (e) { render(); toast(tr("vr_err_failed")); return; }
   vrVoegToe(item);
   if (!opt.vast) UI.vrDraft = "";
+  VR_ONDER = true; VR_NIEUW = id;
   olBewaar();
   render();
   vrStart();
@@ -23633,6 +23702,7 @@ async function vrKijk() {
     catch (e) { if (!e || e.name !== "NotFoundError") return; }
     if (antwoord) {
       Object.assign(x, { a: antwoord, status: "done", answeredAt: new Date().toISOString() });
+      VR_NIEUW = x.id;
       veranderd = true;
       // Gelezen is genoeg; mag hij schrijven, dan ruimt hij beide bestanden op.
       try {
@@ -23664,6 +23734,9 @@ async function vrKijk() {
    invoerveld kwijtraakt. */
 function vrTeken() {
   const q = $("#vr-q"), had = Boolean(q) && document.activeElement === q, pos = had ? q.selectionStart : 0;
+  // Keek je naar het einde van het gesprek, dan blijf je daar; las je terug, dan ook.
+  const sc = $("#vr-scroll");
+  if (sc && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 90) VR_ONDER = true;
   render();
   const nieuw = had ? $("#vr-q") : null;
   if (nieuw) { nieuw.focus(); nieuw.setSelectionRange(pos, pos); }
@@ -23696,14 +23769,16 @@ const vrOpmaak = (t) => esc(String(t || "").trim())
 
 /* Drie stappen, zodat je ziet waar het wacht: bij OneDrive en de stroom, of
    bij het model. De uitleg staat erbij, want zonder die zin lijkt een minuut
-   wachten op een storing. */
+   wachten op een storing. De drie stippen bewegen zolang er iets uitstaat,
+   zoals je dat van een chatvenster kent. */
 function vrStatus(x) {
   const stap = (klaar, bezig, tekst, bij) => `<li class="vr-stap${klaar ? " klaar" : bezig ? " bezig" : ""}">
     <span class="vr-bol">${klaar ? ico("check", "", 11) : ""}</span>
     <span>${esc(tekst)}${bij ? ` <span class="xs mut" style="font-weight:400">${esc(bij)}</span>` : ""}</span></li>`;
   const op = Boolean(x.pickedAt);
   return `<div class="vr-status" id="vr-status" role="status">
-    <div class="row spread" style="gap:10px"><b class="sm2">${esc(tr("vr_st_t"))}</b>
+    <div class="row spread" style="gap:10px">
+      <b class="sm2 row" style="gap:9px"><span class="vr-punten" aria-hidden="true"><i></i><i></i><i></i></span>${esc(tr("vr_st_t"))}</b>
       <span class="xs mut" id="vr-tijd">${esc(vrDuur(x))}</span></div>
     <ol class="vr-stappen">
       ${stap(true, false, tr("vr_st_1"), clock(x.at))}
@@ -23730,17 +23805,19 @@ function vrVoet(x) {
     mee.length ? tr("vr_mee", mee.join(", ")) : "", x.tekens ? tr("vr_tekens", num(x.tekens)) : ""].filter(Boolean).join(" · "));
 }
 
+/* Eén beurt in het gesprek: jouw vraag rechts in een donkerblauw vlak, het
+   antwoord links, zonder kader. Het rondje ervoor zegt waar het vandaan
+   kwam: een bliksem voor wat de app zelf uitrekende, een ster voor het
+   taalmodel. */
 function vrItem(x) {
   const lijf = vrOpen(x) ? vrStatus(x)
-    : x.status === "done" ? `<div class="vr-antw"><div class="vr-antw-t">${vrOpmaak(x.a)}</div></div>`
-    : `<div class="vr-antw"><p class="sm2">${esc(tr("vr_failed"))}</p>
-        <div style="margin-top:8px"><button class="btn sm outline" data-act="vr-retry" data-id="${x.id}">${
-          esc(tr("vr_retry"))}</button></div></div>`;
-  return `<article class="vr-item">
-    <div class="vr-vraag"><p>${esc(x.q)}</p></div>
-    ${lijf}
-    <p class="xs mut">${vrVoet(x)}</p>
-  </article>`;
+    : x.status === "done" ? `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>`
+    : `<p class="sm2">${esc(tr("vr_failed"))}</p>
+        <div><button class="btn sm outline" data-act="vr-retry" data-id="${x.id}">${esc(tr("vr_retry"))}</button></div>`;
+  const nieuw = x.id === VR_NIEUW ? " nieuw" : "";
+  return `<div class="vr-m ik${nieuw}"><div class="vr-bel">${esc(x.q)}</div></div>
+    <div class="vr-m${nieuw}"><span class="vr-av" aria-hidden="true">${ico(x.direct ? "bolt" : "sparkle", "", 15)}</span>
+      <div class="vr-lijf">${lijf}<p class="xs mut">${vrVoet(x)}</p></div></div>`;
 }
 
 /* ---- vaste vragen ---------------------------------------------------------
@@ -23970,29 +24047,48 @@ function vrVast(id) {
   let a;
   try { a = v.direct(); } catch (e) { a = tr("vr_direct_fout"); }
   const nu = new Date().toISOString();
-  vrVoegToe({ id: uid(), q: lbl(v.l), at: nu, answeredAt: nu, status: "done", a, direct: true, gezien: true, vast: id });
+  VR_NIEUW = uid();
+  vrVoegToe({ id: VR_NIEUW, q: lbl(v.l), at: nu, answeredAt: nu, status: "done", a, direct: true, gezien: true, vast: id });
+  VR_ONDER = true;
   olBewaar();
   render();
 }
 
-/* Eerdere vragen, per dag, dichtgeklapt. Het is een naslag en geen gesprek:
-   je ziet de vraag, en het antwoord pas als je erop klikt. */
-function vrLogboek(oud) {
-  if (!oud.length) return "";
+/* Eerdere vragen, per dag, in een paneel vanaf rechts. Het is een naslag en
+   geen gesprek: je ziet de vraag, en het antwoord pas als je erop klikt. Zo
+   staat het niet in de weg en is het toch één klik weg. */
+function vrLogDialog() {
+  const oud = vrDB().items.filter((x) => !vrNu(x));
   const dagen = [];
   oud.forEach((x) => {
     const d = iso(new Date(x.at)), laatste = dagen[dagen.length - 1];
     if (laatste && laatste.d === d) laatste.items.push(x); else dagen.push({ d, items: [x] });
   });
-  const lijf = dagen.map((g) => `<p class="vr-log-dag">${esc(vrDagNaam(g.d))}</p>${g.items.map((x) =>
-    `<details class="vr-log"><summary><span class="xs mut">${esc(clock(x.at))}</span><span>${esc(x.q)}</span></summary>
-      ${x.status === "done" ? `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>` : `<p class="sm2 mut">${esc(tr("vr_failed"))}</p>`}
-      <p class="xs mut" style="margin-top:8px">${vrVoet(x)}</p></details>`).join("")}`).join("") +
-    `<div style="margin-top:12px"><button class="btn sm ghost" data-act="vr-log-clear">${ico("trash", "", 12)} ${
-      esc(tr("vr_log_clear"))}</button></div>`;
-  return card(`${tr("vr_log")} (${oud.length})`, lijf, tr("vr_log_d", VR_LOG_DAGEN), "", { key: "vr-log", closed: true });
+  openDialog({
+    title: tr("vr_log"), desc: tr("vr_log_d", VR_LOG_DAGEN), side: true,
+    submit: tr("vr_log_dicht"), cancelLabel: tr("vr_log_dicht"), delLabel: tr("vr_log_clear_t"),
+    body: oud.length ? dagen.map((g) => `<p class="vr-log-dag">${esc(vrDagNaam(g.d))}</p>${g.items.map((x) =>
+      `<details class="vr-log"><summary><span class="xs mut">${esc(clock(x.at))}</span><span>${esc(x.q)}</span></summary>
+        ${x.status === "done" ? `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>` : `<p class="sm2 mut">${esc(tr("vr_failed"))}</p>`}
+        <p class="xs mut" style="margin-top:8px">${vrVoet(x)}</p></details>`).join("")}`).join("")
+      : empty(tr("vr_log_leeg"), tr("vr_log_leeg_d")),
+    del: oud.length ? () => {
+      const db = vrDB();
+      checkpoint(tr("vr_u"));
+      db.items = db.items.filter(vrNu);        // het gesprek van nu blijft staan
+      save(); render(); toast(tr("vr_log_cleared"), true);
+    } : null,
+  });
+  // Er valt niets op te slaan: één knop om te sluiten is genoeg.
+  const klaar = dlg.querySelector('.dlg-f [type="submit"]');
+  if (klaar) klaar.style.display = "none";
+  const leeg = $("#dlg-del");
+  if (leeg) leeg.lastChild.textContent = ` ${tr("vr_log_clear")}`;
 }
 
+/* De pagina is een chatvenster: het gesprek in het midden, het invoerveld
+   onderaan, en alleen het gesprek scrolt. Is er vandaag nog niets gevraagd,
+   dan staat het invoerveld midden op de pagina met je favorieten eronder. */
 function viewAsk() {
   const db = vrDB(), lopend = vrLopend();
   let bewaar = vrSnoei();
@@ -24003,26 +24099,38 @@ function viewAsk() {
   }
   if (bewaar) olBewaar();
   const kan = FS_OK && Boolean(AGENDA_DIR);
-  const nu = db.items.filter(vrNu), oud = db.items.filter((x) => !vrNu(x));
+  const nu = db.items.filter(vrNu), oud = db.items.length - nu.length, leeg = !nu.length;
   const vast = vrVasteLijst(), sterren = vrFav();
   const fav = sterren.map((id) => vast.find((v) => v.id === id)).filter(Boolean);
   // Een vraag via de stroom kan niet als er al een uitstaat of de map ontbreekt.
   const uit = (v) => (v.direct || (kan && !lopend) ? "" : "disabled");
   const soort = (v) => ico(v.direct ? "bolt" : "chat", "", 12);
   const hint = (v) => esc(tr(v.direct ? "vr_soort_direct" : "vr_soort_stroom"));
+  const voornaam = String(DB.profile.name || "").trim().split(/\s+/)[0];
 
-  const knoppen = `<div class="vr-chips">${fav.map((v) =>
-      `<button class="btn sm outline" type="button" data-act="vr-vast" data-id="${v.id}" title="${hint(v)}" ${uit(v)}>${
-        soort(v)} ${esc(lbl(v.l))}</button>`).join("") || `<span class="xs mut">${esc(tr("vr_geen_fav"))}</span>`}
-    <button class="btn sm ghost" type="button" data-act="vr-menu" aria-expanded="${Boolean(UI.vrMenu)}">${
-      ico(UI.vrMenu ? "chevup" : "chevdown", "", 12)} ${esc(tr("vr_alle"))}</button></div>`;
+  const kop = pageHead(tr("nav_ask"), "",
+    `<button class="btn sm ghost" data-act="vr-log" title="${esc(tr("vr_log_d", VR_LOG_DAGEN))}">${ico("clock", "", 13)} ${
+      esc(tr("vr_log"))}${oud ? ` (${oud})` : ""}</button>` +
+    (nu.some((x) => !vrOpen(x)) ? `<button class="btn sm outline" data-act="vr-new" title="${esc(tr("vr_new_d"))}">${
+      ico("plus", "", 12)} ${esc(tr("vr_new"))}</button>` : ""));
+
+  const geenFav = `<span class="xs mut">${esc(tr("vr_geen_fav"))}</span>`;
+  // Met een gesprek: je favorieten als smalle rij boven het invoerveld.
+  const rij = `<div class="vr-chips">${fav.map((v) =>
+    `<button class="btn sm outline" type="button" data-act="vr-vast" data-id="${v.id}" title="${hint(v)}" ${uit(v)}>${
+      soort(v)} ${esc(lbl(v.l))}</button>`).join("") || geenFav}</div>`;
+  // Zonder gesprek: dezelfde favorieten als kaarten, waar je mee kunt beginnen.
+  const kaarten = `<div class="vr-kaarten">${fav.map((v) =>
+    `<button class="vr-kaart" type="button" data-act="vr-vast" data-id="${v.id}" ${uit(v)}>
+      <b>${esc(lbl(v.l))}</b><small>${soort(v)} ${esc(tr(v.direct ? "vr_kaart_direct" : "vr_kaart_stroom"))}</small></button>`).join("") || geenFav}</div>`;
+
   const menu = !UI.vrMenu ? "" : `<div class="vr-menu">
     <p class="xs mut vr-legenda"><span>${ico("bolt", "", 12)} ${esc(tr("vr_soort_direct"))}</span>
       <span>${ico("chat", "", 12)} ${esc(tr("vr_soort_stroom"))}</span>
       <span>${ico("star", "vr-vol", 12)} ${esc(tr("vr_fav_d"))}</span></p>
     <div class="vr-cats">${VR_CATS.map(([k, naam]) => {
-      const rij = vast.filter((v) => v.cat === k);
-      return rij.length ? `<section><h3 class="vr-cat">${esc(lbl(naam))}</h3><ul class="vr-vl">${rij.map((v) => {
+      const lijst = vast.filter((v) => v.cat === k);
+      return lijst.length ? `<section><h3 class="vr-cat">${esc(lbl(naam))}</h3><ul class="vr-vl">${lijst.map((v) => {
         const ster = sterren.includes(v.id);
         return `<li><button class="vr-ster" type="button" data-act="vr-fav" data-id="${v.id}" aria-pressed="${ster}"
             title="${esc(tr(ster ? "vr_fav_aan" : "vr_fav_uit"))}" aria-label="${esc(`${tr(ster ? "vr_fav_aan" : "vr_fav_uit")}: ${lbl(v.l)}`)}">${
@@ -24032,34 +24140,60 @@ function viewAsk() {
       }).join("")}</ul></section>` : "";
     }).join("")}</div></div>`;
 
-  return pageHead(tr("nav_ask"), tr("vr_sub"), nu.some((x) => !vrOpen(x))
-      ? `<button class="btn sm ghost" data-act="vr-new" title="${esc(tr("vr_new_d"))}">${ico("plus", "", 12)} ${esc(tr("vr_new"))}</button>` : "") +
-    (kan ? "" : `<div style="margin-bottom:14px">${empty(tr("vr_nomap"), tr(FS_OK ? "vr_nomap_d" : "ag_unsupported"),
-      FS_OK ? `<button class="btn sm" data-act="agenda-pick">${esc(tr("vr_pick"))}</button>` : "")}</div>`) +
-    `<section class="card" style="margin-bottom:20px"><div class="card-b" style="padding:14px">
-      <form id="vr-form" class="grid" style="gap:10px">
-        <textarea class="inp vr-q" id="vr-q" name="q" rows="2" maxlength="1500" aria-label="${esc(tr("nav_ask"))}"
-          placeholder="${esc(tr("vr_ph"))}">${esc(UI.vrDraft || "")}</textarea>
-        ${knoppen}
-        ${menu}
-        <div class="row spread wrap" style="gap:10px;align-items:flex-end">
-          <p class="xs mut" style="flex:1;min-width:240px;max-width:78ch;line-height:1.5">${esc(tr("vr_note"))}</p>
-          <div class="row" style="gap:6px">
-            <button class="btn sm ghost" type="button" data-act="vr-copy" title="${esc(tr("vr_copy_d"))}">${
-              ico("copy", "", 12)} ${esc(tr("vr_copy"))}</button>
-            <button class="btn sm" type="submit" ${kan && !lopend ? "" : "disabled"}>${ico("send", "", 12)} ${esc(tr("vr_send"))}</button>
-          </div>
-        </div>
-      </form></div></section>` +
-    (nu.length ? nu.map(vrItem).join("") : db.items.length ? "" : empty(tr("vr_leeg"), tr("vr_leeg_d"))) +
-    vrLogboek(oud);
+  const invoer = `<form id="vr-form" class="vr-comp">
+    <textarea class="vr-q" id="vr-q" name="q" rows="1" maxlength="1500" aria-label="${esc(tr("nav_ask"))}"
+      placeholder="${esc(tr("vr_ph"))}">${esc(UI.vrDraft || "")}</textarea>
+    <div class="vr-balk">
+      <button class="btn sm ghost" type="button" data-act="vr-menu" aria-expanded="${Boolean(UI.vrMenu)}">${
+        // De lijst klapt open naar waar ruimte is: omlaag bij een leeg venster, anders omhoog.
+        ico(Boolean(UI.vrMenu) === leeg ? "chevup" : "chevdown", "", 12)} ${esc(tr("vr_alle"))}</button>
+      <button class="btn icon sm ghost" type="button" data-act="vr-copy" title="${esc(`${tr("vr_copy")}. ${tr("vr_copy_d")}`)}"
+        aria-label="${esc(tr("vr_copy"))}">${ico("copy", "", 13)}</button>
+      <button class="vr-stuur" type="submit" title="${esc(tr("vr_send"))}" aria-label="${esc(tr("vr_send"))}" ${
+        kan && !lopend ? "" : "disabled"}>${ico("send", "", 15)}</button>
+    </div></form>`;
+
+  const melding = kan ? "" : `<div class="vr-melding"><span>${ico("alert", "", 13)}</span>
+    <span style="flex:1;min-width:0"><b>${esc(tr("vr_nomap"))}.</b> ${esc(tr(FS_OK ? "vr_nomap_d" : "ag_unsupported"))}</span>
+    ${FS_OK ? `<button class="btn sm outline" data-act="agenda-pick">${esc(tr("vr_pick"))}</button>` : ""}</div>`;
+
+  const welkom = `<div class="vr-hero"><span class="vr-merk" aria-hidden="true">${ico("sparkle", "", 22)}</span>
+    <h2>${esc(voornaam ? tr("vr_hoi", voornaam) : tr("vr_hoi_0"))}</h2>
+    <p class="mut">${esc(tr("vr_sub"))}</p></div>`;
+
+  return `<div class="vr-shell${leeg ? " leeg" : ""}" id="vr-shell">${kop}
+    <div class="vr-scroll" id="vr-scroll" data-keep-scroll="vr"><div class="vr-col">${
+      leeg ? welkom : nu.slice().reverse().map(vrItem).join("")}</div></div>
+    <div class="vr-dok"><div class="vr-col">${melding}${leeg ? invoer + kaarten + menu : rij + menu + invoer}
+      <p class="vr-klein">${esc(tr("vr_note"))}</p></div></div>
+  </div>`;
 }
+
+/* Het chatvenster is zo hoog als wat er onder de kop van de app overblijft;
+   dat hangt af van de balken die daar staan, dus het wordt gemeten. */
+function vrMaat() {
+  const shell = $("#vr-shell");
+  if (shell) shell.style.height = `${Math.max(440, window.innerHeight - (shell.getBoundingClientRect().top + window.scrollY) - 16)}px`;
+}
+window.addEventListener("resize", vrMaat);
+/* VR_ONDER: na het volgende tekenen staat het gesprek onderaan, bij het
+   nieuwste. VR_WAS_HIER: stond de pagina er al, of kom je er net binnen. */
+let VR_ONDER = false, VR_WAS_HIER = false;
+// De beurt die er net bij kwam of net een antwoord kreeg: die ene komt op.
+let VR_NIEUW = "";
 
 function wireView() {
   // De assistent: Enter verstuurt, Shift+Enter is een nieuwe regel.
   const vrForm = $("#vr-form"), vrQ = $("#vr-q");
+  const vrScroll = $("#vr-scroll");
+  vrMaat();
+  if (vrScroll && (!VR_WAS_HIER || VR_ONDER)) vrScroll.scrollTop = vrScroll.scrollHeight;
+  VR_WAS_HIER = Boolean(vrScroll); VR_ONDER = false; VR_NIEUW = "";
   if (vrForm && vrQ) {
-    vrQ.oninput = () => { UI.vrDraft = vrQ.value; };
+    // Het tekstvak groeit mee met wat je typt, tot een regel of zes.
+    const groei = () => { vrQ.style.height = "auto"; vrQ.style.height = `${Math.min(vrQ.scrollHeight, 180)}px`; };
+    groei();
+    vrQ.oninput = () => { UI.vrDraft = vrQ.value; groei(); };
     vrQ.onkeydown = (e) => {
       if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); vrForm.requestSubmit(); }
     };
@@ -24740,13 +24874,7 @@ document.addEventListener("click", (e) => {
       olBewaar(); render(); toast(tr("vr_new_ok"));
       break;
     }
-    case "vr-log-clear": {
-      const db = vrDB();
-      checkpoint(tr("vr_u"));
-      db.items = db.items.filter(vrNu);        // het gesprek van nu blijft staan
-      save(); render(); toast(tr("vr_log_cleared"), true);
-      break;
-    }
+    case "vr-log": vrLogDialog(); break;
     /* taken inplannen */
     case "tp-plan": tpInplannen(task()); break;
     case "tp-plan-week": {
