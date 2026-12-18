@@ -820,9 +820,14 @@ button.vr-r:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .vr-v:disabled{opacity:.45;cursor:not-allowed}
 .vr-ster:focus-visible,.vr-v:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 /* Het logboek: per dag een kopje, per vraag een regel die openklapt. */
-.vr-log-dag{font-size:11.5px;font-weight:650;color:var(--ink-2);margin:14px 0 4px}
+.vr-log-dag{display:flex;align-items:center;gap:9px;font-size:11.5px;font-weight:650;color:var(--ink-2);
+  margin:14px 0 4px;cursor:pointer}
 .vr-log-dag:first-child{margin-top:0}
-.vr-log{border-top:1px solid var(--border);padding:7px 0}
+/* Voor elke vraag een vinkje om hem te selecteren; het antwoord klapt ernaast open. */
+.vr-log-rij{display:flex;align-items:flex-start;gap:9px;border-top:1px solid var(--border)}
+.vr-log-rij > input,.vr-log-dag > input{flex:0 0 auto;width:15px;height:15px;margin:0;accent-color:var(--primary);cursor:pointer}
+.vr-log-rij > input{margin-top:10px}
+.vr-log{flex:1;min-width:0;padding:7px 0}
 .vr-log summary{display:flex;gap:10px;align-items:baseline;cursor:pointer;font-size:13px;list-style:none}
 .vr-log summary::-webkit-details-marker{display:none}
 .vr-log summary:hover{color:var(--accent-text)}
@@ -4795,6 +4800,12 @@ const STR = {
   vr_log_d:["Earlier questions stay here for {0} days and are then deleted.",
             "Eerdere vragen blijven hier {0} dagen staan en worden daarna verwijderd."],
   vr_log_clear:["Empty the log","Logboek legen"],
+  vr_log_kies:["Select","Selecteer"],
+  vr_log_dag_kies:["Select the whole day","Selecteer de hele dag"],
+  vr_log_weg_1:["Delete 1 question","Verwijder 1 vraag"],
+  vr_log_weg:["Delete {0} questions","Verwijder {0} vragen"],
+  vr_log_weg_ok_1:["1 question deleted","1 vraag verwijderd"],
+  vr_log_weg_ok:["{0} questions deleted","{0} vragen verwijderd"],
   vr_log_clear_t:["Empty the log?","Logboek legen?"],
   vr_log_dicht:["Close","Sluiten"],
   vr_log_leeg:["Nothing in the log yet","Nog niets in het logboek"],
@@ -24451,13 +24462,19 @@ function vrLogDialog() {
     const d = iso(new Date(x.at)), laatste = dagen[dagen.length - 1];
     if (laatste && laatste.d === d) laatste.items.push(x); else dagen.push({ d, items: [x] });
   });
+  /* Voor elke vraag een vinkje, en bij de dag één voor alles van die dag. Zo
+     gooi je weg wat je kwijt wilt zonder de rest van de week te verliezen. */
   openDialog({
     title: tr("vr_log"), desc: tr("vr_log_d", VR_LOG_DAGEN), side: true,
     submit: tr("vr_log_dicht"), cancelLabel: tr("vr_log_dicht"), delLabel: tr("vr_log_clear_t"),
-    body: oud.length ? dagen.map((g) => `<p class="vr-log-dag">${esc(vrDagNaam(g.d))}</p>${g.items.map((x) =>
-      `<details class="vr-log"><summary><span class="xs mut">${esc(clock(x.at))}</span><span>${esc(x.q)}</span></summary>
+    body: oud.length ? dagen.map((g) => `<label class="vr-log-dag"><input type="checkbox" data-dag="${g.d}"
+        title="${esc(tr("vr_log_dag_kies"))}" aria-label="${esc(`${tr("vr_log_dag_kies")}: ${vrDagNaam(g.d)}`)}">${
+        esc(vrDagNaam(g.d))}</label>${g.items.map((x) =>
+      `<div class="vr-log-rij"><input type="checkbox" class="vr-log-kies" data-id="${esc(x.id)}" data-van="${g.d}"
+          aria-label="${esc(`${tr("vr_log_kies")}: ${x.q}`)}">
+        <details class="vr-log"><summary><span class="xs mut">${esc(clock(x.at))}</span><span>${esc(x.q)}</span></summary>
         ${x.status === "done" ? `<div class="vr-lijf">${vrAntwoord(x)}</div>` : `<p class="sm2 mut">${esc(tr("vr_failed"))}</p>`}
-        <p class="xs mut" style="margin-top:8px">${vrVoet(x)}</p></details>`).join("")}`).join("")
+        <p class="xs mut" style="margin-top:8px">${vrVoet(x)}</p></details></div>`).join("")}`).join("")
       : empty(tr("vr_log_leeg"), tr("vr_log_leeg_d")),
     del: oud.length ? () => {
       const db = vrDB();
@@ -24471,6 +24488,27 @@ function vrLogDialog() {
   if (klaar) klaar.style.display = "none";
   const leeg = $("#dlg-del");
   if (leeg) leeg.lastChild.textContent = ` ${tr("vr_log_clear")}`;
+  /* De knop voor de selectie verschijnt pas als er iets is aangevinkt, en
+     zegt om hoeveel vragen het gaat. */
+  const lijf = dlg.querySelector(".dlg-b");
+  if (!oud.length || !lijf) return;
+  $("#dlg-cancel").insertAdjacentHTML("beforebegin",
+    `<button type="button" class="btn danger" id="vr-log-weg" data-act="vr-log-weg" style="display:none"></button>`);
+  const knop = $("#vr-log-weg");
+  lijf.addEventListener("change", (e) => {
+    const dag = e.target.dataset ? e.target.dataset.dag : "";
+    const vanDag = (d) => [...lijf.querySelectorAll(".vr-log-kies")].filter((c) => c.dataset.van === d);
+    if (dag) vanDag(dag).forEach((c) => { c.checked = e.target.checked; });
+    // Het vinkje bij de dag volgt wat eronder is aangevinkt.
+    lijf.querySelectorAll("[data-dag]").forEach((c) => {
+      const rij = vanDag(c.dataset.dag), aan = rij.filter((r) => r.checked).length;
+      c.checked = aan > 0 && aan === rij.length;
+      c.indeterminate = aan > 0 && aan < rij.length;
+    });
+    const n = lijf.querySelectorAll(".vr-log-kies:checked").length;
+    knop.style.display = n ? "" : "none";
+    knop.textContent = tr(n === 1 ? "vr_log_weg_1" : "vr_log_weg", n);
+  });
 }
 
 /* De pagina is een chatvenster: het gesprek in het midden, het invoerveld
@@ -25277,6 +25315,19 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "vr-log": vrLogDialog(); break;
+    /* Alleen wat is aangevinkt gaat weg. Het venster sluit, zodat Ongedaan
+       maken in de melding terugzet wat je ziet. */
+    case "vr-log-weg": {
+      const ids = new Set([...dlg.querySelectorAll(".vr-log-kies:checked")].map((c) => c.dataset.id));
+      if (!ids.size) break;
+      const db = vrDB();
+      checkpoint(tr("vr_u"));
+      db.items = db.items.filter((x) => !ids.has(x.id) || vrOpen(x));
+      dlg.close();
+      save(); render();
+      toast(tr(ids.size === 1 ? "vr_log_weg_ok_1" : "vr_log_weg_ok", ids.size), true);
+      break;
+    }
     /* taken inplannen */
     case "tp-plan": tpInplannen(task()); break;
     case "tp-plan-week": {

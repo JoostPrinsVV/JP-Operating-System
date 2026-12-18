@@ -723,8 +723,12 @@ uitgezet, staat niet in de lijst.
 
 Rechtsboven staat **Logboek**. Dat opent een paneel met de vragen van eerdere
 dagen en wat je met **Nieuw gesprek** hebt weggelegd, per dag. Klik op een
-vraag om het antwoord te zien. Na zeven dagen verdwijnt een vraag vanzelf;
-**Logboek legen** doet het meteen.
+vraag om het antwoord te zien. Na zeven dagen verdwijnt een vraag vanzelf.
+
+Eerder weggooien kan ook. Vink de vragen aan die weg moeten, of het vinkje
+bij een dag voor alles van die dag, en klik onderaan op **Verwijder … vragen**.
+**Logboek legen** gooit alles in één keer weg. Beide kun je direct ongedaan
+maken.
 
 **Kopieer als prompt** zet dezelfde tekst op je klembord, om zelf in Copilot
 te plakken. Dat werkt ook zonder de stroom.
