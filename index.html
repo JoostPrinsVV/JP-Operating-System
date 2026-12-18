@@ -697,6 +697,34 @@ dialog:has(.zk-h) .jmp-b{max-height:min(480px,calc(100vh - 200px))}
 .vr-stap.bezig .vr-bol{border-color:var(--info);border-top-color:transparent;animation:draai .9s linear infinite}
 @media (prefers-reduced-motion:reduce){.vr-stap.bezig .vr-bol{border-top-color:var(--info)}}
 .vr-traag{display:flex;gap:6px;align-items:flex-start;color:var(--warning)}
+/* De lijst met vaste vragen: per categorie een kolom, voor elke vraag een
+   ster (maakt hem een knop bovenaan) en de vraag zelf. */
+.vr-menu{display:grid;gap:12px;border-top:1px solid var(--border);padding-top:12px}
+.vr-legenda{display:flex;flex-wrap:wrap;gap:5px 16px;align-items:center}
+.vr-legenda span{display:inline-flex;align-items:center;gap:5px}
+.vr-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 22px}
+.vr-cat{font-size:11.5px;font-weight:650;letter-spacing:.02em;color:var(--ink-2);margin:0 0 5px}
+.vr-vl{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.vr-vl li{display:flex;align-items:flex-start;gap:2px}
+.vr-ster{flex:0 0 26px;height:28px;display:grid;place-items:center;border:0;background:none;
+  border-radius:7px;color:var(--ink-3);cursor:pointer}
+.vr-ster:hover{background:var(--surface-2);color:var(--ink)}
+.vr-ster[aria-pressed="true"]{color:var(--warning)}
+.vr-vol{fill:currentColor}
+.vr-v{flex:1;min-width:0;display:flex;align-items:flex-start;gap:7px;padding:5px 8px;border:0;background:none;
+  border-radius:7px;font:inherit;font-size:13px;line-height:1.4;color:var(--ink);text-align:left;cursor:pointer}
+.vr-v svg{flex:0 0 auto;margin-top:3px;color:var(--ink-3)}
+.vr-v:hover:not(:disabled){background:var(--surface-2)}
+.vr-v:disabled{opacity:.45;cursor:not-allowed}
+.vr-ster:focus-visible,.vr-v:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+/* Het logboek: per dag een kopje, per vraag een regel die openklapt. */
+.vr-log-dag{font-size:11.5px;font-weight:650;color:var(--ink-2);margin:14px 0 4px}
+.vr-log-dag:first-child{margin-top:0}
+.vr-log{border-top:1px solid var(--border);padding:7px 0}
+.vr-log summary{display:flex;gap:10px;align-items:baseline;cursor:pointer;font-size:13px;list-style:none}
+.vr-log summary::-webkit-details-marker{display:none}
+.vr-log summary:hover{color:var(--primary)}
+.vr-log[open] summary{font-weight:600;margin-bottom:8px}
 
 /* Een projecttegel: de hele kaart is de knop. De kleur van het domein zit in
    de voortgangsbalk en in de rand als je eroverheen gaat. */
@@ -4645,9 +4673,16 @@ const STR = {
            "De browser moet het lezen van je map opnieuw toestaan voordat het antwoord kan binnenkomen."],
   vr_note:["An answer takes one to a few minutes. Your question does not go straight to an AI service: it travels as a file through your own OneDrive to your secured Power Automate flow, so your data stays inside the firm's Microsoft 365 environment.",
            "Een antwoord duurt één tot een paar minuten. Je vraag gaat niet rechtstreeks naar een AI-dienst: hij reist als bestand via je eigen OneDrive naar je beveiligde Power Automate-stroom, zodat je gegevens binnen de Microsoft 365-omgeving van kantoor blijven."],
-  vr_clear:["Clear conversation","Gesprek wissen"],
-  vr_cleared:["Conversation cleared","Gesprek gewist"],
-  vr_u:["Conversation","Gesprek"],
+  vr_new:["New conversation","Nieuw gesprek"],
+  vr_new_d:["Moves what is here to the log. Your next question starts without it as context.",
+            "Zet wat hier staat in het logboek. Je volgende vraag begint zonder dit als context."],
+  vr_new_ok:["Moved to the log","Verplaatst naar het logboek"],
+  vr_log:["Log","Logboek"],
+  vr_log_d:["Earlier questions stay here for {0} days and are then deleted.",
+            "Eerdere vragen blijven hier {0} dagen staan en worden daarna verwijderd."],
+  vr_log_clear:["Empty the log","Logboek legen"],
+  vr_log_cleared:["Log emptied","Logboek geleegd"],
+  vr_u:["Log","Logboek"],
   vr_nomap:["Link your agenda folder first","Koppel eerst je agendamap"],
   vr_nomap_d:["Questions travel as a file through the folder your flows already use.",
               "Vragen reizen als bestand via de map die je stromen al gebruiken."],
@@ -4680,9 +4715,16 @@ const STR = {
   vr_m_projects:["projects","projecten"], vr_m_goals:["goals","doelen"],
   vr_m_plan:["planning weeks","planningsweken"], vr_m_hours:["weeks of hours","weken uren"],
   vr_m_exp:["expense claims","declaraties"],
-  vr_vb_1:["What do I still have to finish this week?","Wat moet ik deze week nog afmaken?"],
-  vr_vb_2:["What was decided in my meetings last week?","Wat is er vorige week besloten in mijn overleggen?"],
-  vr_vb_3:["Which tasks are waiting on someone else?","Welke taken wachten op iemand anders?"],
+  vr_alle:["All questions","Alle vragen"],
+  vr_soort_direct:["Answered by the app straight away","Meteen beantwoord door de app"],
+  vr_soort_stroom:["Goes through your flow, takes a few minutes","Gaat via je stroom, duurt een paar minuten"],
+  vr_fav_d:["A star keeps the question as a button above","Met een ster blijft de vraag als knop bovenaan staan"],
+  vr_fav_aan:["Remove from the buttons","Haal weg bij de knoppen"],
+  vr_fav_uit:["Keep as a button","Houd als knop"],
+  vr_geen_fav:["No buttons yet: give a question a star under All questions.",
+               "Nog geen knoppen: geef een vraag een ster onder Alle vragen."],
+  vr_direct:["Straight from the app","Direct uit de app"],
+  vr_direct_fout:["The app could not work this out.","Dit kon de app niet uitrekenen."],
   vr_leeg:["No questions asked yet","Nog geen vragen gesteld"],
   vr_leeg_d:["The app works out what fits your question and sends that along: always your calendar, open tasks, projects and planning, plus what the search finds. Mail is never sent.",
              "De app zoekt zelf uit wat bij je vraag past en stuurt dat mee: altijd je agenda, open taken, projecten en planning, plus wat de zoekfunctie vindt. Mail gaat nooit mee."],
@@ -4797,6 +4839,7 @@ const ICONS = {
   planning: "M3 9h18M8 3v4M16 3v4M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM7 13h4M7 17h7",
   building: "M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M19 21V11a2 2 0 0 0-2-2h-2M9 7h2M9 11h2M9 15h2",
   chat: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",
+  star: "M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z",
 };
 const ico = (n, cls = "ico", size = 15) =>
   `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"
@@ -23178,13 +23221,25 @@ function jumpDialog() {
 ------------------------------------------------------------------------- */
 const VR_MAP = "Vragen";
 const VR_BUDGET = 48000;      // tekens aan gegevens per vraag: ruwweg 12.000 tokens
-const VR_BEWAAR = 30;         // zoveel vragen blijven in het gesprek staan
+const VR_LOG_DAGEN = 7;       // zo lang blijft een vraag in het logboek staan
+const VR_MAX = 150;           // en nooit meer dan dit, wat je ook vraagt: de opslag is krap
 const VR_TRAAG_MIN = 10;      // daarna zegt het statusblok dat er iets hapert
 const VR_STOP_UUR = 6;        // daarna houdt de app op met kijken
 const vrDB = () => (DB.chat = DB.chat && Array.isArray(DB.chat.items) ? DB.chat : { items: [] });
 const vrOpen = (x) => x.status === "sent" || x.status === "picked";
 const vrLopend = () => vrDB().items.find(vrOpen) || null;
 const vrHier = () => UI.view === "ask" && !UI.detail;
+/* Het gesprek van nu: wat je vandaag vroeg en niet zelf hebt weggelegd. Dat
+   staat op de pagina en gaat mee als context bij een vervolgvraag. Al het
+   andere staat in het logboek onderaan. */
+const vrNu = (x) => vrOpen(x) || (!x.oud && iso(new Date(x.at)) === TODAY());
+/* Na een week gaat een vraag weg. Wat nog uitstaat blijft altijd. Geeft terug
+   of er iets verdween, zodat de aanroeper weet of hij moet opslaan. */
+function vrSnoei() {
+  const db = vrDB(), grens = Date.now() - VR_LOG_DAGEN * 864e5, voor = db.items.length;
+  db.items = db.items.filter((x, i) => vrOpen(x) || (i < VR_MAX && Date.parse(x.at) >= grens));
+  return db.items.length !== voor;
+}
 
 /* Woorden die in elke vraag staan en dus niets zeggen over waar hij over gaat. */
 const VR_STOP = new Set(("de het een en of maar want dus dat die dit deze er is zijn was waren wordt worden werd " +
@@ -23377,18 +23432,22 @@ function vrOverzicht(periode) {
    woord in de titel telt zwaarder dan in de tekst, recent zwaarder dan oud,
    en de woorden van de vorige vraag tellen licht mee, zodat "en wie was
    daarbij?" nog weet waar het over ging. */
-function vrVondsten(vraag, vorige, periode, ruimte, al) {
+function vrVondsten(vraag, vorige, periode, ruimte, al, soorten = []) {
   const n = zkNorm(vraag);
-  const woorden = vrWoorden(vraag).map(vrStam);
-  const oud = vrWoorden(vorige || "").map(vrStam).filter((w) => !woorden.includes(w));
-  const hint = new Set(VR_SOORT_HINT.filter(([re]) => re.test(n)).flatMap(([, s]) => s));
+  /* Een woord telt alleen als een woord in de tekst ermee begint. Zonder die
+     grens vindt "pilot" elk stuk waar Copilot in staat. */
+  const begin = (w) => new RegExp(`(?:^|[^a-z0-9])${w}`);
+  const stammen = vrWoorden(vraag).map(vrStam);
+  const woorden = stammen.map(begin);
+  const oud = vrWoorden(vorige || "").map(vrStam).filter((w) => !stammen.includes(w)).map(begin);
+  const hint = new Set([...soorten, ...VR_SOORT_HINT.filter(([re]) => re.test(n)).flatMap(([, s]) => s)]);
   const nu = Date.now();
   const kandidaten = [];
   for (const it of zkBouw()) {
     if (it.type === "mail" || al.has(`${it.type}:${it.id}`)) continue;
     let s = 0;
-    for (const w of woorden) s += it.titleN.includes(w) ? 3 : it.hay.includes(w) ? 1 : 0;
-    for (const w of oud) s += it.hay.includes(w) ? 0.5 : 0;
+    for (const w of woorden) s += w.test(it.titleN) ? 3 : w.test(it.hay) ? 1 : 0;
+    for (const w of oud) s += w.test(it.hay) ? 0.5 : 0;
     const inPeriode = Boolean(periode && it.dag && it.dag >= periode[0] && it.dag <= periode[1]);
     if (hint.has(it.type)) s += inPeriode ? 4 : s ? 2 : 0.5;
     else if (inPeriode && s) s += 2;
@@ -23413,13 +23472,17 @@ function vrVondsten(vraag, vorige, periode, ruimte, al) {
 }
 
 /* De hele tekst voor het taalmodel: opdracht, gegevens, wat er al gezegd is
-   en de vraag. De stroom geeft dit ongewijzigd door. */
-function vrPrompt(vraag) {
-  const periode = vrPeriode(zkNorm(vraag));
-  const eerder = vrDB().items.filter((x) => x.status === "done" && x.a).slice(0, 3).reverse();
+   en de vraag. De stroom geeft dit ongewijzigd door.
+
+   Een vaste vraag geeft in `opt` mee wat een getypte vraag uit de tekst moet
+   afleiden: de periode, de soorten die erbij horen, extra zoekwoorden, en de
+   vraag zoals het model hem krijgt - preciezer dan de knop waar je op klikt. */
+function vrPrompt(vraag, opt = {}) {
+  const periode = opt.periode || vrPeriode(zkNorm(vraag));
+  const eerder = vrDB().items.filter((x) => x.status === "done" && x.a && vrNu(x)).slice(0, 3).reverse();
   const ov = vrOverzicht(periode);
-  const vd = vrVondsten(vraag, eerder.length ? eerder[eerder.length - 1].q : "", periode,
-    Math.max(6000, VR_BUDGET - ov.tekst.length), ov.al);
+  const vd = vrVondsten(`${vraag} ${opt.zoek || ""}`, eerder.length ? eerder[eerder.length - 1].q : "", periode,
+    Math.max(6000, VR_BUDGET - ov.tekst.length), ov.al, opt.hint);
   const nu = new Date(), p = DB.profile || {};
   const kop = [
     `Je bent de assistent in de persoonlijke werk-app van ${p.name || "de gebruiker"}${
@@ -23436,7 +23499,7 @@ function vrPrompt(vraag) {
   const gesprek = eerder.length ? `=== EERDER IN DIT GESPREK ===\n${eerder.map((x) =>
     `Vraag: ${x.q}\nAntwoord: ${truncate(x.a, 1200)}`).join("\n\n")}\n\n` : "";
   return { mee: { ...ov.mee, ...vd.mee },
-    prompt: `${kop}\n\n=== GEGEVENS UIT DE APP ===\n\n${ov.tekst}${vd.tekst}${gesprek}=== VRAAG ===\n${vraag}` };
+    prompt: `${kop}\n\n=== GEGEVENS UIT DE APP ===\n\n${ov.tekst}${vd.tekst}${gesprek}=== VRAAG ===\n${opt.prompt || vraag}` };
 }
 
 /* Het antwoordbestand. De stroom schrijft gewone tekst; komt er toch JSON,
@@ -23453,18 +23516,25 @@ function vrLees(raw) {
   return t;
 }
 
-async function vrStel(vraag) {
+/* Een vraag erbij, nieuwste bovenaan. */
+function vrVoegToe(item) {
+  vrDB().items.unshift(item);
+  vrSnoei();
+}
+
+async function vrStel(vraag, opt = {}) {
   const tekst = String(vraag || "").trim();
   if (!tekst) return;
   if (vrLopend()) { toast(tr("vr_bezig")); return; }
-  UI.vrDraft = tekst;
+  // Een vaste vraag laat staan wat je aan het typen was.
+  if (!opt.vast) UI.vrDraft = tekst;
   const map = await agendaSubmap(VR_MAP, true);
   if (typeof map === "string") { render(); toast(tr(`vr_err_${map}`)); return; }
   const id = uid();
   const item = { id, q: tekst, at: new Date().toISOString(), status: "sent", file: `vraag-${id}.json`,
-    receipt: `assistent-${id}.txt`, pickedAt: "", a: "", answeredAt: "", mee: {}, tekens: 0 };
+    receipt: `assistent-${id}.txt`, pickedAt: "", a: "", answeredAt: "", mee: {}, tekens: 0, vast: opt.vast || "" };
   try {
-    const p = vrPrompt(tekst);
+    const p = vrPrompt(tekst, opt);
     item.mee = p.mee; item.tekens = p.prompt.length;
     const fh = await map.getFileHandle(item.file, { create: true });
     const uit = await fh.createWritable();
@@ -23472,10 +23542,8 @@ async function vrStel(vraag) {
       question: tekst, prompt: p.prompt }, null, 2));
     await uit.close();
   } catch (e) { render(); toast(tr("vr_err_failed")); return; }
-  const db = vrDB();
-  db.items.unshift(item);
-  db.items = db.items.slice(0, VR_BEWAAR);
-  UI.vrDraft = "";
+  vrVoegToe(item);
+  if (!opt.vast) UI.vrDraft = "";
   olBewaar();
   render();
   vrStart();
@@ -23603,6 +23671,7 @@ function vrTeken() {
 /* Bij het opstarten, zodra de map bekend is: een vraag die nog uitstond toen
    je de app sloot, wordt gewoon weer gevolgd. */
 function vrHervat() {
+  if (vrSnoei()) olBewaar();
   if (vrHier()) render();
   vrStart();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void vrKijk(); });
@@ -23649,9 +23718,19 @@ function vrStatus(x) {
   </div>`;
 }
 
+/* De regel onder een antwoord: wanneer, en waar het vandaan kwam. */
+function vrVoet(x) {
+  /* Projecten staan in het vaste overzicht en kunnen ook als zoektreffer
+     meegaan: onder één naam opgeteld. "projecten 1" en niet "1 projecten":
+     als telling klopt het bij elk aantal. */
+  const per = new Map();
+  Object.entries(x.mee || {}).forEach(([k, n]) => { const l = tr(k).toLowerCase(); per.set(l, (per.get(l) || 0) + n); });
+  const mee = [...per.entries()].filter(([, n]) => n).map(([l, n]) => `${l} ${n}`);
+  return esc([vrWanneer(x.answeredAt || x.at), x.direct ? tr("vr_direct") : "",
+    mee.length ? tr("vr_mee", mee.join(", ")) : "", x.tekens ? tr("vr_tekens", num(x.tekens)) : ""].filter(Boolean).join(" · "));
+}
+
 function vrItem(x) {
-  // "projecten 1" en niet "1 projecten": als telling klopt het bij elk aantal.
-  const mee = Object.entries(x.mee || {}).filter(([, n]) => n).map(([k, n]) => `${tr(k).toLowerCase()} ${n}`);
   const lijf = vrOpen(x) ? vrStatus(x)
     : x.status === "done" ? `<div class="vr-antw"><div class="vr-antw-t">${vrOpmaak(x.a)}</div></div>`
     : `<div class="vr-antw"><p class="sm2">${esc(tr("vr_failed"))}</p>
@@ -23660,29 +23739,309 @@ function vrItem(x) {
   return `<article class="vr-item">
     <div class="vr-vraag"><p>${esc(x.q)}</p></div>
     ${lijf}
-    <p class="xs mut">${esc(vrWanneer(x.answeredAt || x.at))}${mee.length ? ` · ${esc(tr("vr_mee", mee.join(", ")))}` : ""}${
-      x.tekens ? ` · ${esc(tr("vr_tekens", num(x.tekens)))}` : ""}</p>
+    <p class="xs mut">${vrVoet(x)}</p>
   </article>`;
+}
+
+/* ---- vaste vragen ---------------------------------------------------------
+   Een lijst met vragen die je vaak stelt, per categorie. Er zijn twee
+   soorten, en het icoon zegt welke:
+
+   - `direct`: een lijst of een telling. Die rekent de app zelf uit, met
+     dezelfde regels als de pagina waar de gegevens staan. Het antwoord staat
+     er meteen, klopt altijd en kost geen ronde door de stroom.
+   - `stroom`: samenvatten of afwegen, waar een taalmodel voor nodig is. De
+     vraag weet zelf welke periode en welke soorten erbij horen, en dat is
+     trefzekerder dan het afleiden uit getypte tekst.
+
+   Een vraag met een ster staat als knop boven het invoerveld. Welke dat zijn
+   kies je zelf; VR_FAV_STD is alleen waar je mee begint. `view` is het
+   tabblad waar de vraag over gaat: staat dat uit, dan vervalt de vraag.
+------------------------------------------------------------------------- */
+const VR_CATS = [
+  ["taken", ["Tasks", "Taken"]], ["agenda", ["Calendar", "Agenda"]],
+  ["overleg", ["Meetings and reports", "Overleggen en verslagen"]],
+  ["projecten", ["Projects and goals", "Projecten en doelen"]],
+  ["uren", ["Hours and planning", "Uren en planning"]],
+  ["week", ["Looking back and ahead", "Terugblik en vooruitblik"]],
+];
+const VR_FAV_STD = ["t_laat", "a_vandaag", "o_mijn", "u_deze", "o_besloten"];
+const vrL = (en, nl) => (LANG === "nl" ? nl : en);
+const vrWeek = (k) => { const a = addDays(k * 7, parseD(mondayOf())); return [a, addDays(6, parseD(a))]; };
+// "Vandaag" en "morgen" zeggen het al; alleen een datum krijgt de weekdag ervoor.
+const vrDagNaam = (d) => {
+  const f = fmtDate(d);
+  return /\d/.test(f) ? `${WEEKDAYS[(parseD(d).getDay() + 6) % 7]} ${f}` : f;
+};
+/* Een kopje met het aantal en de regels eronder, of de zin voor als er niets is. */
+const vrKop = (kop, regels, leeg) => (regels.length
+  ? `**${kop} (${regels.length})**\n${regels.map((r) => `- ${r}`).join("\n")}` : leeg);
+const vrOpDatum = (a, b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999"));
+const vrTaakRegel = (t) => {
+  const p = DB.projects.find((x) => x.id === t.projectId);
+  return [t.title, p && p.name, t.dueDate && fmtDate(t.dueDate),
+    t.waitingOn && vrL(`waiting on ${t.waitingOn}`, `wacht op ${t.waitingOn}`)].filter(Boolean).join(" · ");
+};
+const vrTaken = (kop, test, leeg) => vrKop(kop, DB.tasks.filter(test).sort(vrOpDatum).map(vrTaakRegel), leeg);
+
+function vrAgendaTekst(van, tot, leeg) {
+  const dagen = [];
+  for (let d = van; d <= tot; d = addDays(1, parseD(d))) {
+    const ms = DB.meetings.filter((m) => !m.cancelled && String(m.startsAt).slice(0, 10) === d)
+      .sort((a, b) => String(a.startsAt).localeCompare(String(b.startsAt)));
+    if (!ms.length) continue;
+    dagen.push(`**${vrDagNaam(d)} (${ms.length})**\n${ms.map((m) => {
+      const wie = (m.attendees || []).map(attName).filter(Boolean);
+      const tijd = isAllDay(m) ? vrL("all day", "hele dag")
+        : `${String(m.startsAt).slice(11, 16)}${m.endsAt ? `–${String(m.endsAt).slice(11, 16)}` : ""}`;
+      return `- ${[`${tijd} ${m.title}`, m.location && truncate(m.location, 40),
+        wie.length && `${wie.slice(0, 5).join(", ")}${wie.length > 5 ? ` +${wie.length - 5}` : ""}`].filter(Boolean).join(" · ")}`;
+    }).join("\n")}`);
+  }
+  return dagen.join("\n\n") || leeg;
+}
+
+function vrUrenTekst(k) {
+  const [van, tot] = vrWeek(k), per = new Map();
+  let totaal = 0;
+  (DB.timeEntries || []).filter((e) => e.date >= van && e.date <= tot).forEach((e) => {
+    const c = (DB.clients || []).find((x) => x.id === e.clientId);
+    const naam = (c && c.name) || engLabel(e.engagement) || vrL("other", "overig");
+    per.set(naam, (per.get(naam) || 0) + (Number(e.minutes) || 0));
+    totaal += Number(e.minutes) || 0;
+  });
+  if (!per.size) return vrL("No hours booked in that week.", "In die week zijn geen uren geboekt.");
+  return `**${vrL("Total", "Totaal")}: ${fmtH(totaal)}**\n${[...per.entries()].sort((a, b) => b[1] - a[1])
+    .map(([naam, v]) => `- ${naam}: ${fmtH(v)}`).join("\n")}`;
+}
+
+/* De eerstvolgende dag waarop je werkt, volgens je werkpatroon. */
+function vrVolgendeWerkdag() {
+  const wd = Array.isArray(DB.profile.workDays) ? DB.profile.workDays : [0, 1, 2, 3, 4];
+  for (let i = 1; i <= 7; i++) {
+    const d = addDays(i);
+    if (wd.includes((parseD(d).getDay() + 6) % 7)) return d;
+  }
+  return addDays(1);
+}
+
+const VR_VAST = [
+  { id: "t_laat", cat: "taken", view: "tasks", l: ["What is overdue?", "Wat is te laat?"],
+    direct: () => vrTaken(vrL("Overdue", "Te laat"), FOCUS.overdue.test, vrL("Nothing is overdue.", "Er is niets te laat.")) },
+  { id: "t_vandaag", cat: "taken", view: "tasks", l: ["What is due today?", "Wat moet vandaag af?"],
+    direct: () => vrTaken(vrL("Due today", "Deadline vandaag"), FOCUS.today.test,
+      vrL("Nothing is due today.", "Er heeft vandaag niets een deadline.")) },
+  { id: "t_week", cat: "taken", view: "tasks", l: ["What is due this week?", "Wat moet deze week af?"],
+    direct: () => { const [a, b] = vrWeek(0);
+      return vrTaken(vrL("Due this week", "Deadline deze week"), (t) => t.status !== "done" && t.dueDate >= a && t.dueDate <= b,
+        vrL("Nothing is due this week.", "Er heeft deze week niets een deadline.")); } },
+  { id: "t_wacht", cat: "taken", view: "tasks", l: ["Which tasks are waiting on someone else?", "Welke taken wachten op iemand anders?"],
+    direct: () => vrTaken(vrL("Waiting", "Wachten"), FOCUS.waiting.test,
+      vrL("No task is waiting on someone else.", "Er wacht geen taak op iemand anders.")) },
+  { id: "t_bezig", cat: "taken", view: "tasks", l: ["What am I working on?", "Waar ben ik mee bezig?"],
+    direct: () => vrTaken(vrL("In progress", "Onderhanden"), FOCUS.in_progress.test,
+      vrL("Nothing is in progress.", "Er staat niets onderhanden.")) },
+  { id: "t_klaar", cat: "taken", view: "tasks", l: ["What did I finish this week?", "Wat heb ik deze week afgerond?"],
+    direct: () => { const ma = mondayOf();
+      return vrKop(vrL("Finished this week", "Afgerond deze week"),
+        DB.tasks.filter((t) => t.status === "done" && String(t.completedAt || "").slice(0, 10) >= ma)
+          .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt))).map((t) => {
+            const p = DB.projects.find((x) => x.id === t.projectId);
+            return [t.title, p && p.name, fmtDate(String(t.completedAt).slice(0, 10))].filter(Boolean).join(" · ");
+          }), vrL("Nothing finished yet this week.", "Deze week is er nog niets afgerond.")); } },
+
+  { id: "a_vandaag", cat: "agenda", view: "meetings", l: ["What is in my calendar today?", "Wat staat er vandaag in mijn agenda?"],
+    direct: () => vrAgendaTekst(TODAY(), TODAY(), vrL("Nothing in your calendar today.", "Vandaag staat er niets in je agenda.")) },
+  { id: "a_morgen", cat: "agenda", view: "meetings", l: ["What is in my calendar tomorrow?", "Wat staat er morgen in mijn agenda?"],
+    direct: () => vrAgendaTekst(addDays(1), addDays(1), vrL("Nothing in your calendar tomorrow.", "Morgen staat er niets in je agenda.")) },
+  { id: "a_week", cat: "agenda", view: "meetings", l: ["What is left in my calendar this week?", "Wat staat er deze week nog in mijn agenda?"],
+    direct: () => vrAgendaTekst(TODAY(), vrWeek(0)[1], vrL("Nothing left in your calendar this week.", "Deze week staat er niets meer in je agenda.")) },
+  { id: "a_volgende", cat: "agenda", view: "meetings", l: ["What is in my calendar next week?", "Wat staat er volgende week in mijn agenda?"],
+    direct: () => vrAgendaTekst(...vrWeek(1), vrL("Nothing in your calendar next week.", "Volgende week staat er nog niets in je agenda.")) },
+
+  { id: "o_mijn", cat: "overleg", view: "transcripts", l: ["Which actions from reports are still mine?", "Welke acties uit verslagen staan nog voor mij open?"],
+    direct: () => vrKop(vrL("Open for you", "Voor jou nog open"),
+      trMijnOpen().map(({ t, a }) => `${a.text} · ${t.title} (${fmtDate(t.day)})`),
+      vrL("No actions from reports are open for you.", "Er staan geen acties uit verslagen voor je open.")) },
+  { id: "o_anderen", cat: "overleg", view: "transcripts", l: ["What did others promise to do?", "Wat zouden anderen nog doen?"],
+    direct: () => { const sinds = addDays(-30);
+      return vrKop(vrL("Promised by others, last 30 days", "Toegezegd door anderen, laatste 30 dagen"),
+        (DB.transcripts || []).filter((t) => t.day >= sinds).sort((a, b) => b.day.localeCompare(a.day))
+          .flatMap((t) => trOpenActies(t).filter((a) => a.person && !isMij(a.person))
+            .map((a) => `${a.person}: ${a.text} · ${t.title} (${fmtDate(t.day)})`)),
+        vrL("Nothing open from others in the last 30 days.", "Er staat van anderen niets open uit de laatste 30 dagen.")); } },
+  { id: "o_acties", cat: "overleg", view: "meetings", l: ["Which action items from my appointments are open?", "Welke actiepunten uit mijn afspraken staan open?"],
+    direct: () => vrKop(vrL("Open action items", "Open actiepunten"),
+      DB.actions.filter((a) => a.status === "open" || a.status === "in_progress").map((a) => {
+        const m = DB.meetings.find((x) => x.id === a.meetingId);
+        return [a.text, a.owner, a.due && fmtDate(a.due), m && m.title].filter(Boolean).join(" · ");
+      }), vrL("No open action items.", "Er staan geen actiepunten open.")) },
+  { id: "o_besloten", cat: "overleg", view: "transcripts", l: ["What was decided last week?", "Wat is er vorige week besloten?"],
+    stroom: () => { const [a, b] = vrWeek(-1);
+      return { periode: [a, b], hint: ["transcript", "note"],
+        prompt: `Wat is er in de week van ${a} t/m ${b} besloten in mijn overleggen? Noem per overleg de datum, de titel en de besluiten. Laat overleggen zonder besluit weg.` }; } },
+  { id: "o_besproken", cat: "overleg", view: "transcripts", l: ["What was discussed and decided this week?", "Wat is er deze week besproken en besloten?"],
+    stroom: () => { const [a, b] = vrWeek(0);
+      return { periode: [a, b], hint: ["transcript", "note"],
+        prompt: `Wat is er in de week van ${a} t/m ${b} besproken en besloten in mijn overleggen? Geef per overleg de datum, de titel, de kern in één of twee zinnen en de besluiten.` }; } },
+  { id: "o_voorbereiden", cat: "overleg", view: "meetings", l: ["Prepare me for my next working day", "Bereid me voor op mijn volgende werkdag"],
+    stroom: () => { const d = vrVolgendeWerkdag();
+      return { periode: [d, d], hint: ["transcript", "note"],
+        zoek: DB.meetings.filter((m) => !m.cancelled && String(m.startsAt).slice(0, 10) === d)
+          .map((m) => `${m.title} ${(m.attendees || []).map(attName).join(" ")}`).join(" "),
+        prompt: `Bereid me voor op mijn afspraken van ${d}. Geef per afspraak waar het over gaat, wat er eerder over is besproken of besloten, en welke taken of acties van mij erbij horen. Staat er over een afspraak niets in de gegevens, zeg dat dan in één regel.` }; } },
+
+  { id: "p_risico", cat: "projecten", view: "projects", l: ["Which projects are blocked or at risk?", "Welke projecten zijn geblokkeerd of risicovol?"],
+    direct: () => vrKop(vrL("Blocked or at risk", "Geblokkeerd of risicovol"),
+      DB.projects.filter((p) => p.status !== "done" && (p.status === "blocked" || p.health === 2)).map((p) =>
+        [p.name, lbl(meta(PSTAT, p.status)[1]), p.health === 2 && lbl(meta(HEALTH, 2)[1]), p.risks && truncate(p.risks, 120)].filter(Boolean).join(" · ")),
+      vrL("No project is blocked or at risk.", "Er is geen project geblokkeerd of risicovol.")) },
+  { id: "p_deadline", cat: "projecten", view: "projects", l: ["Which project deadlines are coming up?", "Welke projectdeadlines komen eraan?"],
+    direct: () => { const tot = addDays(30);
+      return vrKop(vrL("Deadline within 30 days or passed", "Deadline binnen 30 dagen of voorbij"),
+        DB.projects.filter((p) => p.status !== "done" && p.deadline && p.deadline <= tot)
+          .sort((a, b) => a.deadline.localeCompare(b.deadline))
+          .map((p) => [p.name, fmtDate(p.deadline), overdue(p.deadline) && vrL("passed", "voorbij")].filter(Boolean).join(" · ")),
+        vrL("No project deadline in the next 30 days.", "Er valt geen projectdeadline in de komende 30 dagen.")); } },
+  { id: "p_mijlpalen", cat: "projecten", view: "goals", l: ["Which milestones are coming up or late?", "Welke mijlpalen komen eraan of zijn te laat?"],
+    direct: () => { const tot = addDays(30);
+      return vrKop(vrL("Milestones within 30 days or late", "Mijlpalen binnen 30 dagen of te laat"),
+        DB.milestones.filter((m) => !m.done && m.due && m.due <= tot).sort((a, b) => a.due.localeCompare(b.due)).map((m) => {
+          const g = DB.goals.find((x) => x.id === m.goalId);
+          return [m.title, g && g.code, fmtDate(m.due), overdue(m.due) && vrL("late", "te laat")].filter(Boolean).join(" · ");
+        }), vrL("No milestone in the next 30 days.", "Er valt geen mijlpaal in de komende 30 dagen.")); } },
+  { id: "p_stand", cat: "projecten", view: "projects", l: ["How are my projects doing?", "Hoe staan mijn projecten ervoor?"],
+    stroom: () => ({ hint: ["project"],
+      prompt: "Hoe staan mijn lopende projecten ervoor? Geef per project in één of twee regels de stand: status, eerstvolgende deadline, open taken en wat er hapert of op iemand wacht. Begin met de projecten die aandacht vragen." }) },
+
+  { id: "u_deze", cat: "uren", view: "hours", l: ["How many hours did I book this week?", "Hoeveel uur heb ik deze week geboekt?"],
+    direct: () => vrUrenTekst(0) },
+  { id: "u_vorige", cat: "uren", view: "hours", l: ["How many hours did I book last week?", "Hoeveel uur heb ik vorige week geboekt?"],
+    direct: () => vrUrenTekst(-1) },
+  { id: "u_boeken", cat: "uren", view: "hours", l: ["Which appointments still need booking?", "Welke afspraken moet ik nog boeken?"],
+    direct: () => vrKop(vrL("Still to book this week", "Deze week nog te boeken"),
+      unbookedMeetings(mondayOf()).map((m) => `${vrDagNaam(String(m.startsAt).slice(0, 10))} ${String(m.startsAt).slice(11, 16)} ${m.title}`),
+      vrL("Every appointment of this week that is over has hours.", "Alle afspraken van deze week die voorbij zijn, hebben uren.")) },
+  { id: "u_planning", cat: "uren", view: "planning", l: ["What is my planning for the next four weeks?", "Wat is mijn planning voor de komende vier weken?"],
+    direct: () => { const ma = mondayOf(), tot = addDays(27, parseD(ma));
+      return vrKop(vrL("Planning, next four weeks", "Planning, komende vier weken"),
+        (DB.planning || []).filter((p) => p.week >= ma && p.week <= tot && (p.clientId || p.engagement || p.hours || p.notes))
+          .sort((a, b) => a.week.localeCompare(b.week)).map((p) => {
+            const c = (DB.clients || []).find((x) => x.id === p.clientId);
+            return [`${vrL("week", "week")} ${isoWeekNo(p.week)}`, c && c.name, engLabel(p.engagement),
+              p.hours ? `${num(p.hours, 1)} ${vrL("hours", "uur")}` : "", lbl(meta(PSTATUS, p.status)[1]), p.notes && truncate(p.notes, 80)]
+              .filter(Boolean).join(" · ");
+          }), vrL("Nothing planned for the next four weeks.", "Er staat niets in je planning voor de komende vier weken.")); } },
+  { id: "u_declaraties", cat: "uren", view: "expenses", l: ["Which expense claims do I still have to submit?", "Welke declaraties moet ik nog indienen?"],
+    direct: () => vrKop(vrL("Still to submit", "Nog indienen"),
+      (DB.expenses || []).filter((x) => x.status === "todo").map((x) => [x.date && fmtDate(x.date), x.description, eur(x.amountCents || 0)].filter(Boolean).join(" · ")),
+      vrL("No claims left to submit.", "Er zijn geen declaraties meer in te dienen.")) },
+
+  { id: "w_focus", cat: "week", l: ["What should I focus on this week?", "Waar moet ik me deze week op richten?"],
+    stroom: () => ({ periode: vrWeek(0),
+      prompt: "Waar moet ik me deze week op richten? Kijk naar wat te laat is, de deadlines van deze week, afspraken die voorbereiding vragen en wat op anderen wacht. Geef hooguit vijf punten, het belangrijkste eerst, elk met de reden in één zin." }) },
+  { id: "w_samenvatting", cat: "week", l: ["Summarise my week", "Vat mijn week samen"],
+    stroom: () => { const [a, b] = vrWeek(0);
+      return { periode: [a, b], hint: ["transcript", "note"],
+        prompt: `Vat mijn week van ${a} t/m ${b} samen: wat ik heb afgerond, welke overleggen er waren en wat daar is besloten, waar mijn uren heen gingen, en wat er nog openstaat voor volgende week.` }; } },
+  { id: "w_nieuws", cat: "week", view: "knowledge", l: ["What is this week's most important news?", "Wat is het belangrijkste nieuws van deze week?"],
+    stroom: () => ({ periode: vrWeek(0), hint: ["news", "webinar"],
+      prompt: "Wat is het belangrijkste nieuws van deze week voor mijn werk? Noem hooguit vijf berichten, elk met in één zin waarom het ertoe doet. Noem ook webinars die eraan komen." }) },
+];
+const vrVasteLijst = () => VR_VAST.filter((v) => !v.view || viewOn(v.view));
+function vrFav() {
+  const db = vrDB();
+  if (!Array.isArray(db.fav)) db.fav = [...VR_FAV_STD];
+  return db.fav;
+}
+
+/* Een vaste vraag stellen. Een directe staat er meteen; de andere gaat de
+   gewone weg, met wat de vraag zelf al weet over periode en soorten. */
+function vrVast(id) {
+  const v = VR_VAST.find((x) => x.id === id);
+  if (!v) return;
+  UI.vrMenu = false;
+  if (!v.direct) {
+    const opt = v.stroom();
+    if (LANG !== "nl") opt.prompt += " Answer in English.";
+    void vrStel(lbl(v.l), { vast: id, ...opt });
+    return;
+  }
+  let a;
+  try { a = v.direct(); } catch (e) { a = tr("vr_direct_fout"); }
+  const nu = new Date().toISOString();
+  vrVoegToe({ id: uid(), q: lbl(v.l), at: nu, answeredAt: nu, status: "done", a, direct: true, gezien: true, vast: id });
+  olBewaar();
+  render();
+}
+
+/* Eerdere vragen, per dag, dichtgeklapt. Het is een naslag en geen gesprek:
+   je ziet de vraag, en het antwoord pas als je erop klikt. */
+function vrLogboek(oud) {
+  if (!oud.length) return "";
+  const dagen = [];
+  oud.forEach((x) => {
+    const d = iso(new Date(x.at)), laatste = dagen[dagen.length - 1];
+    if (laatste && laatste.d === d) laatste.items.push(x); else dagen.push({ d, items: [x] });
+  });
+  const lijf = dagen.map((g) => `<p class="vr-log-dag">${esc(vrDagNaam(g.d))}</p>${g.items.map((x) =>
+    `<details class="vr-log"><summary><span class="xs mut">${esc(clock(x.at))}</span><span>${esc(x.q)}</span></summary>
+      ${x.status === "done" ? `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>` : `<p class="sm2 mut">${esc(tr("vr_failed"))}</p>`}
+      <p class="xs mut" style="margin-top:8px">${vrVoet(x)}</p></details>`).join("")}`).join("") +
+    `<div style="margin-top:12px"><button class="btn sm ghost" data-act="vr-log-clear">${ico("trash", "", 12)} ${
+      esc(tr("vr_log_clear"))}</button></div>`;
+  return card(`${tr("vr_log")} (${oud.length})`, lijf, tr("vr_log_d", VR_LOG_DAGEN), "", { key: "vr-log", closed: true });
 }
 
 function viewAsk() {
   const db = vrDB(), lopend = vrLopend();
+  let bewaar = vrSnoei();
   // Wat je hier ziet, heb je gezien: het getal in het menu gaat eraf.
   if (db.items.some((x) => x.status === "done" && !x.gezien)) {
     db.items.forEach((x) => { if (x.status === "done") x.gezien = true; });
-    olBewaar();
+    bewaar = true;
   }
+  if (bewaar) olBewaar();
   const kan = FS_OK && Boolean(AGENDA_DIR);
-  return pageHead(tr("nav_ask"), tr("vr_sub"), db.items.some((x) => !vrOpen(x))
-      ? `<button class="btn sm ghost" data-act="vr-clear">${ico("trash", "", 12)} ${esc(tr("vr_clear"))}</button>` : "") +
+  const nu = db.items.filter(vrNu), oud = db.items.filter((x) => !vrNu(x));
+  const vast = vrVasteLijst(), sterren = vrFav();
+  const fav = sterren.map((id) => vast.find((v) => v.id === id)).filter(Boolean);
+  // Een vraag via de stroom kan niet als er al een uitstaat of de map ontbreekt.
+  const uit = (v) => (v.direct || (kan && !lopend) ? "" : "disabled");
+  const soort = (v) => ico(v.direct ? "bolt" : "chat", "", 12);
+  const hint = (v) => esc(tr(v.direct ? "vr_soort_direct" : "vr_soort_stroom"));
+
+  const knoppen = `<div class="vr-chips">${fav.map((v) =>
+      `<button class="btn sm outline" type="button" data-act="vr-vast" data-id="${v.id}" title="${hint(v)}" ${uit(v)}>${
+        soort(v)} ${esc(lbl(v.l))}</button>`).join("") || `<span class="xs mut">${esc(tr("vr_geen_fav"))}</span>`}
+    <button class="btn sm ghost" type="button" data-act="vr-menu" aria-expanded="${Boolean(UI.vrMenu)}">${
+      ico(UI.vrMenu ? "chevup" : "chevdown", "", 12)} ${esc(tr("vr_alle"))}</button></div>`;
+  const menu = !UI.vrMenu ? "" : `<div class="vr-menu">
+    <p class="xs mut vr-legenda"><span>${ico("bolt", "", 12)} ${esc(tr("vr_soort_direct"))}</span>
+      <span>${ico("chat", "", 12)} ${esc(tr("vr_soort_stroom"))}</span>
+      <span>${ico("star", "vr-vol", 12)} ${esc(tr("vr_fav_d"))}</span></p>
+    <div class="vr-cats">${VR_CATS.map(([k, naam]) => {
+      const rij = vast.filter((v) => v.cat === k);
+      return rij.length ? `<section><h3 class="vr-cat">${esc(lbl(naam))}</h3><ul class="vr-vl">${rij.map((v) => {
+        const ster = sterren.includes(v.id);
+        return `<li><button class="vr-ster" type="button" data-act="vr-fav" data-id="${v.id}" aria-pressed="${ster}"
+            title="${esc(tr(ster ? "vr_fav_aan" : "vr_fav_uit"))}" aria-label="${esc(`${tr(ster ? "vr_fav_aan" : "vr_fav_uit")}: ${lbl(v.l)}`)}">${
+            ico("star", ster ? "vr-vol" : "", 14)}</button>
+          <button class="vr-v" type="button" data-act="vr-vast" data-id="${v.id}" title="${hint(v)}" ${uit(v)}>${
+            soort(v)}<span>${esc(lbl(v.l))}</span></button></li>`;
+      }).join("")}</ul></section>` : "";
+    }).join("")}</div></div>`;
+
+  return pageHead(tr("nav_ask"), tr("vr_sub"), nu.some((x) => !vrOpen(x))
+      ? `<button class="btn sm ghost" data-act="vr-new" title="${esc(tr("vr_new_d"))}">${ico("plus", "", 12)} ${esc(tr("vr_new"))}</button>` : "") +
     (kan ? "" : `<div style="margin-bottom:14px">${empty(tr("vr_nomap"), tr(FS_OK ? "vr_nomap_d" : "ag_unsupported"),
       FS_OK ? `<button class="btn sm" data-act="agenda-pick">${esc(tr("vr_pick"))}</button>` : "")}</div>`) +
     `<section class="card" style="margin-bottom:20px"><div class="card-b" style="padding:14px">
       <form id="vr-form" class="grid" style="gap:10px">
         <textarea class="inp vr-q" id="vr-q" name="q" rows="2" maxlength="1500" aria-label="${esc(tr("nav_ask"))}"
           placeholder="${esc(tr("vr_ph"))}">${esc(UI.vrDraft || "")}</textarea>
-        ${db.items.length ? "" : `<div class="vr-chips">${["vr_vb_1", "vr_vb_2", "vr_vb_3"].map((k) =>
-          `<button class="btn sm outline" type="button" data-act="vr-voorbeeld" data-v="${esc(tr(k))}">${esc(tr(k))}</button>`).join("")}</div>`}
+        ${knoppen}
+        ${menu}
         <div class="row spread wrap" style="gap:10px;align-items:flex-end">
           <p class="xs mut" style="flex:1;min-width:240px;max-width:78ch;line-height:1.5">${esc(tr("vr_note"))}</p>
           <div class="row" style="gap:6px">
@@ -23692,7 +24051,8 @@ function viewAsk() {
           </div>
         </div>
       </form></div></section>` +
-    (db.items.length ? db.items.map(vrItem).join("") : empty(tr("vr_leeg"), tr("vr_leeg_d")));
+    (nu.length ? nu.map(vrItem).join("") : db.items.length ? "" : empty(tr("vr_leeg"), tr("vr_leeg_d"))) +
+    vrLogboek(oud);
 }
 
 function wireView() {
@@ -24358,25 +24718,33 @@ document.addEventListener("click", (e) => {
     /* assistent */
     case "vr-cancel": void vrAnnuleer(id); break;
     case "vr-copy": void vrKopieer(); break;
-    case "vr-voorbeeld": {
-      UI.vrDraft = el.dataset.v || "";
-      render();
-      const q = $("#vr-q");
-      if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+    case "vr-vast": vrVast(id); break;
+    case "vr-menu": UI.vrMenu = !UI.vrMenu; render(); break;
+    case "vr-fav": {
+      const f = vrFav(), i = f.indexOf(id);
+      if (i >= 0) f.splice(i, 1); else f.push(id);
+      olBewaar(); render();
       break;
     }
     case "vr-retry": {
       const db = vrDB(), x = db.items.find((y) => y.id === id);
       if (!x) break;
       db.items = db.items.filter((y) => y !== x);
-      void vrStel(x.q);
+      if (x.vast) vrVast(x.vast); else void vrStel(x.q);
       break;
     }
-    case "vr-clear": {
+    /* Een nieuw gesprek gooit niets weg: wat er stond gaat naar het logboek,
+       en een volgende vraag begint zonder de vorige als context. */
+    case "vr-new": {
+      vrDB().items.forEach((x) => { if (!vrOpen(x)) x.oud = true; });
+      olBewaar(); render(); toast(tr("vr_new_ok"));
+      break;
+    }
+    case "vr-log-clear": {
       const db = vrDB();
       checkpoint(tr("vr_u"));
-      db.items = db.items.filter(vrOpen);      // een vraag die nog uitstaat, blijft
-      save(); render(); toast(tr("vr_cleared"), true);
+      db.items = db.items.filter(vrNu);        // het gesprek van nu blijft staan
+      save(); render(); toast(tr("vr_log_cleared"), true);
       break;
     }
     /* taken inplannen */

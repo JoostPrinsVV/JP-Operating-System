@@ -641,9 +641,35 @@ Een bestand in `Vragen` kan dus niets in je mail of agenda veranderen.
   kijk dan of de stroom aan staat en of OneDrive op je laptop draait. Is hij
   wel opgepakt, kijk dan in Power Automate of de laatste run rood is.
 
-Je stelt één vraag tegelijk. De laatste drie vragen en antwoorden gaan mee
-met de volgende, zodat een vervolgvraag begrijpt waar het over ging.
-**Gesprek wissen** begint opnieuw.
+Je stelt één vraag tegelijk via de stroom. De laatste drie vragen en
+antwoorden van vandaag gaan mee met de volgende, zodat een vervolgvraag
+begrijpt waar het over ging. **Nieuw gesprek** begint zonder die context; wat
+er stond gaat naar het logboek.
+
+### Vaste vragen
+
+Onder het invoerveld staat **Alle vragen**: een lijst per categorie met de
+vragen die je vaak stelt. Er zijn twee soorten, en het icoon zegt welke.
+
+- **Bliksem: meteen beantwoord door de app.** Lijsten en tellingen, zoals
+  *Wat is te laat?* of *Hoeveel uur heb ik deze week geboekt?*. De app rekent
+  ze zelf uit met dezelfde regels als de pagina waar de gegevens staan. Ze
+  gaan niet door de stroom, kosten geen tegoed en werken ook zonder
+  agendamap.
+- **Tekstballon: via je stroom.** Samenvatten en afwegen, zoals *Wat is er
+  vorige week besloten?* of *Bereid me voor op mijn volgende werkdag*. Zo'n
+  vraag weet zelf welke periode en welke gegevens erbij horen.
+
+Geef een vraag een **ster** en hij staat als knop boven de lijst. Haal de
+ster weg en de knop verdwijnt. Zo kies je zelf welke vragen één klik zijn.
+Een vraag over een tabblad dat je hebt uitgezet, staat niet in de lijst.
+
+### Het logboek
+
+Onderaan de pagina staat het **Logboek**, standaard dichtgeklapt. Daarin
+staan de vragen van eerdere dagen en wat je met **Nieuw gesprek** hebt
+weggelegd, per dag. Klik op een vraag om het antwoord te zien. Na zeven dagen
+verdwijnt een vraag vanzelf; **Logboek legen** doet het meteen.
 
 **Kopieer als prompt** zet dezelfde tekst op je klembord, om zelf in Copilot
 te plakken. Dat werkt ook zonder de stroom.
