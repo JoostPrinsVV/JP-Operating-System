@@ -3040,7 +3040,7 @@ const STR = {
   s_keys:["Keyboard:","Sneltoetsen:"],
   s_k_jump:["jump","springen"], s_k_menu:["menu wider or narrower","menu breder of smaller"],
   s_k_new:["new task","nieuwe taak"], s_k_close:["close","sluiten"],
-  s_k_quick:["quick add","snel toevoegen"], s_k_ask:["assistant","assistent"],
+  s_k_quick:["quick add","snel toevoegen"], s_k_ask:["personal assistant","persoonlijke assistent"],
 
   /* goals / projects */
   g_sub:["Progress blends milestones (×2), linked tasks (×1) and KPI attainment (×2). The year is {0}% gone.",
@@ -4921,7 +4921,9 @@ const STR = {
   h_col_gross:["Gross hours","Uren bruto"], h_col_pause:["Pause (min)","Pauze (min)"],
   h_yes:["Yes","Ja"], h_no:["No","Nee"],
 
-  nav_ask:["Assistant","Assistent"],
+  /* De stroom en de prompt in Power Automate heten nog Assistent, en de
+     bestanden assistent-*.txt: die namen zie je in de app niet. */
+  nav_ask:["Personal Assistant","Persoonlijke Assistent"],
   vr_sub:["Ask a question about your tasks, appointments, meeting reports and planning.",
           "Stel een vraag over je taken, afspraken, verslagen en planning."],
   vr_ph:["e.g. What do I still have to finish this week?","bijv. Wat moet ik deze week nog afmaken?"],
@@ -4971,7 +4973,7 @@ const STR = {
   vr_err_denied:["Your question went nowhere: the browser may not write in your agenda folder.",
                  "Je vraag is niet verstuurd: de browser mag niet schrijven in je agendamap."],
   vr_err_failed:["Writing the question to your agenda folder failed.","De vraag wegschrijven naar je agendamap lukte niet."],
-  vr_binnen:["The assistant's answer is in","Het antwoord van de assistent is binnen"],
+  vr_binnen:["Your personal assistant's answer is in","Het antwoord van je persoonlijke assistent is binnen"],
   vr_st_t:["Working on your answer","Bezig met je antwoord"],
   vr_st_bezig:["Running","Bezig"],
   vr_st_1:["Question placed in your folder","Vraag klaargezet in je map"],
@@ -4993,7 +4995,7 @@ const STR = {
   vr_m_projects:["projects","projecten"], vr_m_goals:["goals","doelen"],
   vr_m_plan:["planning weeks","planningsweken"], vr_m_hours:["weeks of hours","weken uren"],
   vr_m_exp:["expense claims","declaraties"],
-  vr_balk:["Ask the assistant…","Vraag het de assistent…"],
+  vr_balk:["Ask your personal assistant…","Vraag het je persoonlijke assistent…"],
   vr_alle:["All questions","Alle vragen"],
   vr_soort_direct:["Answered by the app straight away","Meteen beantwoord door de app"],
   vr_soort_stroom:["Goes through your flow, takes a few minutes","Gaat via je stroom, duurt een paar minuten"],
@@ -19373,7 +19375,8 @@ const NAV_TELLERS = {
   /* Op de pagina zelf telt hij niet: daar zie je het antwoord al. */
   ask: { n: () => (UI.view === "ask" && !UI.detail ? 0 : vrDB().items.filter((x) => x.status === "done" && !x.gezien).length),
     een: ["1 new answer", "1 nieuw antwoord"], meer: ["{0} new answers", "{0} nieuwe antwoorden"],
-    wat: ["Answers from the assistant you have not seen yet", "Antwoorden van de assistent die je nog niet hebt gezien"] },
+    wat: ["Answers from your personal assistant you have not seen yet",
+          "Antwoorden van je persoonlijke assistent die je nog niet hebt gezien"] },
   goals: { n: () => DB.milestones.filter((m) => !m.done && overdue(m.due)).length,
     een: ["1 milestone past its date", "1 mijlpaal over de datum"], meer: ["{0} milestones past their date", "{0} mijlpalen over de datum"],
     wat: ["Milestones that are not done and past their date", "Mijlpalen die niet af zijn en over hun datum"] },

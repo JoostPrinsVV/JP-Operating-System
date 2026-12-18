@@ -504,10 +504,14 @@ de app en kijk of Outlook meeschuift. Verwijder hem tot slot in de app.
 
 ## De assistent
 
-Op het tabblad **Assistent** stel je een vraag over wat er in de app staat:
+Op het tabblad **Persoonlijke Assistent** stel je een vraag over wat er in de app staat:
 je taken, afspraken, vergaderverslagen, projecten, planning en uren. De app
 heeft zelf geen taalmodel en doet geen netwerkverzoeken. De vraag loopt
 daarom via een stroom, net als een afspraak naar Outlook.
+
+De stroom en de prompt in Power Automate heten kortweg `Assistent`, en de
+antwoordbestanden `assistent-*.txt`. Die namen zie je in de app niet en
+hoeven niet mee te veranderen met de naam van het tabblad.
 
 **Hoe het werkt.** De stroom kan niet in de app kijken, en dat hoeft ook
 niet. De app zoekt zelf uit wat bij je vraag hoort en zet dat, samen met de
@@ -710,14 +714,15 @@ zegt welke.
 Typ je een vaste vraag letterlijk over, dan herkent de app hem: *Wat is te
 laat?* komt dan meteen, zonder de stroom.
 
-**Assistent** staat in het menu direct onder Dashboard. Met de toets **A**
+**Persoonlijke Assistent** staat in het menu direct onder Dashboard. Met de toets **A**
 open je hem vanaf elke pagina, met de cursor in het invoerveld. Dat werkt
 alleen als je nergens aan het typen bent en er geen venster openstaat, net
 als **N** voor snel toevoegen.
 
 Op het dashboard staat tussen het overzicht en **Vandaag** een smalle strook
-**Vraag het de assistent…**. Typ daar je vraag en druk op Enter: de app opent
-Assistent en stelt hem. Enter in een lege strook opent alleen het tabblad.
+**Vraag het je persoonlijke assistent…**. Typ daar je vraag en druk op Enter:
+de app opent het tabblad en stelt hem. Enter in een lege strook opent alleen
+het tabblad.
 
 Geef een vraag een **ster** en hij wordt een favoriet. Je favorieten staan
 als kaarten onder het invoerveld zolang je vandaag nog niets vroeg, en

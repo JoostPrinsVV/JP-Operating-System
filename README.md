@@ -133,7 +133,7 @@ aanwijst en gaan nergens heen.
 Op twee plekken schrijft de app iets weg dat een stroom in Power Automate
 daarna oppakt, steeds als bestand in je eigen agendamap en nooit als
 netwerkverzoek: een afspraak die naar Outlook moet, en een vraag aan de
-**Assistent**. In dat laatste bestand staan je vraag en de gegevens uit de app
+**Persoonlijke Assistent**. In dat laatste bestand staan je vraag en de gegevens uit de app
 die erbij horen (agenda, taken, projecten, planning, uren en wat de
 zoekfunctie bij de vraag vindt; geen mail). De stroom geeft die tekst aan een
 taalmodel binnen je Microsoft 365-omgeving. Stel je geen vragen, dan wordt er
