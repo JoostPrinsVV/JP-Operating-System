@@ -2217,9 +2217,28 @@ html.rail-wide .nav-n{position:static;margin-left:auto;flex:0 0 auto;min-width:1
 
 /* ---- vensters -------------------------------------------------------------
    De kop van elk venster is één vlak in donkerblauw, met de ronde hoek
-   linksonder en de titel in het kopfont. Een venster scrolt zelf als het lang
-   is; de ronde hoek knipt de inhoud mee af. */
+   linksonder en de titel in het kopfont. In een lang venster blijven kop en
+   knoppen staan en scrolt alleen het midden: zo valt de scrollbalk binnen de
+   ronde vorm in plaats van ernaast. */
 dialog{border-radius:var(--hoek-l)}
+dialog.ruim{width:min(680px,calc(100vw - 32px))}
+dialog:has(>#dlg-form){overflow:hidden}
+#dlg-form{display:flex;flex-direction:column;max-height:calc(100vh - 64px);max-height:calc(100dvh - 64px)}
+#dlg-form>.dlg-h,#dlg-form>.dlg-f{flex:none}
+/* position:relative houdt de verborgen keuzevakjes (de werkdagen) binnen het
+   scrollende vak; anders meten ze tegen het venster en schuift dat zelf mee. */
+#dlg-form>.dlg-b{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* Een scrollend vak mag zijn inhoud niet samendrukken. */
+#dlg-form>.dlg-b>*{flex-shrink:0}
+/* De scrollbalk in een venster: een smalle ronde greep zonder baan of pijlen. */
+dialog ::-webkit-scrollbar{width:12px;height:12px}
+dialog ::-webkit-scrollbar-track,dialog ::-webkit-scrollbar-corner{background:transparent}
+dialog ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 22%,transparent);
+  border:3px solid transparent;border-radius:99px;background-clip:content-box}
+dialog ::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 42%,transparent)}
+@supports not selector(::-webkit-scrollbar){
+  dialog *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 30%,transparent) transparent}
+}
 .dlg-h{position:relative;overflow:hidden;background:var(--navy);color:#fff;border-bottom:0;
   border-radius:0 0 0 30px;padding:20px 60px 22px 24px}
 .dlg-t{position:relative;font-family:var(--font-display);font-weight:800;font-size:23px;
@@ -2230,18 +2249,16 @@ dialog{border-radius:var(--hoek-l)}
 .dlg-x:hover{background:rgba(255,255,255,.18);color:#fff}
 .dlg-x:focus-visible{outline-color:#fff}
 .dlg-b{padding:18px 24px}
-.dlg-f{padding:14px 24px 20px;border-top:0}
+.dlg-f{padding:14px 24px 20px;border-top:1px solid var(--border)}
 /* Een bestaande taak opent als paneel vanaf rechts, over de volle hoogte: de
    samenvatting en het formulier zijn samen lang, en zo blijft de lijst waar je
    vandaan komt ernaast in beeld. Een nieuwe taak is een gewoon venster in het
    midden. */
 dialog.paneel{margin:0 0 0 auto;width:min(560px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;
   border-radius:28px 0 0 28px;animation:paneel-in var(--t-slow) var(--ease)}
-dialog.paneel form{min-height:100%;display:flex;flex-direction:column}
+dialog.paneel #dlg-form{height:100dvh;max-height:100dvh}
 dialog.paneel .dlg-h{border-radius:0 0 0 40px;padding-top:24px}
-dialog.paneel .dlg-b{flex:1 1 auto;overflow:visible}
-dialog.paneel .dlg-f{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);
-  padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+dialog.paneel .dlg-f{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 /* Achter een paneel blijft de pagina leesbaar: gedimd, niet vervaagd. */
 dialog.paneel::backdrop{background:rgba(16,29,79,.3);backdrop-filter:none}
 @keyframes paneel-in{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
@@ -18708,7 +18725,9 @@ function openDialog({ title, desc = "", body, submit = "Save", del = null, onSub
   // Welke afspraak er in het venster staat, zet meetingPeek zelf weer neer.
   delete dlg.dataset.peek;
   // Een venster dat een hele pagina samenvat heeft meer breedte nodig.
-  dlg.classList.toggle("wide", Boolean(wide));
+  // "ruim" zit tussen een gewoon en een breed venster in.
+  dlg.classList.toggle("wide", Boolean(wide) && wide !== "ruim");
+  dlg.classList.toggle("ruim", wide === "ruim");
   // Een paneel vanaf rechts in plaats van een venster in het midden.
   dlg.classList.toggle("paneel", Boolean(side));
   dlg.innerHTML = `<form id="dlg-form" method="dialog">
@@ -19096,7 +19115,7 @@ function quickDialog(begin = "") {
   if (!viewOn("tasks")) return;
   onSubmitFn = null; onDeleteFn = null;
   if (dlg.open) dlg.close();
-  dlg.classList.remove("wide", "paneel");
+  dlg.classList.remove("wide", "ruim", "paneel");
   delete dlg.dataset.peek;
   dlg.innerHTML = `<div class="jmp-h qa-h">
       ${ico("bolt", "", 17)}
@@ -19278,7 +19297,7 @@ function taskDialog(task, defaults = {}) {
     title: task ? t.title : tr("dl_task_new"),
     tag: task ? lbl(meta(STATUSES, t.status)[1]) : "",
     desc: task && proj ? [proj.name, sub && sub.name].filter(Boolean).join(" · ") : tr("dl_task_d"),
-    side: Boolean(task),
+    side: Boolean(task), wide: task ? false : "ruim",
     submit: task ? tr("dl_save_changes") : tr("dl_create_task"),
     delLabel: task ? tr("conf_del_task") : "",
     del: task ? () => {
@@ -22704,7 +22723,7 @@ function jumpDialog() {
   onSubmitFn = null; onDeleteFn = null;
   if (dlg.open) dlg.close();
   // Wat het vorige venster achterliet, hoort niet bij de zoekbalk.
-  dlg.classList.remove("wide", "paneel");
+  dlg.classList.remove("wide", "ruim", "paneel");
   delete dlg.dataset.peek;
   dlg.innerHTML = `<div class="jmp-h zk-h">
       ${ico("search", "ico mut", 17)}
