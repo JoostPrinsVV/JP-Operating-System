@@ -65,11 +65,11 @@ de browser, en die is gebonden aan het webadres. Een nieuwe URL betekent dus
 een lege app — je oude gegevens zijn niet weg, maar staan op het oude adres.
 
 1. Open de app op het **oude** adres.
-2. **Instellingen → Back-up downloaden**. Je krijgt een `.json`-bestand met
+2. **Instellingen → Je gegevens → Back-up downloaden**. Je krijgt een `.json`-bestand met
    alles erin: alle tabbladen, je instellingen, de indeling van je dashboard,
    je taal en je thema.
 3. Open de **nieuwe** URL.
-4. **Instellingen → Back-up terugzetten**, kies dat bestand, bevestig.
+4. **Instellingen → Je gegevens → Back-up terugzetten**, kies dat bestand, bevestig.
 
 Hetzelfde geldt andersom: de app op je telefoon en die op je laptop zijn twee
 aparte werkruimtes. Er is geen synchronisatie; het back-upbestand is de manier
@@ -77,7 +77,7 @@ om iets over te zetten.
 
 ### Automatisch
 
-**Instellingen → Automatische back-up naar een map.** Wijs een map aan — in
+**Instellingen → Je gegevens → Automatische back-up naar een map.** Wijs een map aan — in
 OneDrive is het nuttigst — en de app zet daar elke werkdag om 17:00 een kopie
 van de hele werkruimte neer, met de laatste veertien bewaard. Was de laptop op
 dat moment dicht, dan gebeurt het bij het eerstvolgende openen.

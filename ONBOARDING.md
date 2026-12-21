@@ -56,13 +56,13 @@ losse werkruimte maakt.
 
 ### 1.3 Je profiel invullen
 
-**Instellingen → Profiel**: naam, functie, organisatie.
+**Instellingen → Algemeen → Profiel**: naam, functie, organisatie.
 
 Vul je naam volledig in zoals Copilot hem zal schrijven. De app gebruikt die
 naam om te bepalen welke actie uit een vergaderverslag voor jou is en welke
 voor iemand anders. Staat hij er niet, dan komt alles op jouw bord.
 
-Loop meteen ook **Instellingen → Werkpatroon** langs: werkdagen en fte. Daar
+Loop meteen ook **Instellingen → Algemeen → Werkweek** langs: werkdagen en fte. Daar
 hangt je capaciteitsberekening aan.
 
 ### 1.4 De automatische back-up aanzetten
@@ -70,7 +70,7 @@ hangt je capaciteitsberekening aan.
 Er is geen server, dus alles staat in de opslag van deze ene browser op deze
 ene laptop. Zet dit meteen goed; het is de enige echte zwakte in de opzet.
 
-**Instellingen → Automatische back-up naar een map → Map kiezen.** Maak in je
+**Instellingen → Je gegevens → Automatische back-up naar een map → Map kiezen.** Maak in je
 OneDrive een map `/AI operating system/Back-ups` en wijs die aan. De browser
 vraagt eenmalig toestemming om erin te schrijven.
 
@@ -853,6 +853,16 @@ afgesproken formaat verschuift.
 in de bijbehorende stroom. Verandert er één letter, dan vindt de stroom niets
 en meldt hij geen fout — hij doet gewoon niets.
 
+Dezelfde vijf prompts staan in de app, onder **Instellingen →
+Copilot-instructies**: per prompt wanneer hij loopt, het onderwerp van de
+mail, de tekst om te kopiëren, wat de stroom ermee doet en wanneer er voor
+het laatst een bestand binnenkwam. De tekst van de taken- en de nieuwsprompt
+staat daar en hieronder; pas je de een aan, pas dan ook de ander aan (in
+`index.html` zijn dat `CP_TAKEN_TEKST` en `CP_NIEUWS_TEKST`). De tekst van
+de briefing en de vergaderverslagen staat alleen in Copilot: plak hem in de
+app onder de prompt, dan bewaart de app hem in je werkruimte en zit hij in je
+back-up.
+
 Die onderwerpregels mogen blijven zoals ze zijn, ook al staat er "Joost OS" in.
 Ze zijn een afspraak tussen Copilot en de stroom, en niemand ziet ze.
 
@@ -1076,7 +1086,7 @@ weggeschreven.
 | De app ziet de map niet meer | De browser is de toestemming vergeten; kies de map opnieuw |
 | Een vergaderverslag komt leeg binnen | Copilot heeft andere kopjes gebruikt dan de prompt vraagt |
 | Van een overleg van iemand anders komt nooit een verslag | Copilot kan niet bij de transcriptie als je geen organisator bent. Laat het transcript toesturen, laat Copilot het samenvatten en plak dat via **Transcripties → Verslag toevoegen**. De knop *Copilot-prompt kopiëren* in dat venster geeft de juiste prompt |
-| Alle acties staan op jou | Je naam staat niet in **Instellingen → Profiel** |
+| Alle acties staan op jou | Je naam staat niet in **Instellingen → Algemeen → Profiel** |
 | Webinars uit je nieuwsbrieven verschijnen niet op de Agenda | De nieuwsprompt slaat ze nog over. Haal "webinar-uitnodigingen" uit het lijstje *Sla over* en zet het stuk over events erin (Deel 4) |
 | Een afspraak of webinar blijft op *Wacht op je stroom* staan | De stroom *Afspraken naar Outlook* staat uit, kijkt naar een andere map dan `/AI operating system/Agenda/Naar Outlook`, of OneDrive draait niet op je laptop. Is de laatste run rood, kijk dan welke stap faalde |
 | Een afspraak blijft op *Opgepakt door je stroom* staan | De stap `Bevestiging` schrijft niet naar `/AI operating system/Agenda`, of de bestandsnaam komt niet uit `receipt` |

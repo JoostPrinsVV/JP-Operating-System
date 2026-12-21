@@ -311,6 +311,64 @@ html.rail-wide .rail-toggle{justify-content:flex-start;padding:8px 11px}
   background:var(--navy);color:var(--navy-ink)}
 .rd-pre{white-space:pre-wrap;font-size:11.5px;line-height:1.5;padding:10px 12px;border-radius:9px;
   background:var(--surface-2);max-height:260px;overflow:auto;margin:0}
+/* Instellingen: links het menu met de onderdelen, rechts de kaarten. */
+.set{display:grid;grid-template-columns:236px minmax(0,1fr);gap:22px;align-items:start}
+.set-nav{display:grid;gap:2px;position:sticky;top:76px}
+.set-tab{position:relative;display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;
+  padding:10px 12px 10px 18px;border:1px solid transparent;border-radius:12px;background:none;
+  color:var(--ink-2);cursor:pointer;font:inherit}
+.set-tab svg{flex:0 0 auto;margin-top:1px}
+.set-tab:hover{background:var(--surface-3);color:var(--ink)}
+.set-tab[aria-current="page"]{background:var(--surface);border-color:var(--border);color:var(--ink)}
+.set-tab[aria-current="page"]::before{content:"";position:absolute;left:7px;top:11px;bottom:11px;width:4px;
+  border-radius:var(--r-pill);background:var(--accent)}
+.set-tab-tx{min-width:0;display:grid;gap:2px}
+.set-tab-t{font-size:13px;font-weight:600;letter-spacing:-.01em}
+.set-tab-d{font-size:11px;line-height:1.4;color:var(--ink-3)}
+.set-pane{min-width:0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);max-width:940px}
+/* Copilot-instructies: drie stappen naast elkaar, en per prompt een rij die openklapt. */
+.cp-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.cp-flow li{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--surface-2)}
+.cp-lijst{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cp-item{border:1px solid var(--border);border-radius:12px;min-width:0}
+.cp-kop{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 14px;border:0;
+  background:none;color:inherit;cursor:pointer;font:inherit;border-radius:12px}
+.cp-kop:hover{background:var(--surface-2)}
+.cp-ico{flex:0 0 32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  background:var(--surface-2);color:var(--accent-text)}
+.cp-kop:hover .cp-ico{background:var(--surface-3)}
+.cp-kop-tx{min-width:0;flex:1;display:grid;gap:2px}
+.cp-naam{font-size:13.5px;font-weight:600;letter-spacing:-.012em}
+.cp-sub{font-size:11.5px;color:var(--ink-2);line-height:1.4}
+.cp-laatst{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.cp-body{padding:4px 16px 16px 58px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);min-width:0}
+.cp-feiten{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 18px;margin:0}
+.cp-feiten dt{font-size:11px;color:var(--ink-3);margin-bottom:3px}
+.cp-feiten dd{margin:0;font-size:12.5px;line-height:1.45}
+.cp-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;padding:2px 7px;
+  border-radius:6px;background:var(--surface-2)}
+.cp-h{font-size:12.5px;font-weight:600;margin:0 0 6px}
+.cp-eigen{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:var(--r-pill);margin-left:6px;
+  background:var(--surface-2);color:var(--accent-text)}
+.cp-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:11.5px;line-height:1.55;
+  padding:11px 13px;border-radius:10px;background:var(--surface-2);max-height:320px;overflow:auto;margin:0}
+@media (max-width:900px){
+  .set{grid-template-columns:minmax(0,1fr);gap:12px}
+  .set-nav{position:static;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .set-nav::-webkit-scrollbar{display:none}
+  .set-tab{flex:0 0 auto;width:auto;align-items:center;gap:7px;padding:7px 14px;border-radius:var(--r-pill);
+    border-color:var(--border);background:var(--surface)}
+  .set-tab svg{margin-top:0}
+  .set-tab[aria-current="page"]{background:var(--navy);border-color:var(--navy);color:var(--navy-ink)}
+  .set-tab[aria-current="page"]::before{display:none}
+  .set-tab-d{display:none}
+  .set-pane{max-width:none}
+}
+@media (max-width:700px){
+  .cp-flow{grid-template-columns:minmax(0,1fr)}
+  .cp-body{padding-left:14px}
+  .cp-laatst{display:none}
+}
 /* De besluitenlog: datum links, besluit in het midden, knoppen rechts. */
 .bsl-lijst{list-style:none;margin:0;padding:0}
 .bsl-r{display:flex;gap:12px;align-items:flex-start;padding:9px 2px;border-top:1px solid var(--border)}
@@ -3004,9 +3062,66 @@ const STR = {
             "Zet dezelfde klant en opdracht op een aantal opeenvolgende weken."],
   p_planned:["{0} weeks planned","{0} weken ingepland"], p_updated:["Week updated","Week bijgewerkt"],
 
+  /* instellingen: Copilot-instructies */
+  cp_how:["How it works","Zo werkt het"],
+  cp_how_d:["From a scheduled prompt to a card in the app, in three steps.","Van een geplande prompt naar een kaart in de app, in drie stappen."],
+  cp_f1_t:["Copilot runs the prompt","Copilot draait de prompt"],
+  cp_f1_d:["On the days and at the time you chose. The result goes into a draft mail to yourself, with a fixed subject.",
+           "Op de dagen en het tijdstip die je koos. Het resultaat komt in een conceptmail aan jezelf, met een vast onderwerp."],
+  cp_f2_t:["A flow picks up the draft","Een stroom pakt de mail op"],
+  cp_f2_d:["Power Automate finds the draft by its subject and writes a file to your agenda folder in OneDrive.",
+           "Power Automate vindt de conceptmail aan het onderwerp en schrijft een bestand in je agendamap in OneDrive."],
+  cp_f3_t:["The app reads the file","De app leest het bestand"],
+  cp_f3_d:["When you open the app and when you click Refresh.","Bij het openen van de app en als je op Vernieuwen klikt."],
+  cp_plan_t:["Scheduling a prompt in Copilot","Een prompt inplannen in Copilot"],
+  cp_plan_1:["Open Copilot Chat, paste the prompt and send it once.","Open Copilot Chat, plak de prompt en verstuur hem één keer."],
+  cp_plan_2:["Hover over your message and choose **Schedule this prompt**.","Wijs je bericht aan en kies **Deze prompt plannen** (Schedule this prompt)."],
+  cp_plan_3:["Choose the days and the time shown with the prompt below, and save.","Kies de dagen en het tijdstip die hieronder bij de prompt staan, en sla op."],
+  cp_plan_4:["The subject of the draft mail must match the subject filter in the flow **letter for letter**. If one letter differs, the flow finds nothing and reports no error.",
+             "Het onderwerp van de conceptmail moet **letter voor letter** gelijk zijn aan het onderwerpfilter in de stroom. Verschilt er één letter, dan vindt de stroom niets en meldt hij geen fout."],
+  cp_plan_5:["A schedule can run out. If nothing comes in any more, check in Copilot whether your scheduled prompt is still active.",
+             "Een planning kan aflopen. Komt er niets meer binnen, kijk dan in Copilot of je geplande prompt nog actief is."],
+  cp_map_0:["Link your agenda folder (Agenda → folder icon) to see here when a file last came in.",
+            "Koppel je agendamap (Agenda → mapicoon) om hier te zien wanneer er voor het laatst een bestand binnenkwam."],
+  cp_sched:["Scheduled prompts","Geplande prompts"],
+  cp_sched_d:["Five prompts feed the app. Click one for the text, the schedule and the flow that goes with it.",
+              "Vijf prompts voeden de app. Klik er een aan voor de tekst, de planning en de stroom die erbij hoort."],
+  cp_los:["Other prompts","Overige prompts"],
+  cp_los_d:["Not scheduled, but in use with the app.","Niet gepland, wel in gebruik bij de app."],
+  cp_wanneer:["When","Wanneer"],
+  cp_onderwerp:["Subject of the mail","Onderwerp van de mail"],
+  cp_onderwerp_0:["The same as the subject filter in your flow","Gelijk aan het onderwerpfilter in je stroom"],
+  cp_bestand:["File in the folder","Bestand in de map"],
+  cp_laatst:["Last file","Laatste bestand"],
+  cp_laatst_0:["not read yet","nog niet ingelezen"],
+  cp_map_kort:["agenda folder not linked","agendamap niet gekoppeld"],
+  cp_geen_bestand:["no file yet","nog geen bestand"],
+  cp_prompt:["The prompt","De prompt"],
+  cp_eigen:["your version","eigen versie"],
+  cp_eigen_l:["Your prompt text","Je prompttekst"],
+  cp_copy:["Copy","Kopiëren"],
+  cp_edit:["Edit","Aanpassen"],
+  cp_paste:["Paste your prompt","Je prompt plakken"],
+  cp_reset:["Back to the default","Terug naar standaard"],
+  cp_reset_ok:["Default text restored","Standaardtekst teruggezet"],
+  cp_weg:["Remove my text","Mijn tekst verwijderen"],
+  cp_weg_ok:["Text removed","Tekst verwijderd"],
+  cp_leeg:["The text of this prompt is only in Copilot. Paste it here once, then you have it at hand and it is in your backup.",
+           "De tekst van deze prompt staat alleen in Copilot. Plak hem hier één keer, dan heb je hem bij de hand en zit hij in je back-up."],
+  cp_formaat:["What the app expects","Wat de app verwacht"],
+  cp_stroom:["The flow in Power Automate","De stroom in Power Automate"],
+  cp_open_tab:["Open {0}","Open {0}"],
+  cp_copied:["Copied","Gekopieerd"],
+  cp_saved:["Prompt saved","Prompt bewaard"],
+  cp_edit_d:["Your version replaces the default text here. Nothing changes in Copilot itself.",
+             "Je versie vervangt hier de standaardtekst. In Copilot zelf verandert er niets."],
+  cp_edit_d0:["Paste the prompt as it is in Copilot. Nothing changes in Copilot itself.",
+              "Plak de prompt zoals hij in Copilot staat. In Copilot zelf verandert er niets."],
+  cp_edit_ph:["Paste the prompt from Copilot here","Plak hier de prompt uit Copilot"],
+
   /* settings */
-  s_sub:["Your profile, capacity and how work is scored.",
-         "Je profiel, capaciteit en hoe werk gescoord wordt."],
+  s_sub:["Your profile, display, notifications, Copilot instructions and data.",
+         "Je profiel, weergave, meldingen, Copilot-instructies en gegevens."],
   s_profile:["Profile","Profiel"], s_name:["Full name","Naam"], s_role:["Role","Functie"],
   s_org:["Organisation","Organisatie"], s_cap:["Hours per week (capacity)","Uren per week (capaciteit)"],
   s_cap_d:["What the overload check compares committed hours against.",
@@ -3032,7 +3147,7 @@ const STR = {
                "Alles staat in de lokale opslag van deze browser — het verlaat je machine niet en wordt niet gesynchroniseerd tussen apparaten of browsers. Bewaar een export als de gegevens ertoe doen."],
   s_export:["Show export","Export tonen"], s_import:["Import","Importeren"],
   s_reset:["Empty the workspace","Werkruimte leegmaken"],
-  s_counts:["{0} tasks · {1} projects · {2} ideas · {3} meetings · {4} study sessions",
+  s_totals:["{0} tasks · {1} projects · {2} ideas · {3} meetings · {4} study sessions",
             "{0} taken · {1} projecten · {2} ideeën · {3} overleggen · {4} studiesessies"],
   s_about:["About this build","Over deze versie"],
   s_about_d:["The standalone build of My Intelligent Workspace: one HTML file, no server, no network. The priority scorer and the goal-progress maths are the same as in the full app — the AI Chief of Staff is the part that needs a server, so here the weekly review is computed from your data instead of written by a model.",
@@ -6378,6 +6493,7 @@ try {
   if (s.prjView === "bord" || s.prjView === "tegels") UI.prjView = s.prjView;
   if (typeof s.nwsSort === "string") UI.nwsSort = s.nwsSort;
   if (s.nwsDicht === true) UI.nwsDicht = true;
+  if (typeof s.setTab === "string") UI.setTab = s.setTab;
 } catch (e) { /* ignore */ }
 const saveUI = () => {
   try {
@@ -6385,7 +6501,7 @@ const saveUI = () => {
       view: UI.view, taskView2: UI.taskView, meetView: UI.meetView, pastOpen: UI.pastOpen,
       trDicht: UI.trDicht, trMineDicht: UI.trMineDicht, nwsDicht: UI.nwsDicht, tlDicht: UI.tlDicht, fold: UI.fold, agShow: UI.agShow,
       dbVerderOpen: UI.dbVerderOpen || [], dbVerderModus: UI.dbVerderModus || 1, ppView: UI.ppView || "overzicht", nwsSort: UI.nwsSort || "new",
-      prjView: UI.prjView || "tegels" }));
+      prjView: UI.prjView || "tegels", setTab: UI.setTab || "algemeen" }));
   }
   catch (e) { /* ignore */ }
 };
@@ -14629,20 +14745,387 @@ function muWord(ym) {
 }
 
 /* ---- settings ---------------------------------------------------------- */
+/* ---- instellingen: de onderdelen -------------------------------------------
+   Links een menu met zes onderdelen, rechts de kaarten van het gekozen
+   onderdeel. Zo staat er nooit meer dan een handvol kaarten tegelijk, en
+   vind je iets terug aan de naam van het onderdeel in plaats van door te
+   scrollen. Welk onderdeel je het laatst open had, wordt onthouden. Op een
+   smal scherm wordt het menu een rij knoppen boven de inhoud. */
+const SET_TABS = [
+  ["algemeen",  ["General","Algemeen"], "users",
+    ["Language, profile and working week","Taal, profiel en werkweek"]],
+  ["weergave",  ["Display","Weergave"], "dashboard",
+    ["Week view, tabs and numbers in the menu","Weekweergave, tabbladen en getallen in het menu"]],
+  ["meldingen", ["Notifications","Meldingen"], "bell",
+    ["Reminders, timer and sound","Herinneringen, timer en geluid"]],
+  ["copilot",   ["Copilot instructions","Copilot-instructies"], "sparkle",
+    ["Scheduled prompts and how to set them up","Geplande prompts en hoe je ze instelt"]],
+  ["gegevens",  ["Your data","Je gegevens"], "download",
+    ["Backup, export and restore","Back-up, export en herstel"]],
+  ["over",      ["About","Over"], "bulb",
+    ["Priority score, shortcuts and version","Prioriteitsscore, sneltoetsen en versie"]],
+];
+const setTab = () => (SET_TABS.some(([k]) => k === UI.setTab) ? UI.setTab : "algemeen");
+const setNav = (tab) => `<nav class="set-nav" aria-label="${esc(tr("nav_settings"))}">
+  ${SET_TABS.map(([k, naam, icoon, wat]) => `<button type="button" class="set-tab" data-act="set-tab" data-v="${k}"
+    ${k === tab ? 'aria-current="page"' : ""}>${ico(icoon, "", 16)}
+    <span class="set-tab-tx"><span class="set-tab-t">${esc(lbl(naam))}</span>
+      <span class="set-tab-d">${esc(lbl(wat))}</span></span></button>`).join("")}
+</nav>`;
+
+/* ---- Copilot-instructies ---------------------------------------------------
+   De app leeft van vijf geplande prompts in Copilot. Elke prompt zet een
+   conceptmail klaar, een stroom maakt daar een bestand van, en de app leest
+   dat bestand. Hier staan ze bij elkaar: wanneer ze lopen, welk onderwerp de
+   mail moet hebben, de tekst zelf en wat de stroom ermee doet.
+
+   De teksten van de taken- en de nieuwsprompt staan ook in ONBOARDING.md;
+   pas je de een aan, pas dan ook de ander aan. De radarprompt wordt uit je
+   projecten opgebouwd (radarPrompt). Van de briefing en de verslagen staat
+   de tekst alleen in Copilot: die plak je hier zelf, en dan bewaart de app
+   hem in je profiel. */
+const CP_TAKEN_TEKST = [
+  "Analyseer mijn mailbox (ontvangen én verzonden), mijn Teams-chats en mijn Teams-kanaalberichten van de afgelopen 30 dagen.",
+  "",
+  "Zoek naar dingen die waarschijnlijk nog openstaan en die niet op een takenlijst staan:",
+  "- toezeggingen die ik zelf heb gedaan (\"ik stuur je\", \"ik kom erop terug\", \"ik regel het\")",
+  "- vragen aan mij die ik niet of alleen met een tussenantwoord heb beantwoord",
+  "- afspraken met een datum die inmiddels is gepasseerd",
+  "- draden die middenin stilvielen zonder afronding",
+  "",
+  "Laat weg: dingen die aantoonbaar zijn afgerond, nieuwsbrieven, automatische meldingen, vergaderuitnodigingen en accepteer/afwijsberichten.",
+  "",
+  "Schrijf per punt exact dit formaat, zonder opsommingstekens, zonder kopjes, zonder inleiding of afsluiting:",
+  "",
+  "TAAK: <één zin, wat er concreet moet gebeuren>",
+  "Waarom: <waarom dit nog open lijkt te staan, met datum>",
+  "Bron: <van wie en wanneer, bijvoorbeeld: mail Sam de Vries, 12-09>",
+  "",
+  "Maximaal 15 punten, de meest waarschijnlijke eerst. Zijn er geen punten, schrijf dan alleen: GEEN.",
+  "",
+  "Zet dit in een conceptmail aan mezelf met als onderwerp exact: Joost OS taken",
+].join("\n");
+const CP_NIEUWS_TEKST = [
+  "Zoek in mijn mailbox naar e-mails van de afgelopen 3 dagen van deze nieuwsbrieven: The Rundown AI, Ben's Bites, Import AI, The Batch, Every, One Useful Thing, Last Week in AI, AI-report, Dharmesh (simple AI). Neem ook andere nieuwsbrieven over AI mee die je in die periode tegenkomt.",
+  "",
+  "Beoordeel eerst per mail of hij inhoudelijk iets toevoegt. Sla over:",
+  "- reclame, aanbiedingen en wervingsmails (webinars en events komen hieronder apart aan bod)",
+  "- mails die alleen naar een betaalde versie verwijzen zonder zelf inhoud te geven",
+  "- dubbele berichten over hetzelfde onderwerp: kies dan de uitgebreidste",
+  "- alles wat niet over AI gaat",
+  "",
+  "Haal uit wat overblijft de losse onderwerpen. Eén onderwerp is één item, ook als er in één nieuwsbrief vijf onderwerpen staan. Staat hetzelfde onderwerp in meerdere nieuwsbrieven, maak er dan één item van en noem beide bronnen.",
+  "",
+  "Beoordeel per onderwerp of het ertoe doet voor een AI-rol binnen Audit & Assurance bij een middelgroot accountantskantoor. Generiek AI niews kan ook waardevol zijn, ik wil namelijk goed op de hoogte blijven van recente ontwikkelingen. Laat weg wat alleen voor consumenten, ontwikkelaars of durfkapitaal interessant is. Houd maximaal 10-15 items over, de belangrijkste eerst.",
+  "",
+  "Schrijf per item exact dit formaat, zonder opsommingstekens, zonder kopjes, zonder inleiding of afsluiting:",
+  "",
+  "NIEUWS: <de kop, één zin, concreet>",
+  "Wat: <maximaal 10 zinnen over wat er feitelijk is gebeurd of aangekondigd>",
+  "Waarom: <maximaal 10 zinnen: wat dit betekent voor controleteams of voor mijn AI-rol. Wees concreet; schrijf niet \"dit is interessant\". Maar geef ook aan als het niet per se interessant is voor audit, maar mogelijk wel als basiskennis AI die relevant kan zijn>",
+  "Pijler: <één van: Kwaliteit, Adoptie, Waarde, Innovatie>",
+  "Bron: <naam van de nieuwsbrief>, <datum van de mail als dd-mm-jjjj>",
+  "Link: <de URL naar het oorspronkelijke bericht, of leeg als die er niet is>",
+  "",
+  "Kijk daarnaast in al deze mails, ook in de mails die je hierboven overslaat, naar aankondigingen van webinars, livestreams en events over AI die nog moeten plaatsvinden. Schrijf per event, na de nieuwsitems, exact dit formaat:",
+  "",
+  "NIEUWS: <de naam van het webinar of event>",
+  "Soort: <Webinar, Livestream of Event>",
+  "Datum: <dd-mm-jjjj>",
+  "Tijd: <begintijd>-<eindtijd> <tijdzone zoals in de mail, bijvoorbeeld ET of CET>",
+  "Locatie: <Online, of de plaats>",
+  "Link: <de link om je aan te melden of deel te nemen, of leeg>",
+  "Wat: <één zin waar het over gaat>",
+  "Bron: <naam van de nieuwsbrief>, <datum van de mail als dd-mm-jjjj>",
+  "",
+  "Neem de tijd en de tijdzone over zoals ze in de mail staan; reken ze niet om. Staat er geen eindtijd, laat die dan weg. Wordt hetzelfde event in meerdere mails aangekondigd, noem het dan één keer. Sla events over die al voorbij zijn.",
+  "",
+  "Uiteindelijk heb je dus een overzicht van al het relevante AI nieuws van de afgelopen 3 dagen, met daaronder de webinars en events die eraan komen, overzichtelijk, duidelijk, compleet en in een vaste structuur voor mij klaar staan.",
+  "",
+  "Is er geen nieuws en geen event, schrijf dan alleen: NIET RELEVANT.",
+  "",
+  "Zet dit in een conceptmail aan mezelf met als onderwerp exact: Joost OS AI nieuws",
+].join("\n");
+const CP_BRIEF_EXTRA = [
+  "Neem naast de afspraken van vandaag ook die van de eerstvolgende werkdag mee (op vrijdag is dat maandag), in hetzelfde formaat en met hun eigen datum in de kopregel.",
+  "",
+  "Is een afspraak op een andere locatie dan mijn kantoor, schrijf dan onder Voorbereiding een aparte zin die begint met \"Reistijd:\", met de geschatte reistijd en het uiterste tijdstip van vertrek. Is er geen reis nodig, laat die zin dan weg.",
+].join("\n");
+const CP_BRIEF_FORMAAT = [
+  "2026-12-21 09:30 Titel van de afspraak",
+  "Doel: …",
+  "Ontwikkelingen: …",
+  "Open vragen: …",
+  "Voorbereiding: …",
+  "Voorgestelde taken:",
+  "- …",
+].join("\n");
+const CP_TR_FORMAAT = [
+  "2026-12-21 09:30 Titel van de afspraak",
+  "Samenvatting: …",
+  "Besluiten: …",
+  "Acties:",
+  "- Naam: wat die persoon gaat doen",
+  "- wat je zelf gaat doen, zonder naam ervoor",
+  "Link: https://… (mag ontbreken)",
+].join("\n");
+
+const CP_PROMPTS = [
+  { id: "briefing", icoon: "meetings", view: "meetings",
+    naam: ["Briefing per appointment","Briefing per afspraak"],
+    wat: ["A short preparation for each appointment: purpose, developments, open questions and suggested tasks. You see it on the dashboard under From your meetings, in the day briefing and with the appointment itself.",
+          "Per afspraak een korte voorbereiding: doel, ontwikkelingen, open vragen en voorgestelde taken. Je ziet het op het dashboard bij Uit je overleggen, in de dagbriefing en bij de afspraak zelf."],
+    wanneer: ["Every working day, in the morning","Elke werkdag, ’s ochtends"],
+    onderwerp: "", bestand: "briefing-….json", patroon: /^briefing-.*\.json$/i,
+    tekst: "",
+    formaat: CP_BRIEF_FORMAAT,
+    formaatUitleg: ["Each appointment starts with a line holding the date, the time and the title. The app matches on that line, so the date has to be written as year-month-day. The headings may be worded a little differently.",
+                    "Elke afspraak begint met een regel met de datum, de tijd en de titel. Daarop koppelt de app het stuk aan de afspraak, dus de datum moet als jaar-maand-dag geschreven zijn. De kopjes mogen iets anders heten."],
+    extra: {
+      titel: ["Two lines that make it more reliable","Twee regels die het betrouwbaarder maken"],
+      uitleg: ["Add them to your prompt. With the first one the app also shows the preparation for the next working day; with the second one it recognises travel time.",
+               "Zet ze in je prompt. Met de eerste toont de app ook de voorbereiding voor de volgende werkdag; met de tweede herkent hij reistijd."],
+      tekst: CP_BRIEF_EXTRA },
+    stroom: ["Your briefing flow runs after the prompt, cuts the draft mail into one piece per appointment and writes the file.",
+             "Je briefingstroom loopt na de prompt, knipt de conceptmail in een stuk per afspraak en schrijft het bestand."] },
+  { id: "transcript", icoon: "mic", view: "transcripts",
+    naam: ["Meeting reports of the day","Vergaderverslagen van die dag"],
+    wat: ["For each meeting with a transcript: a summary, the decisions and the actions. You see them on Transcripts, where you turn an action into a task.",
+          "Per overleg met een transcriptie: een samenvatting, de besluiten en de acties. Je ziet ze op Transcripties, waar je van een actie een taak maakt."],
+    wanneer: ["Every working day, in the evening","Elke werkdag, ’s avonds"],
+    onderwerp: "", bestand: "transcript-….json", patroon: /^transcript.*\.json$/i,
+    tekst: "",
+    formaat: CP_TR_FORMAAT,
+    formaatUitleg: ["Each meeting starts with a line holding the date, the time and the title. An action with a name in front belongs to that person; without a name it is yours.",
+                    "Elk overleg begint met een regel met de datum, de tijd en de titel. Een actie met een naam ervoor is van die persoon; zonder naam is hij van jou."],
+    stroom: ["Your transcript flow runs after the prompt, cuts the draft mail into one piece per meeting and writes the file.",
+             "Je transcriptstroom loopt na de prompt, knipt de conceptmail in een stuk per overleg en schrijft het bestand."] },
+  { id: "taken", icoon: "tasks", view: "tasks",
+    naam: ["Possibly forgotten tasks","Mogelijk vergeten taken"],
+    wat: ["Things from a month of mail and Teams that probably are still open and are not on a list. You see them on Tasks, in the Copilot analysis, where you make each one a task or dismiss it.",
+          "Dingen uit een maand mail en Teams die waarschijnlijk nog openstaan en op geen lijst staan. Je ziet ze op Taken, in de Copilot-analyse, waar je er per punt een taak van maakt of het wegklikt."],
+    wanneer: ["Monday 07:30","Maandag 07:30"],
+    onderwerp: "Joost OS taken", bestand: "taken-….json", patroon: /^taken-.*\.json$/i,
+    tekst: CP_TAKEN_TEKST,
+    stroom: ["The flow “Copilot taken” finds the draft mail by its subject, cuts it at TAAK: and writes the file.",
+             "De stroom “Copilot taken” vindt de conceptmail aan het onderwerp, knipt hem op TAAK: en schrijft het bestand."] },
+  { id: "radar", icoon: "pin", view: "tasks", vast: true,
+    naam: ["Promises and decisions","Toezeggingen en besluiten"],
+    wat: ["What was promised, by you and to you, and what was decided, from a week of mail and Teams. Promises appear on Tasks, under the Copilot analysis. Decisions go into the decision log on Projects.",
+          "Wat er is beloofd, door jou en aan jou, en wat er is besloten, uit een week mail en Teams. Toezeggingen staan op Taken, onder de Copilot-analyse. Besluiten komen in de besluitenlog op Projecten."],
+    wanneer: ["Every working day 07:30","Elke werkdag 07:30"],
+    onderwerp: "Joost OS radar", bestand: "radar-….json", patroon: /^radar-.*\.json$/i,
+    tekst: () => radarPrompt(),
+    noot: ["Your current projects are already in it, so Copilot uses the names as they are in the app. Copy it again when you add a project.",
+           "Je lopende projecten staan er al in, zodat Copilot de namen gebruikt zoals ze in de app heten. Kopieer hem opnieuw als er een project bij komt."],
+    stroom: () => `<p class="xs mut" style="line-height:1.55;margin-bottom:6px">${esc(tr("rd_s2"))}. ${esc(tr("rd_s2_d"))}</p>
+      <ul class="brief-ul" style="margin:0">${["rd_s2_a", "rd_s2_b", "rd_s2_c", "rd_s2_d2", "rd_s2_e"]
+        .map((k) => `<li class="xs">${mdLite(tr(k))}</li>`).join("")}</ul>` },
+  { id: "nieuws", icoon: "news", view: "knowledge",
+    naam: ["News round and webinars","Nieuwsronde en webinars"],
+    wat: ["The AI news from your newsletters, judged on what matters for your role, plus the webinars and events they announce. The news is on Knowledge; a webinar appears as a proposal on the agenda page.",
+          "Het AI-nieuws uit je nieuwsbrieven, beoordeeld op wat ertoe doet voor je rol, plus de webinars en events die erin worden aangekondigd. Het nieuws staat op Kennis; een webinar komt als voorstel op de agendapagina."],
+    wanneer: ["Monday, Wednesday and Friday, in the morning","Maandag, woensdag en vrijdag, ’s ochtends"],
+    onderwerp: "Joost OS AI nieuws", bestand: "nieuws-….json", patroon: /^nieuws-.*\.json$/i,
+    tekst: CP_NIEUWS_TEKST,
+    noot: ["Adjust the first paragraph to the newsletters you receive.",
+           "Pas de eerste alinea aan op de nieuwsbrieven die bij jou binnenkomen."],
+    stroom: ["The news flow finds the draft mail by its subject, cuts it at NIEUWS: and writes the file. If the draft is not there yet when the flow runs, it writes nothing and still shows green. So let the flow run well after the prompt.",
+             "De nieuwsstroom vindt de conceptmail aan het onderwerp, knipt hem op NIEUWS: en schrijft het bestand. Staat de mail er nog niet als de stroom loopt, dan schrijft hij niets en blijft hij toch groen. Laat de stroom dus ruim na de prompt lopen."] },
+];
+
+/* Niet gepland, wel in gebruik: de instructie van de assistent, die in AI
+   Builder staat, en de prompt waarmee je een los transcript samenvat. */
+const CP_LOS = [
+  { id: "assistent", icoon: "chat", view: "ask", vast: true,
+    naam: ["Personal Assistant: the instruction in AI Builder","Persoonlijke Assistent: de instructie in AI Builder"],
+    kort: ["In Power Automate, in the prompt “Assistent”","In Power Automate, in de prompt “Assistent”"],
+    wat: ["This is the instruction of the saved prompt that the flow “Assistent” runs for every question that the app cannot answer itself.",
+          "Dit is de instructie van de opgeslagen prompt die de stroom “Assistent” uitvoert bij elke vraag die de app niet zelf kan beantwoorden."],
+    tekst: () => `${VR_INSTRUCTIE}\n\nGegevens:\n<voeg hier de invoer Gegevens in>\n\nVraag:\n<voeg hier de invoer Vraag in>`,
+    noot: ["In Power Automate: AI hub → Prompts → Assistent. The prompt has two text inputs, Gegevens and Vraag. Put this text in the instruction field and insert the two inputs at the places shown.",
+           "In Power Automate: AI-hub → Prompts → Assistent. De prompt heeft twee tekstinvoeren, Gegevens en Vraag. Zet deze tekst in het instructieveld en voeg de twee invoeren in op de aangegeven plekken."] },
+  { id: "verslag", icoon: "mic", view: "transcripts", vast: true,
+    naam: ["Summarising a transcript by hand","Een transcript met de hand samenvatten"],
+    kort: ["In Copilot, together with the transcript","In Copilot, samen met het transcript"],
+    wat: ["For a meeting that the evening prompt missed. Paste this into Copilot together with the transcript, and add the result on Transcripts.",
+          "Voor een overleg dat de avondprompt miste. Plak dit samen met het transcript in Copilot, en voeg het resultaat toe op Transcripties."],
+    tekst: () => tr("tr_add_prompt_text") },
+];
+const cpVind = (id) => CP_PROMPTS.concat(CP_LOS).find((p) => p.id === id) || null;
+const cpStd = (p) => (typeof p.tekst === "function" ? p.tekst() : (p.tekst || ""));
+/* De tekst die je ziet en kopieert: je eigen versie als je die bewaarde,
+   anders de standaard. Een prompt die uit je gegevens wordt opgebouwd heeft
+   geen eigen versie; die zou stil blijven staan terwijl je projecten
+   veranderen. */
+function cpTekst(p) {
+  const eigen = p.vast ? "" : String(((DB.profile && DB.profile.cpTekst) || {})[p.id] || "").trim();
+  return eigen ? { tekst: eigen, eigen: true } : { tekst: cpStd(p), eigen: false };
+}
+
+/* Wanneer er per prompt voor het laatst een bestand binnenkwam. Dat staat
+   nergens in de werkruimte, dus de app kijkt in de agendamap zelf: één keer
+   de namen langs, en per soort het nieuwste bestand. Alleen als de map al
+   mag worden gelezen; hier komt nooit een vraag om toestemming uit voort. */
+let CP_LAATST = null, CP_LEEST = false;
+async function cpLaatstLees() {
+  if (CP_LEEST || !AGENDA_DIR || AGENDA_PERM !== "granted") return;
+  if (CP_LAATST && Date.now() - CP_LAATST.at < 60000) return;
+  CP_LEEST = true;
+  try {
+    const namen = {};
+    for await (const [naam, entry] of AGENDA_DIR.entries()) {
+      if (entry.kind !== "file") continue;
+      const p = CP_PROMPTS.find((x) => x.patroon.test(naam));
+      if (p) (namen[p.id] = namen[p.id] || []).push([naam, entry]);
+    }
+    const per = {};
+    for (const id of Object.keys(namen)) {
+      /* De datum staat in de naam, dus de laatste namen zijn de nieuwste
+         bestanden. Drie is genoeg om zeker te zijn. */
+      const top = namen[id].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 3);
+      let nieuwste = 0;
+      for (const [, entry] of top) {
+        try { nieuwste = Math.max(nieuwste, (await entry.getFile()).lastModified); } catch (e) { /* overslaan */ }
+      }
+      if (nieuwste) per[id] = nieuwste;
+    }
+    CP_LAATST = { at: Date.now(), per, gelezen: true };
+  } catch (e) { CP_LAATST = { at: Date.now(), per: {}, gelezen: false }; }
+  finally { CP_LEEST = false; }
+  if (UI.view === "settings" && !UI.detail && setTab() === "copilot") render();
+}
+function cpLaatstTekst(p) {
+  if (!CP_LAATST || !CP_LAATST.gelezen) return "";
+  const ms = CP_LAATST.per[p.id];
+  if (!ms) return tr("cp_geen_bestand");
+  const d = new Date(ms);
+  return `${fmtDate(iso(d)).toLowerCase()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function cpKaart(p) {
+  const open = UI.cpOpen === p.id;
+  const { tekst, eigen } = cpTekst(p);
+  const laatst = p.patroon ? cpLaatstTekst(p) : "";
+  const sub = [p.wanneer ? lbl(p.wanneer) : "", p.kort ? lbl(p.kort) : "", p.onderwerp || ""].filter(Boolean).join(" · ");
+  const kop = `<button type="button" class="cp-kop" data-act="cp-open" data-v="${p.id}" aria-expanded="${open}">
+      <span class="cp-ico">${ico(p.icoon, "", 16)}</span>
+      <span class="cp-kop-tx"><span class="cp-naam">${esc(lbl(p.naam))}</span>
+        <span class="cp-sub">${esc(sub)}</span></span>
+      ${laatst ? `<span class="cp-laatst">${esc(tr("cp_laatst"))}: ${esc(laatst)}</span>` : ""}
+      <span class="card-chev">${ico(open ? "chevup" : "chevdown", "", 14)}</span></button>`;
+  if (!open) return `<li class="cp-item">${kop}</li>`;
+
+  const pre = (soort, inhoud) => `<pre class="cp-pre" data-cp-pre="${p.id}-${soort}">${esc(inhoud)}</pre>`;
+  const kopieer = (soort) => `<button type="button" class="btn sm" data-act="cp-copy" data-v="${p.id}" data-k="${soort}">${ico("copy", "", 12)} ${esc(tr("cp_copy"))}</button>`;
+  const feiten = [
+    p.wanneer ? [tr("cp_wanneer"), esc(lbl(p.wanneer))] : null,
+    p.patroon ? [tr("cp_onderwerp"), p.onderwerp ? `<code class="cp-code">${esc(p.onderwerp)}</code>` : esc(tr("cp_onderwerp_0"))] : null,
+    p.bestand ? [tr("cp_bestand"), `<code class="cp-code">${esc(p.bestand)}</code>`] : null,
+    p.patroon ? [tr("cp_laatst"), esc(laatst || tr(AGENDA_DIR ? "cp_laatst_0" : "cp_map_kort"))] : null,
+  ].filter(Boolean);
+  const std = cpStd(p);
+  const promptDeel = tekst
+    ? `${pre("tekst", tekst)}
+      <div class="row wrap" style="gap:6px;margin-top:8px">${kopieer("tekst")}
+        ${p.vast ? "" : `<button type="button" class="btn sm outline" data-act="cp-edit" data-v="${p.id}">${ico("pencil", "", 12)} ${esc(tr("cp_edit"))}</button>`}
+        ${eigen ? `<button type="button" class="btn sm ghost" data-act="cp-reset" data-v="${p.id}">${esc(tr(std ? "cp_reset" : "cp_weg"))}</button>` : ""}
+      </div>`
+    : `<p class="xs mut" style="line-height:1.55;margin-bottom:8px">${esc(tr("cp_leeg"))}</p>
+      <button type="button" class="btn sm" data-act="cp-edit" data-v="${p.id}">${ico("plus", "", 12)} ${esc(tr("cp_paste"))}</button>`;
+  const stroom = !p.stroom ? "" : typeof p.stroom === "function" ? p.stroom()
+    : `<p class="xs mut" style="line-height:1.55">${esc(lbl(p.stroom))}</p>`;
+
+  return `<li class="cp-item open">${kop}<div class="cp-body">
+    <p class="sm2" style="line-height:1.6">${esc(lbl(p.wat))}</p>
+    ${feiten.length ? `<dl class="cp-feiten">${feiten.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
+    <div><h3 class="cp-h">${esc(tr("cp_prompt"))}${eigen ? ` <span class="cp-eigen">${esc(tr("cp_eigen"))}</span>` : ""}</h3>
+      ${p.noot ? `<p class="xs mut" style="line-height:1.55;margin-bottom:8px">${esc(lbl(p.noot))}</p>` : ""}
+      ${promptDeel}</div>
+    ${p.extra ? `<div><h3 class="cp-h">${esc(lbl(p.extra.titel))}</h3>
+      <p class="xs mut" style="line-height:1.55;margin-bottom:8px">${esc(lbl(p.extra.uitleg))}</p>
+      ${pre("extra", p.extra.tekst)}
+      <div class="row" style="margin-top:8px">${kopieer("extra")}</div></div>` : ""}
+    ${p.formaat ? `<div><h3 class="cp-h">${esc(tr("cp_formaat"))}</h3>
+      <p class="xs mut" style="line-height:1.55;margin-bottom:8px">${esc(lbl(p.formaatUitleg))}</p>
+      ${pre("formaat", p.formaat)}</div>` : ""}
+    ${stroom ? `<div><h3 class="cp-h">${esc(tr("cp_stroom"))}</h3>${stroom}</div>` : ""}
+    ${viewOn(p.view) ? `<div class="row"><button type="button" class="btn sm outline" data-nav="${p.view}">${esc(tr("cp_open_tab", viewLabel(p.view)))}</button></div>` : ""}
+  </div></li>`;
+}
+
+function setCopilot() {
+  const stap = (n, titel, tekst) => `<li><span class="rd-n">${n}</span>
+    <div style="min-width:0"><p class="sm2" style="font-weight:600">${esc(titel)}</p>
+      <p class="xs mut" style="line-height:1.55;margin-top:2px">${esc(tekst)}</p></div></li>`;
+  return cardF("set-cp_how", tr("cp_how"), `<ol class="cp-flow">
+      ${stap(1, tr("cp_f1_t"), tr("cp_f1_d"))}
+      ${stap(2, tr("cp_f2_t"), tr("cp_f2_d"))}
+      ${stap(3, tr("cp_f3_t"), tr("cp_f3_d"))}
+    </ol>
+    <h3 class="cp-h" style="margin-top:16px">${esc(tr("cp_plan_t"))}</h3>
+    <ul class="brief-ul" style="margin:0">${["cp_plan_1", "cp_plan_2", "cp_plan_3", "cp_plan_4", "cp_plan_5"]
+      .map((k) => `<li class="xs" style="line-height:1.55">${mdLite(tr(k))}</li>`).join("")}</ul>
+    ${AGENDA_DIR ? "" : `<p class="xs mut" style="margin-top:12px">${esc(tr("cp_map_0"))}</p>`}`, tr("cp_how_d")) +
+  card(tr("cp_sched"), `<ul class="cp-lijst">${CP_PROMPTS.map(cpKaart).join("")}</ul>`, tr("cp_sched_d")) +
+  card(tr("cp_los"), `<ul class="cp-lijst">${CP_LOS.map(cpKaart).join("")}</ul>`, tr("cp_los_d"));
+}
+
+function cpBewerk(id) {
+  const p = cpVind(id);
+  if (!p || p.vast) return;
+  const std = cpStd(p);
+  openDialog({
+    title: lbl(p.naam),
+    desc: tr(std ? "cp_edit_d" : "cp_edit_d0"),
+    wide: true,
+    submit: tr("save"),
+    body: `<textarea class="inp" name="tekst" rows="18" style="font-size:12px;line-height:1.55;height:auto"
+      placeholder="${esc(tr("cp_edit_ph"))}">${esc(cpTekst(p).tekst)}</textarea>`,
+    onSubmit: (fd) => {
+      const nieuw = String(fd.tekst || "").replace(/\r/g, "").trim();
+      DB.profile.cpTekst = DB.profile.cpTekst || {};
+      // Leeg, of gelijk aan de standaard: dan is er geen eigen versie.
+      if (!nieuw || nieuw === std.trim()) delete DB.profile.cpTekst[p.id];
+      else DB.profile.cpTekst[p.id] = nieuw;
+      save(); render(); toast(tr("cp_saved"));
+    },
+  });
+}
+function cpHerstel(id) {
+  const p = cpVind(id);
+  if (!p || !DB.profile.cpTekst || !DB.profile.cpTekst[p.id]) return;
+  checkpoint(tr("cp_eigen_l"));
+  delete DB.profile.cpTekst[p.id];
+  save(); render(); toast(tr(cpStd(p) ? "cp_reset_ok" : "cp_weg_ok"), true);
+}
+async function cpKopieer(id, soort) {
+  const p = cpVind(id);
+  if (!p) return;
+  const tekst = soort === "extra" ? p.extra.tekst : cpTekst(p).tekst;
+  try { await navigator.clipboard.writeText(tekst); toast(tr("cp_copied")); }
+  catch (e) {
+    // Geen klembord: de tekst op de pagina selecteren en zo kopiëren.
+    const el = document.querySelector(`[data-cp-pre="${id}-${soort}"]`);
+    let gelukt = false;
+    if (el) {
+      const sel = window.getSelection(), r = document.createRange();
+      r.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(r);
+      try { gelukt = document.execCommand("copy"); } catch (err) { gelukt = false; }
+    }
+    toast(tr(gelukt ? "cp_copied" : el ? "dl_copy_manual" : "rd_prompt_fail"));
+  }
+}
+
 function viewSettings() {
   const p = DB.profile;
-  /* Twee kolommen over de volle breedte: links wat over jou en je week gaat,
-     rechts hoe de app zich gedraagt en je gegevens. Vaste kolommen en geen
-     doorlopende stroom, zodat een kaart die je dichtklapt de rest niet van
-     kolom laat wisselen. Op een smal scherm staan ze onder elkaar. */
-  return pageHead(tr("nav_settings"), tr("s_sub")) +
-  `<div class="grid cols2" style="gap:14px"><div class="grid" style="min-width:0;grid-template-columns:minmax(0,1fr)">
-    ${card(tr("s_lang"), `<div class="seg" role="group" aria-label="${esc(tr("s_lang"))}">
+  const tab = setTab();
+  let inhoud = "";
+  if (tab === "algemeen") inhoud = `${card(tr("s_lang"), `<div class="seg" role="group" aria-label="${esc(tr("s_lang"))}">
       ${[["nl", "Nederlands"], ["en", "English"]].map(([v, l]) =>
         `<button type="button" data-act="set-lang" data-v="${v}" aria-pressed="${LANG === v}"
           style="padding:7px 16px;font-size:13px">${l}</button>`).join("")}
     </div>`, tr("s_lang_d"))}
-
     ${cardF("set-s_profile", tr("s_profile"), `<form id="profile-form" class="grid" style="gap:11px">
       <div class="f2">
         <label class="field"><span class="lbl">${esc(tr("s_name"))}</span><input class="inp" name="name" value="${esc(p.name)}"></label>
@@ -14653,7 +15136,6 @@ function viewSettings() {
         <textarea class="inp" name="focus" rows="2" placeholder="${esc(tr("s_focus_ph"))}">${esc(p.focus)}</textarea></label>
       <div class="row" style="justify-content:flex-end"><button class="btn sm" type="submit">${esc(tr("s_save"))}</button></div>
     </form>`, tr("s_cap_d"))}
-
     ${cardF("set-s_pattern", tr("s_pattern"), (() => {
       const w = Array.isArray(p.workDays) ? p.workDays : [0, 1, 2, 3, 4];
       const fte = Number(p.fte ?? 1);
@@ -14695,8 +15177,8 @@ function viewSettings() {
           <button class="btn sm" type="submit">${esc(tr("save"))}</button></div>
       </form>`;
     })(), tr("s_pattern_d"))}
-
-    ${cardF("set-s_agenda", tr("s_agenda"), `<div class="seg" role="group" aria-label="${esc(tr("s_agenda"))}">
+    `;
+  else if (tab === "weergave") inhoud = `${cardF("set-s_agenda", tr("s_agenda"), `<div class="seg" role="group" aria-label="${esc(tr("s_agenda"))}">
       ${AGENDA_VIEWS.map(([k, naam]) => `<button type="button" data-act="agenda-view" data-v="${k}"
         aria-pressed="${agendaView()[0] === k}" style="padding:7px 15px;font-size:13px">${esc(lbl(naam))}</button>`).join("")}
     </div>
@@ -14714,8 +15196,45 @@ function viewSettings() {
       <span><span class="sm2" style="display:block">${esc(tr("fc_auto"))}</span>
         <span class="xs mut">${esc(tr("fc_auto_d"))}</span></span>
     </label>` : ""}`, tr("s_agenda_d"))}
-
-    ${viewOn("meetings") ? cardF("set-s_notify", tr("s_notify"), (() => {
+    ${cardF("set-s_tabs", tr("s_tabs"), `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 16px">
+      ${switchableViews().map(([v, l, i]) => {
+        const on = viewOn(v);
+        return `<label class="row" style="gap:9px;padding:6px 0;cursor:pointer">
+          <input type="checkbox" data-act="toggle-view" data-v="${v}" ${on ? "checked" : ""}
+            style="width:16px;height:16px;flex:0 0 auto">
+          <span class="row" style="gap:7px;min-width:0;${on ? "" : "opacity:.5"}">
+            ${ico(i, "", 14)}<span class="sm2 trunc">${esc(viewLabel(v))}</span></span>
+        </label>`;
+      }).join("")}
+    </div>
+    <p class="xs mut" style="margin-top:10px">${esc(tr("s_tabs_note"))}</p>`, tr("s_tabs_d"))}
+    ${(() => {
+      /* De getallen in het menu: één schakelaar voor alles, en per tabblad
+         een vinkje met erbij wat dat getal telt. Alleen de tabbladen die aan
+         staan en een telling hebben; de rest wordt eronder genoemd, zodat je
+         niet zoekt naar een vinkje dat er niet is. */
+      const aan = navTellersAan();
+      const tabs = switchableViews().filter(([v]) => viewOn(v));
+      const zonder = tabs.filter(([v]) => !NAV_TELLERS[v]).map(([v]) => viewLabel(v));
+      return cardF("set-s_counts", tr("s_counts"), `<label class="row" style="gap:9px;margin-bottom:10px;align-items:flex-start;cursor:pointer">
+          <input type="checkbox" role="switch" data-act="nav-count-pref" data-v="" ${aan ? "checked" : ""}
+            style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+          <span><span class="sm2" style="display:block">${esc(tr("s_counts_on"))}</span>
+            <span class="xs mut">${esc(tr("s_counts_on_d"))}</span></span>
+        </label>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 16px;margin-left:25px;${aan ? "" : "opacity:.5"}">
+          ${tabs.filter(([v]) => NAV_TELLERS[v]).map(([v, l, i]) => `<label class="row" style="gap:9px;padding:6px 0;align-items:flex-start;${aan ? "cursor:pointer" : ""}">
+            <input type="checkbox" data-act="nav-count-pref" data-v="${v}" ${navTellerAan(v) ? "checked" : ""} ${aan ? "" : "disabled"}
+              style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
+            <span style="min-width:0"><span class="row sm2" style="gap:7px">${ico(i, "", 14)}<span class="trunc">${esc(viewLabel(v))}</span></span>
+              <span class="xs mut" style="display:block;line-height:1.45">${esc(lbl(NAV_TELLERS[v].wat))}</span></span>
+          </label>`).join("")}
+        </div>
+        ${zonder.length ? `<p class="xs mut" style="margin-top:10px">${esc(tr("s_counts_note", zonder.join(", ")))}</p>` : ""}`,
+        tr("s_counts_d"));
+    })()}
+    `;
+  else if (tab === "meldingen") inhoud = `${viewOn("meetings") ? cardF("set-s_notify", tr("s_notify"), (() => {
       const kan = "Notification" in window;
       const toestemming = kan ? Notification.permission : "denied";
       const aan = DB.profile.meetNotify !== false;
@@ -14760,8 +15279,6 @@ function viewSettings() {
         <p class="xs mut" style="margin-top:10px">${esc(tr("s_notif_sleep"))}</p>
         </div>`;
     })(), tr("s_notify_d")) : ""}
-
-    </div><div class="grid" style="min-width:0;grid-template-columns:minmax(0,1fr)">
     ${viewOn("hours") ? cardF("set-s_timer", tr("s_timer"), [
       ["notify", DB.profile.timerNotify !== false, "s_timer_notify", "s_timer_notify_d", true],
       ["pip", DB.profile.timerPip !== false, "s_timer_pip", PIP_OK ? "s_timer_pip_d" : "s_timer_pip_na", PIP_OK],
@@ -14771,7 +15288,6 @@ function viewSettings() {
       <span><span class="sm2" style="display:block">${esc(tr(t))}</span>
         <span class="xs mut">${esc(tr(d))}</span></span>
     </label>`).join(""), tr("s_timer_d")) : ""}
-
     ${cardF("set-s_sound", tr("s_sound"), `<label class="row" style="gap:9px;margin-bottom:12px;align-items:flex-start;cursor:pointer">
         <input type="checkbox" role="switch" data-act="sound-pref" ${DB.profile.sounds !== false ? "checked" : ""}
           style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
@@ -14782,57 +15298,9 @@ function viewSettings() {
         <button type="button" class="btn sm outline" data-act="sound-try" data-v="af">${ico("play", "", 11)} ${esc(tr("s_sound_try"))}</button>
         <button type="button" class="btn sm outline" data-act="sound-try" data-v="alles">${ico("play", "", 11)} ${esc(tr("s_sound_try2"))}</button>
       </div>`, tr("s_sound_d"))}
-
-    ${cardF("set-s_tabs", tr("s_tabs"), `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 16px">
-      ${switchableViews().map(([v, l, i]) => {
-        const on = viewOn(v);
-        return `<label class="row" style="gap:9px;padding:6px 0;cursor:pointer">
-          <input type="checkbox" data-act="toggle-view" data-v="${v}" ${on ? "checked" : ""}
-            style="width:16px;height:16px;flex:0 0 auto">
-          <span class="row" style="gap:7px;min-width:0;${on ? "" : "opacity:.5"}">
-            ${ico(i, "", 14)}<span class="sm2 trunc">${esc(viewLabel(v))}</span></span>
-        </label>`;
-      }).join("")}
-    </div>
-    <p class="xs mut" style="margin-top:10px">${esc(tr("s_tabs_note"))}</p>`, tr("s_tabs_d"))}
-
-    ${(() => {
-      /* De getallen in het menu: één schakelaar voor alles, en per tabblad
-         een vinkje met erbij wat dat getal telt. Alleen de tabbladen die aan
-         staan en een telling hebben; de rest wordt eronder genoemd, zodat je
-         niet zoekt naar een vinkje dat er niet is. */
-      const aan = navTellersAan();
-      const tabs = switchableViews().filter(([v]) => viewOn(v));
-      const zonder = tabs.filter(([v]) => !NAV_TELLERS[v]).map(([v]) => viewLabel(v));
-      return cardF("set-s_counts", tr("s_counts"), `<label class="row" style="gap:9px;margin-bottom:10px;align-items:flex-start;cursor:pointer">
-          <input type="checkbox" role="switch" data-act="nav-count-pref" data-v="" ${aan ? "checked" : ""}
-            style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
-          <span><span class="sm2" style="display:block">${esc(tr("s_counts_on"))}</span>
-            <span class="xs mut">${esc(tr("s_counts_on_d"))}</span></span>
-        </label>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 16px;margin-left:25px;${aan ? "" : "opacity:.5"}">
-          ${tabs.filter(([v]) => NAV_TELLERS[v]).map(([v, l, i]) => `<label class="row" style="gap:9px;padding:6px 0;align-items:flex-start;${aan ? "cursor:pointer" : ""}">
-            <input type="checkbox" data-act="nav-count-pref" data-v="${v}" ${navTellerAan(v) ? "checked" : ""} ${aan ? "" : "disabled"}
-              style="width:16px;height:16px;flex:0 0 auto;margin-top:2px">
-            <span style="min-width:0"><span class="row sm2" style="gap:7px">${ico(i, "", 14)}<span class="trunc">${esc(viewLabel(v))}</span></span>
-              <span class="xs mut" style="display:block;line-height:1.45">${esc(lbl(NAV_TELLERS[v].wat))}</span></span>
-          </label>`).join("")}
-        </div>
-        ${zonder.length ? `<p class="xs mut" style="margin-top:10px">${esc(tr("s_counts_note", zonder.join(", ")))}</p>` : ""}`,
-        tr("s_counts_d"));
-    })()}
-
-    ${cardF("set-s_scoring", tr("s_scoring"), `<dl class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
-      ${[["s_w_urg", W.urgency, "s_w_urg_d"], ["s_w_flag", W.flag, "s_w_flag_d"],
-         ["s_w_str", W.strategic, "s_w_str_d"], ["s_w_goal", W.goal, "s_w_goal_d"],
-         ["s_w_mom", W.momentum, "s_w_mom_d"]].map(([l, w2, h]) =>
-        `<div><dt class="sm2" style="font-weight:500">${esc(tr(l))}
-          <span class="mut tab" style="font-weight:400">${w2} ${esc(tr("s_pts"))}</span></dt>
-        <dd class="xs mut" style="margin:2px 0 0">${esc(tr(h))}</dd></div>`).join("")}
-    </dl>
-    <p class="xs mut" style="margin-top:10px">${esc(tr("s_noage"))}</p>`, tr("s_scoring_d"))}
-
-    ${cardF("set-s_data", tr("s_data"), `<p class="sm2 mut" style="line-height:1.6">${esc(tr("s_data_note"))}</p>
+    `;
+  else if (tab === "copilot") inhoud = setCopilot();
+  else if (tab === "gegevens") inhoud = `${cardF("set-s_data", tr("s_data"), `<p class="sm2 mut" style="line-height:1.6">${esc(tr("s_data_note"))}</p>
       <p class="sm2 row" style="gap:7px;margin-top:12px;font-weight:500;
         color:${backupStale() ? "var(--warning)" : "var(--success)"}">
         ${ico(backupStale() ? "alert" : "check", "", 14)}
@@ -14853,15 +15321,26 @@ function viewSettings() {
         <button class="btn sm danger" data-act="reset">${esc(tr("s_reset"))}</button>
       </div>
       ${backupFolderCard()}
-      <p class="xs mut">${esc(tr("s_counts", DB.tasks.length, DB.projects.length, DB.ideas.length,
+      <p class="xs mut">${esc(tr("s_totals", DB.tasks.length, DB.projects.length, DB.ideas.length,
         DB.meetings.length, DB.sessions.length))}</p>`, tr("s_data_d"))}
-
+    `;
+  else inhoud = `${cardF("set-s_scoring", tr("s_scoring"), `<dl class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+      ${[["s_w_urg", W.urgency, "s_w_urg_d"], ["s_w_flag", W.flag, "s_w_flag_d"],
+         ["s_w_str", W.strategic, "s_w_str_d"], ["s_w_goal", W.goal, "s_w_goal_d"],
+         ["s_w_mom", W.momentum, "s_w_mom_d"]].map(([l, w2, h]) =>
+        `<div><dt class="sm2" style="font-weight:500">${esc(tr(l))}
+          <span class="mut tab" style="font-weight:400">${w2} ${esc(tr("s_pts"))}</span></dt>
+        <dd class="xs mut" style="margin:2px 0 0">${esc(tr(h))}</dd></div>`).join("")}
+    </dl>
+    <p class="xs mut" style="margin-top:10px">${esc(tr("s_noage"))}</p>`, tr("s_scoring_d"))}
     ${cardF("set-s_about", tr("s_about"), `<p class="sm2 mut" style="line-height:1.6">${esc(tr("s_about_d"))}</p>
       <p class="xs mut" style="margin-top:10px">${esc(tr("s_keys"))}
         <kbd>⌘K</kbd> ${esc(tr("s_k_jump"))} · <kbd>⌘B</kbd> ${esc(tr("s_k_menu"))} ·
         <kbd>⌘⇧N</kbd> ${esc(tr("s_k_new"))} · <kbd>N</kbd> ${esc(tr("s_k_quick"))} ·
         <kbd>A</kbd> ${esc(tr("s_k_ask"))} · <kbd>Esc</kbd> ${esc(tr("s_k_close"))}</p>`)}
-  </div></div>`;
+    `;
+  return pageHead(tr("nav_settings"), tr("s_sub")) +
+    `<div class="set">${setNav(tab)}<div class="set-pane">${inhoud}</div></div>`;
 }
 
 /* ---- working hours ------------------------------------------------------
@@ -25366,6 +25845,12 @@ let VR_ONDER = false, VR_WAS_HIER = false;
 let VR_NIEUW = "";
 
 function wireView() {
+  // Copilot-instructies: kijken wanneer er per prompt voor het laatst een bestand kwam.
+  if (UI.view === "settings" && !UI.detail && setTab() === "copilot") void cpLaatstLees();
+  /* Het menu van Instellingen blijft staan als je scrolt, net onder de kop.
+     Die kop is hoger zolang de melding van een komende afspraak erin staat. */
+  const setMenu = $(".set-nav"), kopBalk = $(".head");
+  if (setMenu && kopBalk) setMenu.style.top = `${kopBalk.offsetHeight + 14}px`;
   // De assistent: Enter verstuurt, Shift+Enter is een nieuwe regel.
   const vrForm = $("#vr-form"), vrQ = $("#vr-q");
   /* De strook op het dashboard: Enter opent Assistent en stelt de vraag. Leeg
@@ -26293,6 +26778,11 @@ document.addEventListener("click", (e) => {
     case "mu-word": muWord(UI.mu || muStandaard()); break;
 
     /* ---- toezeggingen en besluiten ---- */
+    case "set-tab": UI.setTab = el.dataset.v; saveUI(); render(); window.scrollTo(0, 0); break;
+    case "cp-open": UI.cpOpen = UI.cpOpen === el.dataset.v ? null : el.dataset.v; render(); break;
+    case "cp-copy": void cpKopieer(el.dataset.v, el.dataset.k || "tekst"); break;
+    case "cp-edit": cpBewerk(el.dataset.v); break;
+    case "cp-reset": cpHerstel(el.dataset.v); break;
     case "rd-setup": radarSetup(); break;
     case "rd-toggle": UI.rdAf = !UI.rdAf; render(); break;
     /* Wat jij beloofde wordt een taak, met de beloofde datum als deadline. */
