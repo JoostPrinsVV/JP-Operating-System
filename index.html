@@ -1683,8 +1683,14 @@ a.btn{text-decoration:none}
    min-height 100% rekt hem daarna op tot die van het rooster. */
 .tp-side{display:flex;flex-direction:column;gap:6px;padding:10px;
   border-radius:12px;background:var(--surface-2);height:0;min-height:100%;overflow:auto;overscroll-behavior:contain}
-/* Plan mijn week staat bovenaan, en blijft daar ook als je door de taken scrolt. */
-.tp-pw{position:sticky;top:-10px;z-index:1;justify-content:center;box-shadow:0 -10px 0 var(--surface-2)}
+/* Plan mijn week en het zoekveld staan bovenaan, en blijven daar ook als je door
+   de taken scrolt. */
+.tp-top{position:sticky;top:-10px;z-index:1;display:flex;flex-direction:column;gap:6px;
+  padding-bottom:2px;background:var(--surface-2);box-shadow:0 -10px 0 var(--surface-2)}
+.tp-pw{justify-content:center}
+.tp-q{position:relative;display:block}
+.tp-q svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
+.tp-q .inp{width:100%;height:30px;padding-left:28px;font-size:12px;background:var(--surface)}
 .tp-side>*{flex:none}
 @media (max-width:900px){
   .tp-lay{grid-template-columns:minmax(0,1fr)}
@@ -3557,6 +3563,11 @@ const STR = {
   tp_strip:["To plan","Te plannen"],
   tp_strip_close:["Collapse to the side","Inklappen naar rechts"],
   tp_strip_open:["Show tasks to plan","Taken om in te plannen tonen"],
+  tp_q:["Search tasks","Zoek in taken"],
+  tp_q_none:["No open task found","Geen open taak gevonden"],
+  tp_q_blok:["already planned","al ingepland"],
+  tp_q_1:["1 open task found. Drag it onto the grid.","1 open taak gevonden. Sleep hem op het rooster."],
+  tp_q_n:["{0} open tasks found. Drag one onto the grid.","{0} open taken gevonden. Sleep er een op het rooster."],
   // focusmodus
   fc_region:["Focus block","Focusblok"],
   fc_now:["Now: {0}","Nu: {0}"],
@@ -9311,6 +9322,22 @@ function tpTePlannen(monday) {
       (workDaysOf(a)[0] || "9999").localeCompare(workDaysOf(b)[0] || "9999"));
 }
 
+/* Zoeken in de strook: in alle open taken, niet alleen die van deze week, zodat
+   je ook een taak zonder deadline op het rooster kunt slepen. Elk woord moet
+   voorkomen in de titel, het project of het doel. */
+let TP_Q = "";
+function tpZoek(q) {
+  const woorden = ppNorm(q).split(" ").filter(Boolean);
+  if (!woorden.length) return null;
+  const voorgesteld = new Set(TP_VOORSTEL ? TP_VOORSTEL.items.map((v) => v.taskId) : []);
+  return DB.tasks.filter((t) => t.status !== "done" && !voorgesteld.has(t.id)).filter((t) => {
+    const p = t.projectId && DB.projects.find((x) => x.id === t.projectId);
+    const g = t.goalId && DB.goals.find((x) => x.id === t.goalId);
+    const hooi = ` ${ppNorm([t.title, p && p.name, g && `${g.code} ${g.title}`].filter(Boolean).join(" "))}`;
+    return woorden.every((w) => hooi.includes(w));
+  }).sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999")).slice(0, 40);
+}
+
 /* Valt er een andere afspraak over een blok dat nog moet komen? Andere
    taakblokken tellen niet: die schuif je zelf. */
 function tpBotsing(m) {
@@ -9558,11 +9585,14 @@ function tpWeek(monday, gridHtml) {
       <button type="button" class="btn sm" data-act="tp-all">${ico("check", "", 13)} ${esc(tr("tp_all"))}</button>
       <button type="button" class="btn sm ghost" data-act="tp-cancel">${esc(tr("tp_cancel"))}</button>
     </div>` : "";
+  const gevonden = tpZoek(TP_Q);
   const item = (t) => {
     const b = taskBar(t) || ["var(--success)", ""];
     const wd = workDaysOf(t).filter((d) => d >= monday && d <= zo);
-    const bits = [t.dueDate ? tr("tp_due", fmtDate(t.dueDate)) : "",
-      wd.length ? tr("tp_wd", wd.map((d) => WEEKDAYS[(parseD(d).getDay() + 6) % 7]).join(", ")) : ""].filter(Boolean);
+    const p = gevonden && t.projectId && DB.projects.find((x) => x.id === t.projectId);
+    const bits = [p ? p.name : "", t.dueDate ? tr("tp_due", fmtDate(t.dueDate)) : "",
+      wd.length ? tr("tp_wd", wd.map((d) => WEEKDAYS[(parseD(d).getDay() + 6) % 7]).join(", ")) : "",
+      gevonden && tpBlokken(t.id).length ? tr("tp_q_blok") : ""].filter(Boolean);
     return `<div class="tp-item" role="button" tabindex="0" data-tp-task="${t.id}" data-act="edit-task" data-id="${t.id}"
       style="--bar:${b[0]}" title="${esc(`${t.title} — ${tr("tp_strip_d")}`)}">
       <span class="tp-it">${esc(t.title)}</span>
@@ -9586,10 +9616,15 @@ function tpWeek(monday, gridHtml) {
       <div class="tp-h"><span class="tp-ht">${esc(tr("tp_strip"))} <span class="tab">${lijst.length}</span></span>
         <button type="button" class="btn icon sm ghost tp-dicht" data-act="card-fold" data-v="tp-strook" aria-expanded="true"
           title="${esc(tr("tp_strip_close"))}" aria-label="${esc(tr("tp_strip_close"))}">${ico("chevright", "", 13)}</button></div>
-      <button type="button" class="btn sm tp-pw" data-act="tp-plan-week" data-v="${monday}"
-        title="${esc(tr("tp_plan_week_t"))}">${ico("sparkle", "", 13)} ${esc(tr("tp_plan_week"))}</button>
-      <p class="xs mut" style="margin:0">${esc(tr("tp_strip_d"))}</p>
-      ${lijst.map(item).join("")}
+      <div class="tp-top">
+        <button type="button" class="btn sm tp-pw" data-act="tp-plan-week" data-v="${monday}"
+          title="${esc(tr("tp_plan_week_t"))}">${ico("sparkle", "", 13)} ${esc(tr("tp_plan_week"))}</button>
+        <label class="tp-q">${ico("search", "", 13)}<input class="inp" type="search" data-tp-q
+          placeholder="${esc(tr("tp_q"))}" aria-label="${esc(tr("tp_q"))}" value="${esc(TP_Q)}"></label>
+      </div>
+      <p class="xs mut" style="margin:0">${esc(!gevonden ? tr("tp_strip_d")
+        : !gevonden.length ? tr("tp_q_none") : gevonden.length === 1 ? tr("tp_q_1") : tr("tp_q_n", gevonden.length))}</p>
+      ${(gevonden || lijst).map(item).join("")}
     </aside>` : "";
   if (!bar && !strook) return gridHtml;
   return `${bar}<div class="tp-lay${strook ? "" : " solo"}"><div class="tp-main">${gridHtml}</div>${strook}</div>`;
@@ -13315,6 +13350,13 @@ document.addEventListener("input", (e) => {
     const pos = el.selectionStart;
     render();
     const weer = document.querySelector("[data-pp-q]");
+    if (weer) { weer.focus(); try { weer.setSelectionRange(pos, pos); } catch (err) { /* type=search */ } }
+  } else if (el.matches("[data-tp-q]")) {
+    // Zoeken in de strook Te plannen; de cursor blijft staan waar hij stond.
+    TP_Q = el.value;
+    const pos = el.selectionStart;
+    render();
+    const weer = document.querySelector("[data-tp-q]");
     if (weer) { weer.focus(); try { weer.setSelectionRange(pos, pos); } catch (err) { /* type=search */ } }
   } else if (el.matches("[data-bsl-q]")) {
     // Zoeken in de besluitenlog; de cursor blijft staan waar hij stond.
