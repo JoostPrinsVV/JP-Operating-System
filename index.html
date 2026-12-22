@@ -3424,6 +3424,9 @@ const STR = {
   ol_inv_go:["Send to {0} people","Verstuur naar {0} mensen"],
   ol_inv_go1:["Send to 1 person","Verstuur naar 1 persoon"],
   ol_inv_sent:["Invitation is on its way to Outlook","Uitnodiging is onderweg naar Outlook"],
+  m_inv_now:["Send the invitation via Outlook right away","Uitnodiging direct versturen via Outlook"],
+  m_inv_now_d:["The people above with an e-mail address get an invitation from your own calendar.",
+               "Wie hierboven een e-mailadres heeft, krijgt een uitnodiging vanuit je eigen agenda."],
   ol_inv_tag:["Invited","Uitgenodigd"],
   ol_inv_lbl:["Invited via Outlook: {0}","Uitgenodigd via Outlook: {0}"],
   ol_inv_teams_tag:["with Teams","met Teams"],
@@ -18941,7 +18944,7 @@ async function olReconcile(vraag) {
   const eigen = DB.meetings.filter(olDoet);
   if (!eigen.length && !Object.keys(st).length) return "ok";
   OL_BUSY = true;
-  let geschreven = false, veranderd = false;
+  let geschreven = false, veranderd = false, wachtOpOutlook = false;
   const vast = [];
   try {
     const map = await olMap(vraag);
@@ -18976,6 +18979,8 @@ async function olReconcile(vraag) {
       else if (s.eventId) await olWrite(map, m.id, "update", m);
       else if (s.file && s.action === "create") {
         // Onderweg naar Outlook maar nog geen bevestiging: daarna pas wijzigen.
+        // Wel straks zelf weer kijken, anders blijft de wijziging (bijv. een uitnodiging) liggen.
+        wachtOpOutlook = true;
         if (s.next === "update") continue;
         s.next = "update"; veranderd = true; continue;
       } else await olWrite(map, m.id, "create", m);
@@ -19008,7 +19013,7 @@ async function olReconcile(vraag) {
     return "failed";
   } finally {
     if (geschreven || veranderd) olBewaar();
-    if (geschreven) olLater();
+    if (geschreven || wachtOpOutlook) olLater();
     if (vast.length && !vraag) { render(); toast(tr("ol_inv_held", mtgKort(vast[0]))); }
     OL_BUSY = false;
     if (OL_AGAIN) { OL_AGAIN = false; olSoon(false); }
@@ -19087,6 +19092,10 @@ async function olCheck(dir) {
   });
   if (veranderd) olBewaar();
   if (opvolgen) olSoon(false);
+  /* Nog een nieuwe afspraak zonder bevestiging: blijf kijken, hooguit een half uur. Zo
+     gaat een wijziging die erop wacht ook weg als de app tussendoor herladen is. */
+  else if (Object.values(st).some((s) => s.file && s.action === "create" && !s.eventId &&
+      Date.now() - Date.parse(s.pickedAt || s.sentAt || 0) < 30 * 60000)) olLater();
   return veranderd;
 }
 
@@ -21598,6 +21607,18 @@ function meetingDialog(meeting, defaults) {
         ${field(tr("m_rep_until"), `<input class="inp" type="date" name="repeatUntil">`)}
       </div>
       <p class="xs mut" style="margin-top:-4px">${esc(tr("m_rep_hint"))}</p>`;
+  /* Meteen uitnodigen, met of zonder Teams: kan bij een eigen afspraak waarvoor
+     nog niet is uitgenodigd, zodra je agendamap gekoppeld is. */
+  const kanUitnodigen = eigen && !m.inv && !m.cancelled && FS_OK && Boolean(AGENDA_DIR);
+  const invVeld = !kanUitnodigen ? "" : `<div class="grid" style="gap:4px;margin:-2px 0 4px">
+      <label class="row" style="gap:8px">
+        <input type="checkbox" name="uitnodigen" style="width:16px;height:16px">
+        <span class="sm2">${esc(tr("m_inv_now"))}</span></label>
+      <p class="xs mut">${esc(tr("m_inv_now_d"))} ${esc(tr("ol_inv_note"))}</p>
+      <label class="row" data-teams-rij style="gap:8px;margin-top:4px;display:none">
+        <input type="checkbox" name="teams" ${m.onlineUrl ? "" : "checked"} style="width:16px;height:16px">
+        <span class="sm2">${esc(tr("ol_inv_teams"))}</span></label>
+    </div>`;
   openDialog({
     title: meeting ? tr("dl_meet_edit") : tr("dl_meet_new"),
     desc: tr("dl_meet_d"),
@@ -21649,7 +21670,7 @@ function meetingDialog(meeting, defaults) {
         ${field(tr("th_project"), `<select class="inp" name="projectId">${projOptions(m.projectId)}</select>`)}
       </div>` + herhaalVeld +
       field(tr("m_cats"), categoryPicker(m.categories || [])) +
-      dnVeld(m.attendees) +
+      dnVeld(m.attendees) + invVeld +
       field(tr("m_agenda"), `<textarea class="inp" name="agenda" rows="2">${esc(m.agenda)}</textarea>`) +
       field(tr("dl_notes"), `<textarea class="inp" name="notes" rows="5">${esc(m.notes)}</textarea>`) +
       field(tr("m_decisions"), `<textarea class="inp" name="decisions" rows="3" placeholder="${esc(tr("dl_dec_ph"))}">${esc(m.decisions)}</textarea>`),
@@ -21714,6 +21735,18 @@ function meetingDialog(meeting, defaults) {
       }
       // Een nieuwe keer in een reeks krijgt de vaste punten van die reeks mee.
       standingSync();
+      /* Meteen uitnodigen: zoals de knop Uitnodigen via Outlook. Is hij nog niet in
+         Outlook, dan gaat hij er meteen met deelnemers (en Teams) heen. */
+      const uitnodigen = kanUitnodigen && f.uitnodigen && !isAllDay(doel);
+      if (uitnodigen && !olGenodigden(doel).length) { save(); render(); toast(tr("ol_inv_none")); return; }
+      if (uitnodigen) {
+        doel.ol = true;
+        doel.inv = { teams: Boolean(f.teams), at: new Date().toISOString() };
+        olGeefAkkoord(doel);
+        save(); render();
+        void olReconcile(true).then((uit) => { render(); toast(uit === "ok" ? tr("ol_inv_sent") : tr(`wb_err_${uit}`)); });
+        return;
+      }
       save(); toast(melding); render();
       // Vanuit de klik, zodat de browser zo nodig om toestemming kan vragen.
       if (doel.ol) olSoon(true);
@@ -21721,6 +21754,8 @@ function meetingDialog(meeting, defaults) {
   });
   /* Het vinkje wordt hier al gelezen: verwijderen vraagt eerst om bevestiging,
      en dat venster vervangt dit formulier. */
+  const invVink = dlg.querySelector('[name="uitnodigen"]'), teamsRij = dlg.querySelector("[data-teams-rij]");
+  if (invVink && teamsRij) invVink.onchange = () => { teamsRij.style.display = invVink.checked ? "" : "none"; };
   const vink = dlg.querySelector('[name="seriesAll"]');
   if (vink) vink.onchange = () => { ookLater = vink.checked; };
   dnKoppel(dlg);
