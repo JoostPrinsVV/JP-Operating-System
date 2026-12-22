@@ -321,7 +321,10 @@ wat je in de app maakt, wijzigt of weggooit, gaat naar Outlook. Dat geldt voor:
   klikt.
 
 Uitnodigingen van anderen en afspraken die je in Outlook maakte, blijven van
-Outlook. Deelnemers gaan standaard niet mee: anders stuurt Outlook hun een
+Outlook. Alleen verzetten en afzeggen kun je er vanuit de app; dat gaat dan
+via Outlook zelf, zie
+[Afspraken uit Outlook verzetten en afzeggen](#afspraken-uit-outlook-verzetten-en-afzeggen).
+Deelnemers gaan standaard niet mee: anders stuurt Outlook hun een
 uitnodiging. Wil je dat juist, dan nodig je per afspraak uit; zie
 [Uitnodigen met deelnemers en Teams](#uitnodigen-met-deelnemers-en-teams).
 
@@ -476,6 +479,142 @@ string(setProperty(setProperty(setProperty(setProperty(json('{}'), 'appId', outp
 **Test:** nodig eerst alleen een collega uit die ervan weet, of een eigen
 tweede adres. Kijk of de uitnodiging aankomt, of de Teams-link werkt, en of
 een verschoven tijd pas na **Wijziging versturen** bij de ander verandert.
+
+### Afspraken uit Outlook verzetten en afzeggen
+
+Een afspraak die je in Outlook kreeg of maakte, kun je in de app verslepen,
+een andere tijd geven in het afsprakenvenster, laten verplaatsen door de
+assistent, of verwijderen. De app verandert hem dan niet zelf, want het
+volgende inlezen zou dat terugzetten. Hij vraagt het Outlook, zoals Outlook
+zelf doet als je daar een afspraak versleept:
+
+| Wie organiseert | Verzetten | Verwijderen |
+|---|---|---|
+| Jij, zonder anderen erbij | Outlook verplaatst hem | Outlook verwijdert hem |
+| Jij, met deelnemers | Outlook verplaatst hem en stuurt de deelnemers een update | Outlook zegt hem af bij de deelnemers |
+| Een ander | De organisator krijgt je voorstel voor een nieuwe tijd; de afspraak blijft staan tot die het accepteert | Je slaat hem af; de organisator krijgt bericht |
+
+Zijn er anderen bij, dan vraagt de app het eerst en zegt hij wie wat krijgt.
+Een bericht aan anderen haal je niet terug. Een afspraak zonder anderen
+schuift in de app meteen mee, en gaat terug als Outlook hem niet vond.
+
+De titel van zo'n afspraak, en een afspraak van een hele dag, verander je in
+Outlook zelf.
+
+**Het bestand.** Het staat in dezelfde map `Naar Outlook`, met `version` 3 en
+de actie `move` of `cancel`:
+
+```json
+{
+  "version": 3,
+  "action": "move",
+  "appId": "k3x9q2m1ab7z",
+  "eventId": "",
+  "iCalUId": "040000008200E00074C5B7101A82E008…",
+  "subject": "Stuurgroep AI-cockpit",
+  "receipt": "bevestiging-k3x9q2m1ab7z-mwxhegsw.json",
+  "window": { "start": "2026-12-23T10:00:00Z", "end": "2026-12-23T11:00:00Z" },
+  "event": {
+    "start": { "dateTime": "2026-12-24T13:00:00", "timeZone": "UTC" },
+    "end": { "dateTime": "2026-12-24T13:30:00", "timeZone": "UTC" }
+  },
+  "comment": "Zou dit tijdstip ook kunnen?"
+}
+```
+
+- `iCalUId` is de sleutel uit het agendabestand; `window` is de tijd waarop de
+  afspraak nu staat, in UTC. Daarmee zoekt de stroom hem op.
+- `event` is de nieuwe tijd, en `null` bij `cancel`.
+- De stroom schrijft in de bevestiging `appId` en `result`: `moved`,
+  `proposed`, `cancelled`, `declined`, `notfound`, `notallowed` of `failed`.
+
+**De stroom uitbreiden.** Alles komt in de stroom `Afspraken naar Outlook`.
+Geef de acties precies deze namen.
+
+1. **Direct na de trigger**, op het hoogste niveau: **Variabele
+   initialiseren** (*Initialize variable*), naam `Uitkomst_init`. Naam van de
+   variabele `Uitkomst`, type **Tekenreeks**, waarde leeg.
+2. In de **Schakelen** `Soort`, in **Standaard**. Dat geval bestond al en was
+   leeg; `move` en `cancel` komen daar terecht, en zo hoeft het opzoeken maar
+   één keer in de stroom te staan.
+   1. **Een HTTP-aanvraag verzenden**, naam `Zoeken`.
+      - **URI**, via `fx`:
+        ```
+        concat('https://graph.microsoft.com/v1.0/me/calendarView?startDateTime=', outputs('Verzoek')?['window']?['start'], '&endDateTime=', outputs('Verzoek')?['window']?['end'], '&$select=id,iCalUId,subject,isOrganizer,allowNewTimeProposals&$top=50')
+        ```
+      - **Methode:** `GET`
+   2. **Matrix filteren** (*Filter array*), naam `OpSleutel`. **Van:**
+      `body('Zoeken')?['value']`. Voorwaarde in de geavanceerde modus:
+      `@equals(item()?['iCalUId'], outputs('Verzoek')?['iCalUId'])`
+   3. **Matrix filteren**, naam `OpOnderwerp`. **Van:** hetzelfde.
+      Voorwaarde: `@equals(item()?['subject'], outputs('Verzoek')?['subject'])`
+   4. **Samenstellen**, naam `Afspraak`. Invoer, via `fx`:
+      `first(union(body('OpSleutel'), body('OpOnderwerp')))`
+      Eerst op sleutel; alleen als die niets vindt, op onderwerp binnen
+      dezelfde tijd.
+   5. **Voorwaarde**, naam `Gevonden`: `empty(coalesce(outputs('Afspraak')?['id'], ''))`
+      is gelijk aan `false`.
+      - **Bij Ja: Schakelen**, naam `Wat`, **Aan**:
+        `outputs('Verzoek')?['action']`.
+        - **Geval `move`: Voorwaarde**, naam `IkOrganiseerVerzet`:
+          `outputs('Afspraak')?['isOrganizer']` is gelijk aan `true`.
+          - **Ja:** **Een HTTP-aanvraag verzenden**, naam `Verzetten`.
+            URI via `fx`:
+            `concat('https://graph.microsoft.com/v1.0/me/events/', encodeUriComponent(outputs('Afspraak')?['id']))`,
+            methode `PATCH`, hoofdtekst via `fx`:
+            `string(outputs('Verzoek')?['event'])`, Content-Type
+            `application/json`. Daarna **Variabele instellen**, naam
+            `ZetMoved`: `Uitkomst` = `moved`.
+          - **Nee: Voorwaarde**, naam `MagVoorstel`:
+            `outputs('Afspraak')?['allowNewTimeProposals']` is gelijk aan
+            `false`.
+            - **Ja:** **Variabele instellen**, naam `ZetNotAllowed`:
+              `Uitkomst` = `notallowed`.
+            - **Nee:** **Een HTTP-aanvraag verzenden**, naam `Voorstellen`.
+              URI via `fx`:
+              `concat('https://graph.microsoft.com/v1.0/me/events/', encodeUriComponent(outputs('Afspraak')?['id']), '/tentativelyAccept')`,
+              methode `POST`, Content-Type `application/json`, hoofdtekst
+              via `fx`:
+              ```
+              string(setProperty(setProperty(setProperty(json('{}'), 'sendResponse', true), 'comment', coalesce(outputs('Verzoek')?['comment'], '')), 'proposedNewTime', outputs('Verzoek')?['event']))
+              ```
+              Daarna **Variabele instellen**, naam `ZetProposed`:
+              `Uitkomst` = `proposed`.
+        - **Geval `cancel`: Voorwaarde**, naam `IkOrganiseerAfzeg`: weer
+          `isOrganizer` is gelijk aan `true`.
+          - **Ja:** **Een HTTP-aanvraag verzenden**, naam `Afzeggen`, URI
+            dezelfde formule als bij `Verzetten`, methode `DELETE`, geen
+            hoofdtekst. Daarna `ZetCancelled`: `Uitkomst` = `cancelled`.
+          - **Nee:** **Een HTTP-aanvraag verzenden**, naam `Afslaan`, URI als
+            bij `Voorstellen` maar eindigend op `'/decline'`, methode `POST`,
+            Content-Type `application/json`, hoofdtekst
+            `{"sendResponse": true}`. Daarna `ZetDeclined`: `Uitkomst` =
+            `declined`.
+      - **Bij Nee:** **Variabele instellen**, naam `ZetNotFound`:
+        `Uitkomst` = `notfound`.
+   6. **Na** `Gevonden`, nog in Standaard: **OneDrive voor Bedrijven →
+      Bestand maken**, naam `Uitslag`.
+      - **Mappad:** `/AI operating system/Agenda`
+      - **Bestandsnaam**, via `fx`: `outputs('Verzoek')?['receipt']`
+      - **Bestandsinhoud**, via `fx`:
+        ```
+        string(setProperty(setProperty(json('{}'), 'appId', outputs('Verzoek')?['appId']), 'result', if(empty(variables('Uitkomst')), 'failed', variables('Uitkomst'))))
+        ```
+      - Bij **Instellingen → Uitvoeren na**: vink naast *is geslaagd* ook
+        *is mislukt* en *is overgeslagen* aan. Lukt een stap in Outlook niet,
+        dan hoort de app toch dat er niets is veranderd.
+
+**Wat dit niet verandert.** De gevallen `create`, `update` en `delete`
+blijven zoals ze waren, en `Opruimen` blijft na de Schakelen staan.
+
+**Test** met afspraken waarvan het niet erg is als er iets misgaat:
+
+1. Een eigen afspraak zonder deelnemers, in Outlook gemaakt. Versleep hem in
+   de app naar een ander uur en kijk of Outlook meeschuift.
+2. Een afspraak die je organiseert met alleen een eigen tweede adres of een
+   collega die ervan weet. Verzet hem en kijk of de update aankomt.
+3. Een uitnodiging van een collega die ervan weet. Verzet hem en kijk of die
+   een voorstel voor een nieuwe tijd krijgt.
 
 ### Wat je in de app ziet
 

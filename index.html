@@ -5174,8 +5174,47 @@ const STR = {
   vr_ac_nu:["Now","Nu"], vr_ac_wordt:["Becomes","Wordt"], vr_ac_niet:["Not done","Niet doorgevoerd"],
   vr_ac_alt:["Or did you mean:","Of bedoel je:"], vr_ac_open:["Open","Openen"],
   vr_ac_voorstel:["This is what I propose:","Dit stel ik voor:"],
-  vr_ac_outlook:["This appointment comes from Outlook. Change or delete it there; the app picks that up the next time it reads your calendar.",
-                 "Deze afspraak komt uit Outlook. Wijzig of verwijder hem daar; bij het volgende inlezen neemt de app dat over."],
+  vr_ac_outlook:["The title of an appointment from Outlook, or one that lasts all day, you change in Outlook itself.",
+                 "De titel van een afspraak uit Outlook, of een afspraak van een hele dag, verander je in Outlook zelf."],
+  olu_de_org:["the organiser","de organisator"],
+  olu_m_eigen:["Outlook moves it to {0}. Nobody else gets a message.","Outlook verplaatst hem naar {0}. Er krijgt niemand anders bericht."],
+  olu_m_org:["You organise this appointment: Outlook moves it to {0} and sends the {1} attendees an update.",
+             "Je organiseert deze afspraak: Outlook verplaatst hem naar {0} en stuurt de {1} deelnemers een update."],
+  olu_m_gast:["{0} organises this appointment. You propose {1} as the new time; it stays where it is until {0} accepts.",
+              "{0} organiseert deze afspraak. Je stelt {1} voor als nieuwe tijd; hij blijft staan tot {0} het accepteert."],
+  olu_m_onb:["If you organise it, Outlook moves it to {0} and the attendees get an update. If someone else does, they get your proposal for {0}.",
+             "Organiseer je hem zelf, dan verplaatst Outlook hem naar {0} en krijgen de deelnemers een update. Organiseert een ander hem, dan krijgt die je voorstel voor {0}."],
+  olu_c_eigen:["Outlook deletes it. Nobody else gets a message.","Outlook verwijdert hem. Er krijgt niemand anders bericht."],
+  olu_c_org:["You organise this appointment: Outlook cancels it with the {0} attendees.",
+             "Je organiseert deze afspraak: Outlook zegt hem af bij de {0} deelnemers."],
+  olu_c_gast:["{0} organises this appointment. You decline it: {0} hears you are not coming, and it leaves your calendar.",
+              "{0} organiseert deze afspraak. Je slaat hem af: {0} krijgt bericht dat je niet komt, en hij verdwijnt uit je agenda."],
+  olu_c_onb:["If you organise it, Outlook cancels it with the attendees. If someone else does, you decline it and they get a message.",
+             "Organiseer je hem zelf, dan zegt Outlook hem af bij de deelnemers. Organiseert een ander hem, dan sla je hem af en krijgt die bericht."],
+  olu_k_m_eigen:["Move in Outlook","Verplaatsen in Outlook"], olu_k_m_org:["Move and update attendees","Verplaatsen en deelnemers bijwerken"],
+  olu_k_m_gast:["Propose new time","Nieuwe tijd voorstellen"], olu_k_m_onb:["Send to Outlook","Naar Outlook sturen"],
+  olu_k_c_eigen:["Delete in Outlook","Verwijderen in Outlook"], olu_k_c_org:["Cancel with attendees","Afzeggen bij deelnemers"],
+  olu_k_c_gast:["Decline","Afslaan"], olu_k_c_onb:["Send to Outlook","Naar Outlook sturen"],
+  olu_t_m:["Move this appointment in Outlook?","Deze afspraak in Outlook verplaatsen?"],
+  olu_t_c:["Cancel this appointment in Outlook?","Deze afspraak in Outlook afzeggen?"],
+  olu_note:["Others get a message from Outlook. That cannot be undone.","Anderen krijgen bericht uit Outlook. Dat kun je niet terughalen."],
+  olu_note_eigen:["Only your own calendar changes.","Alleen je eigen agenda verandert."],
+  olu_comment:["Would this time work too?","Zou dit tijdstip ook kunnen?"],
+  olu_sent_m:["Sent to Outlook: {0}. Your flow does the rest in a few minutes.","Naar Outlook gestuurd: {0}. Je stroom doet de rest binnen een paar minuten."],
+  olu_sent_c:["Sent to Outlook: {0}. Your flow does the rest in a few minutes.","Naar Outlook gestuurd: {0}. Je stroom doet de rest binnen een paar minuten."],
+  olu_err_nomap:["Nothing sent: link your agenda folder first.","Niets verstuurd: koppel eerst je agendamap."],
+  olu_err_denied:["Nothing sent: the browser may not write in your agenda folder.","Niets verstuurd: de browser mag niet schrijven in je agendamap."],
+  olu_err_failed:["Writing to your agenda folder failed.","Wegschrijven naar je agendamap lukte niet."],
+  olu_s_sent:["Sent to Outlook","Naar Outlook gestuurd"], olu_s_picked:["Picked up by your flow","Opgepakt door je stroom"],
+  olu_s_wait:["Waiting for your flow: is Afspraken naar Outlook switched on, and does it know move and cancel?",
+              "Wacht op je stroom: staat Afspraken naar Outlook aan, en kent hij al verplaatsen en afzeggen?"],
+  olu_r_moved:["Moved in Outlook","Verplaatst in Outlook"],
+  olu_r_proposed:["New time proposed to the organiser","Nieuwe tijd voorgesteld aan de organisator"],
+  olu_r_cancelled:["Deleted in Outlook","Verwijderd in Outlook"], olu_r_declined:["Declined in Outlook","Afgeslagen in Outlook"],
+  olu_r_notfound:["Not found in Outlook: nothing changed","Niet gevonden in Outlook: er is niets veranderd"],
+  olu_r_notallowed:["The organiser does not accept proposals for a new time: nothing changed",
+                    "De organisator staat geen voorstel voor een nieuwe tijd toe: er is niets veranderd"],
+  olu_r_failed:["Outlook could not do this: nothing changed","Outlook kon dit niet: er is niets veranderd"],
   vr_ac_reeks:["Only this occurrence; the rest of the series stays as it is.","Alleen deze keer; de rest van de reeks blijft zoals hij is."],
   vr_ac_afzeg:["The attendees get a cancellation from Outlook.","De deelnemers krijgen een afzegging uit Outlook."],
   vr_ac_geen_bedrag:["No amount or description found: fill it in under More options.","Geen bedrag of omschrijving gevonden: vul het in bij Meer opties."],
@@ -10126,6 +10165,13 @@ function cwDragEnd(e) {
   if (dag === d.dag && begin === d.start) return;        // niets veranderd
 
   const klok = (min) => `${pad2(Math.floor(min / 60))}:${pad2(min % 60)}`;
+  // Een afspraak uit Outlook versleep je in Outlook: de app vraagt het daar.
+  if (olUitOutlook(m)) {
+    const eind = begin + d.dur;
+    olUitVraag(m, "move", { startsAt: `${dag}T${klok(begin)}`,
+      endsAt: eind >= 1440 ? `${addDays(1, parseD(dag))}T00:00` : `${dag}T${klok(eind)}` });
+    return;
+  }
   checkpoint(tr("u_meeting"));
   m.startsAt = `${dag}T${klok(begin)}`;
   m.endsAt = `${dag}T${klok(begin + d.dur)}`;
@@ -12600,6 +12646,8 @@ function icsToMeeting(e) {
     notes: [desc, e.recurring ? tr("m_rec_note") : ""].filter(Boolean).join("\n\n"),
     onlineUrl: onlineUrl || "",
     outlookUid: e.uid || null,
+    // Wie hem organiseert: dan weet de app of verzetten een update of een voorstel wordt.
+    organizer: e.organizer || "",
     importedAt: new Date().toISOString(),
   };
 }
@@ -18885,14 +18933,17 @@ function olLater() {
    nieuwe afspraak in Outlook staat; een verzoek dat weg is, is verwerkt.
    Geeft terug of er iets veranderde. */
 async function olCheck(dir) {
-  const st = olSync();
-  if (!Object.keys(st).length) return false;
+  const st = olSync(), uitst = olUit();
+  if (!Object.keys(st).length && !Object.keys(uitst).length) return false;
   let veranderd = false, opvolgen = false, schrijven = false;
   try { schrijven = (await dir.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) { /* lezen kan nog */ }
 
   for (const f of await agendaFiles(dir, /^bevestiging-.*\.json$/i, 500)) {
     let b = null;
     try { b = JSON.parse(String(await f.text()).replace(/^﻿/, "")); } catch (e) { continue; }
+    // Een Outlook-afspraak die je verzette of afzegde: wat Outlook ermee deed.
+    const u = b && uitst[b.appId];
+    if (u && b.result && !u.result && f.name === u.receipt) { olUitKlaar(b.appId, u, String(b.result)); veranderd = true; }
     const s = b && st[b.appId];
     if (s && b.eventId && s.eventId !== b.eventId) {
       Object.assign(s, { eventId: b.eventId, uid: b.iCalUId || s.uid || "", doneAt: new Date().toISOString(),
@@ -18920,7 +18971,17 @@ async function olCheck(dir) {
       else Object.assign(s, { file: "", action: "", doneAt: new Date().toISOString() });
       veranderd = true;
     }
+    // Verzetten en afzeggen wachten na het oppakken nog op wat Outlook ermee deed.
+    for (const u of Object.values(uitst)) {
+      if (!u.file || u.pickedAt || u.result) continue;
+      let er = false;
+      if (map) { try { er = await olBestaat(map, u.file); } catch (e) { continue; } }
+      if (!er) { u.pickedAt = new Date().toISOString(); veranderd = true; }
+    }
   }
+  Object.keys(uitst).forEach((id) => {
+    if (Date.now() - Date.parse(uitst[id].sentAt || 0) > 14 * 864e5) { delete uitst[id]; veranderd = true; }
+  });
 
   // Wat al twee weken weg is, houdt niets meer tegen.
   const grens = Date.now() - 14 * 864e5;
@@ -18931,6 +18992,148 @@ async function olCheck(dir) {
   if (veranderd) olBewaar();
   if (opvolgen) olSoon(false);
   return veranderd;
+}
+
+/* ---- afspraken uit Outlook verzetten of afzeggen -----------------------
+   Een afspraak die je in Outlook kreeg of maakte, is niet van de app: wat je
+   er hier aan verandert, zet het volgende inlezen terug. Verzetten en
+   afzeggen gaan daarom via Outlook zelf, met hetzelfde soort bestand in Naar
+   Outlook, maar met de actie `move` of `cancel`.
+
+   De app kent zo'n afspraak alleen aan zijn Outlook-sleutel (iCalUId) en zijn
+   tijd. De stroom zoekt hem daarmee op en kijkt wie hem organiseert, zoals
+   Outlook zelf doet als je een afspraak versleept:
+   - organiseer je hem zelf, dan verplaatst of verwijdert Outlook hem, en
+     krijgen de deelnemers een update of een afzegging;
+   - organiseert een ander hem, dan krijgt die een voorstel voor de nieuwe tijd
+     (of je afmelding), en blijft de afspraak staan tot die het accepteert.
+   De stroom schrijft terug wat hij deed. Pas dan verandert de app de
+   afspraak, behalve bij een afspraak zonder anderen erbij: die schuift hier
+   meteen, en gaat terug als Outlook hem niet vond.
+
+   Er gaat altijd een bericht naar anderen als die erbij zijn, en dat haal je
+   niet terug. Daarom vraagt de app het eerst, en zegt hij wie het krijgt.
+
+   De administratie staat in DB.olUit, per afspraak. Zolang er iets onderweg
+   is, en tot een agendabestand van ná de wijziging binnen is, laat het
+   inlezen die afspraak met rust: een ouder bestand zou hem terugzetten.
+------------------------------------------------------------------------- */
+const olUit = () => (DB.olUit = DB.olUit && typeof DB.olUit === "object" ? DB.olUit : {});
+const OLU_WACHT_UUR = 2;              // zo lang houdt een verzoek zonder antwoord het inlezen tegen
+const olUitOutlook = (m) => Boolean(m && m.outlookUid) && !m.ol && !isAllDay(m);
+const olIkAdres = () => String((MAIL && MAIL.me) || "").toLowerCase();
+const olIsIk = (s) => Boolean(s) && (isMij(s) || (olIkAdres() && String(s).toLowerCase() === olIkAdres()));
+/* Wie er naast jou bij is. */
+const olAnderen = (m) => (m.attendees || []).filter((a) => !olIsIk(attEmail(a)) && !olIsIk(attName(a)));
+/* Jouw rol, zo goed als de app het kan zien: "eigen" (niemand anders erbij),
+   "org" (jij organiseert), "gast" (een ander organiseert) of "" (onbekend).
+   De stroom beslist; dit is voor de tekst vooraf. */
+function olRol(m) {
+  if (m.organizer && !olIsIk(m.organizer)) return "gast";
+  if (!olAnderen(m).length) return "eigen";
+  return m.organizer ? "org" : "";
+}
+const olOrgNaam = (m) => (m.organizer && !olIsIk(m.organizer) ? m.organizer : tr("olu_de_org"));
+
+/* Wat er gebeurt, in één zin, voor de kaart en het bevestigingsvenster. */
+function olUitUitleg(m, actie, nieuw) {
+  const rol = olRol(m), n = olAnderen(m).length, org = olOrgNaam(m);
+  const dag = nieuw ? vrDagNaam(nieuw.startsAt.slice(0, 10)) : "";
+  // "morgen" midden in een zin, niet "Morgen".
+  const wanneer = nieuw ? `${dag.charAt(0).toLocaleLowerCase()}${dag.slice(1)} ${nieuw.startsAt.slice(11, 16)}–${String(nieuw.endsAt).slice(11, 16)}` : "";
+  if (actie === "move") {
+    return rol === "eigen" ? tr("olu_m_eigen", wanneer) : rol === "org" ? tr("olu_m_org", wanneer, n)
+      : rol === "gast" ? tr("olu_m_gast", org, wanneer) : tr("olu_m_onb", wanneer);
+  }
+  return rol === "eigen" ? tr("olu_c_eigen") : rol === "org" ? tr("olu_c_org", n)
+    : rol === "gast" ? tr("olu_c_gast", org) : tr("olu_c_onb");
+}
+const olUitKnop = (m, actie) => tr(`olu_k_${actie === "move" ? "m" : "c"}_${olRol(m) || "onb"}`);
+
+/* Het verzoek wegschrijven. Bij een afspraak zonder anderen erbij schuift
+   hij hier meteen; anders pas als Outlook zegt wat er gebeurde. */
+async function olUitStuur(m, actie, nieuw) {
+  if (!olUitOutlook(m)) return "failed";
+  const map = await olMap(true);
+  if (typeof map === "string") return map;
+  const utc = (iso) => new Date(Date.parse(iso)).toISOString().slice(0, 19);
+  const eind = m.endsAt || localIso(new Date(Date.parse(m.startsAt) + meetingMinutes(m) * 60000));
+  const stempel = Date.now().toString(36);
+  const naam = `${actie}-${m.id}-${stempel}.json`, receipt = `bevestiging-${m.id}-${stempel}.json`;
+  const verzoek = { version: 3, action: actie, appId: m.id, eventId: "", iCalUId: m.outlookUid, subject: m.title, receipt,
+    window: { start: `${utc(m.startsAt)}Z`, end: `${utc(eind)}Z` },
+    event: actie === "move" ? { start: { dateTime: utc(nieuw.startsAt), timeZone: "UTC" },
+      end: { dateTime: utc(nieuw.endsAt), timeZone: "UTC" } } : null,
+    comment: actie === "move" ? tr("olu_comment") : "" };
+  try {
+    const fh = await map.getFileHandle(naam, { create: true });
+    const uit = await fh.createWritable();
+    await uit.write(JSON.stringify(verzoek, null, 2));
+    await uit.close();
+  } catch (e) { return "failed"; }
+  const rol = olRol(m), lokaal = actie === "move" && rol === "eigen";
+  olUit()[m.id] = { uid: m.outlookUid, file: naam, receipt, action: actie, rol, title: m.title,
+    sentAt: new Date().toISOString(), pickedAt: "", result: "", doneAt: "",
+    oud: { startsAt: m.startsAt, endsAt: m.endsAt || "" }, nieuw: nieuw || null, lokaal };
+  if (lokaal) { m.startsAt = nieuw.startsAt; m.endsAt = nieuw.endsAt; m.allDay = false; }
+  olBewaar();
+  olLater();
+  return "ok";
+}
+/* Vanuit een klik: vraag het eerst als er anderen bij zijn, stuur dan. */
+function olUitVraag(m, actie, nieuw, klaar) {
+  const doe = async () => {
+    const r = await olUitStuur(m, actie, nieuw);
+    if (r !== "ok") { toast(tr(`olu_err_${r}`)); return; }
+    render();
+    toast(tr(actie === "move" ? "olu_sent_m" : "olu_sent_c", truncate(m.title, 40)));
+    if (klaar) klaar();
+  };
+  if (olRol(m) === "eigen") { void doe(); return; }
+  confirmDialog({ title: tr(actie === "move" ? "olu_t_m" : "olu_t_c"), desc: olUitUitleg(m, actie, nieuw),
+    submit: olUitKnop(m, actie), note: tr("olu_note"), onYes: () => { void doe(); } });
+}
+
+/* Wat de stroom terugschreef. `moved`: verzet; `proposed`: voorstel naar de
+   organisator; `cancelled`: verwijderd of afgezegd; `declined`: afgeslagen;
+   `notfound`: niet gevonden in Outlook; `notallowed`: de organisator staat
+   geen voorstel toe. */
+function olUitKlaar(id, u, result) {
+  const nu = new Date().toISOString();
+  Object.assign(u, { result, doneAt: nu, file: "", pickedAt: u.pickedAt || nu });
+  const m = DB.meetings.find((x) => x.id === id);
+  if (!m) return;
+  if (result === "moved" && u.nieuw) {
+    Object.assign(m, { startsAt: u.nieuw.startsAt, endsAt: u.nieuw.endsAt, allDay: false });
+    // Zo ziet het inlezen de nieuwe eindtijd als die van Outlook, en niet als jouw eigen aanpassing.
+    if (m.outlookWas) m.outlookWas.endsAt = u.nieuw.endsAt;
+  } else if (result === "cancelled" || result === "declined") {
+    DB.meetings = DB.meetings.filter((x) => x.id !== id);
+    DB.actions = DB.actions.filter((x) => x.meetingId !== id);
+    DB.agendaPoints.filter((x) => x.meetingId === id).forEach(pointLos);
+    if (UI.detail && UI.detail.id === id) UI.detail = null;
+  } else if (u.lokaal) {
+    Object.assign(m, { startsAt: u.oud.startsAt, endsAt: u.oud.endsAt });     // toch niet: terug
+  }
+}
+/* Laat het inlezen deze Outlook-sleutel met rust? Zolang een verzoek onderweg
+   is (hooguit OLU_WACHT_UUR), en na een wijziging tot er een agendabestand
+   van daarna is. */
+function olUitBewaakt(uidOutlook, fileAt) {
+  if (!uidOutlook) return false;
+  return Object.values(olUit()).some((u) => {
+    if (u.uid !== uidOutlook) return false;
+    if (!u.result) return Date.now() - Date.parse(u.sentAt) < OLU_WACHT_UUR * 36e5;
+    return ["moved", "cancelled", "declined"].includes(u.result) && (!fileAt || fileAt <= Date.parse(u.doneAt));
+  });
+}
+/* Hoe het ervoor staat, voor de kaart in het gesprek en op de afspraak. */
+function olUitStand(u) {
+  if (!u) return null;
+  if (u.result) return { klaar: true, goed: ["moved", "proposed", "cancelled", "declined"].includes(u.result),
+    tekst: tr(STR[`olu_r_${u.result}`] ? `olu_r_${u.result}` : "olu_r_failed") };
+  if (u.pickedAt) return { tekst: tr("olu_s_picked") };
+  return Date.now() - Date.parse(u.sentAt) > 30 * 60000 ? { traag: true, tekst: tr("olu_s_wait") } : { tekst: tr("olu_s_sent") };
 }
 
 /* Bij de agendaronde, voor een eigen afspraak die al in Outlook staat. Is het
@@ -18982,7 +19185,11 @@ function olFooter(m) {
       ${st === "hold" ? `<button class="btn sm outline" data-act="ol-inv-upd" data-id="${m.id}">${ico("send", "", 11)} ${esc(tr("ol_inv_upd"))}</button>` : ""}
       ${wie ? `<span>${esc(tr("ol_inv_lbl", wie))}</span>` : ""}</span>`;
   }
-  if (m.outlookUid) return `${ico("meetings", "", 11)} ${esc(tr("m_imported_tag"))}`;
+  if (m.outlookUid) {
+    // Verzet of afgezegd vanuit de app: hoe ver Outlook ermee is.
+    const st = olUitStand(olUit()[m.id]);
+    return `${ico("meetings", "", 11)} ${esc(tr("m_imported_tag"))}${st ? ` · ${esc(st.tekst)}` : ""}`;
+  }
   const kan = FS_OK && AGENDA_DIR && !m.cancelled && !isAllDay(m) &&
     Date.parse(m.startsAt) + meetingMinutes(m) * 60000 > Date.now();
   return `<span class="row wrap" style="gap:8px;align-items:center">${esc(tr("m_outlook"))}
@@ -20174,7 +20381,7 @@ function peekVerversen() {
 
 function openDialog({ title, desc = "", body, submit = "Save", del = null, onSubmit,
                      danger = false, delLabel = "", wide = false, cancelLabel = "", side = false,
-                     tag = "" }) {
+                     tag = "", delVraag = null }) {
   onSubmitFn = onSubmit; onDeleteFn = del;
   // showModal() throws if the dialog is already open, e.g. opening a task
   // straight from the search panel.
@@ -20207,8 +20414,9 @@ function openDialog({ title, desc = "", body, submit = "Save", del = null, onSub
   if (del) $("#dlg-del").onclick = () => {
     const fn = onDeleteFn;
     if (!fn) return;
+    // `delVraag` vervangt de vraag als verwijderen meer doet dan hier iets weghalen.
     confirmDialog({ title: delLabel || tr("conf_del_t"), desc: tr("conf_del_d"),
-      submit: tr("delete_"), onYes: fn });
+      submit: tr("delete_"), ...(delVraag || {}), onYes: fn });
   };
   $("#dlg-form").onsubmit = (e) => {
     e.preventDefault();
@@ -21287,8 +21495,20 @@ function meetingDialog(meeting, defaults) {
     desc: tr("dl_meet_d"),
     submit: meeting ? tr("dl_save_changes") : tr("m_new"),
     // Staat de uitnodiging al in Outlook, dan zegt verwijderen hem ook af.
-    delLabel: meeting ? tr(meeting.inv && (olSync()[meeting.id] || {}).hash ? "ol_inv_del" : "conf_del_meet") : "",
+    delLabel: meeting ? (olUitOutlook(meeting) ? tr("olu_t_c")
+      : tr(meeting.inv && (olSync()[meeting.id] || {}).hash ? "ol_inv_del" : "conf_del_meet")) : "",
+    /* Een afspraak uit Outlook gaat via Outlook weg: afzeggen als je hem
+       organiseert, afslaan als een ander dat doet. De vraag zegt wie wat krijgt. */
+    delVraag: meeting && olUitOutlook(meeting) ? { desc: olUitUitleg(meeting, "cancel"), submit: olUitKnop(meeting, "cancel"),
+      note: olRol(meeting) === "eigen" ? tr("olu_note_eigen") : tr("olu_note") } : null,
     del: meeting ? () => {
+      if (olUitOutlook(meeting)) {
+        void olUitStuur(meeting, "cancel", null).then((r) => {
+          if (r !== "ok") { toast(tr(`olu_err_${r}`)); return; }
+          render(); toast(tr("olu_sent_c", truncate(meeting.title, 40)));
+        });
+        return;
+      }
       checkpoint(tr("u_meeting"));
       // Met het vinkje aan gaan de keren erna mee; de keren ervoor blijven.
       const weg = new Set([meeting, ...(ookLater ? later : [])].map((x) => x.id));
@@ -21340,6 +21560,15 @@ function meetingDialog(meeting, defaults) {
         onlineUrl: (f.onlineUrl || "").trim(), categories: cats.slice(0, 8),
         attendees: dnLees(f) };
       let doel = meeting, melding = meeting ? tr("dl_meet_updated") : tr("dl_meet_created");
+      /* Een andere tijd voor een afspraak uit Outlook gaat via Outlook; de rest
+         (notities, agenda, project) blijft gewoon hier. */
+      let verzet = null;
+      if (meeting && olUitOutlook(meeting) &&
+          (startsAt !== String(meeting.startsAt).slice(0, 16) || endsAt !== String(meeting.endsAt || "").slice(0, 16))) {
+        verzet = { startsAt, endsAt };
+        patch.startsAt = meeting.startsAt; patch.endsAt = meeting.endsAt;
+      }
+      if (verzet) setTimeout(() => olUitVraag(meeting, "move", verzet), 0);
       if (meeting) {
         const oudeTijd = String(meeting.startsAt).slice(11, 16);
         Object.assign(meeting, patch);
@@ -22348,6 +22577,9 @@ function importEvents(events, from, to, fileAt) {
     if (e.start.day < from || e.start.day > to) return;
     // Hier weggegooid en onderweg naar de prullenbak in Outlook: niet terughalen.
     if (e.uid && olWegUid(e.uid)) return;
+    // Hier verzet of afgezegd, en het bestand weet daar nog niets van.
+    if (olUitBewaakt(e.uid, fileAt)) { skipped++; return; }
+    if (e.organizer) { const bekend = byUid.get(meetingKey(e.uid, e.start.iso)); if (bekend && !bekend.organizer) bekend.organizer = e.organizer; }
     /* Een eigen afspraak: wat de app stuurde is leidend, tot het agendabestand
        nieuwer is dan dat. Dan kan hij in Outlook zijn verschoven. */
     const eigenM = e.uid && eigenUid.get(e.uid);
@@ -22468,6 +22700,7 @@ function removeDeleted(events, from, to, fileAt) {
   DB.meetings = DB.meetings.filter((m) => {
     const dag = String(m.startsAt).slice(0, 10);
     if (!m.outlookUid || dag < vanaf || dag > tot) return true;
+    if (olUitBewaakt(m.outlookUid, fileAt)) return true;
     /* Een eigen afspraak is pas in Outlook verwijderd als hij ontbreekt in
        een bestand dat nieuwer is dan wat de app er als laatste heen stuurde.
        Een ouder bestand weet nog niets van die afspraak. */
@@ -25836,6 +26069,9 @@ function vrMtgVak(m) {
   return { dag, s, e: Math.min(e, 1440) };
 }
 const vrVakTekst = (v) => `${qaDag(v.dag)}, ${minKlok(v.s)}–${minKlok(v.e % 1440)}`;
+// Dag, begin en einde in minuten als begin en einde zoals een afspraak ze heeft.
+const vrNieuwIso = (p) => ({ startsAt: `${p.dag}T${minKlok(p.s)}`,
+  endsAt: p.e >= 1440 ? `${addDays(1, parseD(p.dag))}T00:00` : `${p.dag}T${minKlok(p.e)}` });
 
 /* Waar een voorstel over gaat, zoals het nu in de app staat. */
 function vrAcDing(a) {
@@ -26209,6 +26445,16 @@ function vrActieHtml(a, key) {
       <header class="vr-blok-h"><span class="vr-pil"></span><b>${esc(lbl(kop[2]))}</b><span class="vr-vs-ok">${ico("check", "", 13)}</span></header>
       ${nu && !a.soort.endsWith("weg") ? vrAcRij(a, nu) : `<p class="vr-ac-was">${esc(a.was ? a.was.t : a.p.description || "")}</p>`}</section>`;
   }
+  // Naar Outlook gestuurd: wat de stroom ermee deed, of hoe ver hij is.
+  if (a.staat === "outlook") {
+    const st = olUitStand(olUit()[a.id]) || { tekst: tr("olu_s_sent") };
+    const kleur = st.klaar ? (st.goed ? "var(--success)" : VR_TOON.rood) : VR_TOON.petrol;
+    return `<section class="vr-blok" style="--pil:${kleur}">
+      <header class="vr-blok-h"><span class="vr-pil"></span><b>${esc(lbl(kop[0]))}</b>${
+        st.klaar && st.goed ? `<span class="vr-vs-ok">${ico("check", "", 13)}</span>` : ""}</header>
+      ${d ? vrAcRij(a, d) : `<p class="vr-ac-was">${esc(a.was ? a.was.t : "")}</p>`}
+      <p class="vr-ac-noot" style="padding:0 16px 12px">${ico(st.klaar ? (st.goed ? "check" : "alert") : "clock", "", 13)}<span>${esc(st.tekst)}</span></p></section>`;
+  }
   if (a.soort !== "exp-nieuw" && !d) {
     return `<section class="vr-blok" style="--pil:var(--border)"><header class="vr-blok-h"><span class="vr-pil"></span><b>${esc(lbl(kop[0]))}</b></header>
       <p class="vr-ac-was">${esc(a.was ? a.was.t : "")}</p><p class="xs mut" style="padding:0 16px 12px">${esc(tr("vr_weg"))}</p></section>`;
@@ -26217,10 +26463,19 @@ function vrActieHtml(a, key) {
   const pijl = (oud, nieuw) => `${oud || "—"} → ${nieuw || "—"}`;
   const noot = (tekst) => `<p class="vr-ac-noot">${ico("alert", "", 13)}<span>${esc(tekst)}</span></p>`;
   const chips = [], noten = [];
-  let controle = "", kan = true;
+  let controle = "", kan = true, viaOutlook = "";
   const p = a.p || {};
   if (a.soort.startsWith("afs")) {
-    if (vrUitOutlook(d)) { kan = false; noten.push(noot(tr("vr_ac_outlook"))); }
+    /* Uit Outlook: verzetten en afzeggen gaan via Outlook, met een zin over
+       wie er bericht krijgt. Een titel of een hele dag verander je daar zelf. */
+    if (vrUitOutlook(d)) {
+      if (!olUitOutlook(d) || (a.soort === "afs-zet" && !p.dag)) { kan = false; noten.push(noot(tr("vr_ac_outlook"))); }
+      else {
+        viaOutlook = a.soort === "afs-zet" ? "move" : "cancel";
+        noten.push(noot(olUitUitleg(d, viaOutlook, viaOutlook === "move" ? vrNieuwIso(p) : null)));
+        if (olRol(d) !== "eigen") noten.push(noot(tr("olu_note")));
+      }
+    }
     if (d.seriesId && kan) noten.push(noot(tr("vr_ac_reeks")));
     if (a.soort === "afs-weg" && d.inv && (olSync()[d.id] || {}).hash) noten.push(noot(tr("vr_ac_afzeg")));
   }
@@ -26272,7 +26527,8 @@ function vrActieHtml(a, key) {
       ${alt.length ? `<div class="vr-vs-alt"><span class="xs mut">${esc(tr("vr_ac_alt"))}</span>${alt.map((o) =>
         `<button class="btn sm ghost" data-act="vr-ac-alt" data-id="${key}" data-v="${esc(o.id)}">${esc(o.naam)}</button>`).join("")}</div>` : ""}
       <div class="row wrap" style="gap:6px;align-items:center">
-        ${kan ? `<button class="btn sm" data-act="vr-ac-doe" data-id="${key}">${ico(rood ? "trash" : "check", "", 12)} ${esc(lbl(kop[1]))}</button>` : ""}
+        ${kan ? `<button class="btn sm" data-act="vr-ac-doe" data-id="${key}">${ico(rood ? "trash" : "check", "", 12)} ${
+          esc(viaOutlook ? olUitKnop(d, viaOutlook) : lbl(kop[1]))}</button>` : ""}
         ${open}
         <button class="btn sm ghost" data-act="vr-ac-weg" data-id="${key}">${esc(tr("cancel"))}</button>
         ${kan && d && d.ol && olAan() && a.soort.startsWith("afs") ? `<span class="xs mut">${esc(tr("vr_vs_outlook"))}</span>` : ""}
@@ -26287,7 +26543,18 @@ function vrAcDoe(key) {
   const s = a.soort, p = a.p || {};
   const d = s === "exp-nieuw" ? null : vrAcDing(a);
   if (s !== "exp-nieuw" && !d) { toast(tr("vr_weg")); return; }
-  if (s.startsWith("afs") && vrUitOutlook(d)) return;
+  if (s.startsWith("afs") && vrUitOutlook(d)) {
+    // Via Outlook. De kaart was de vraag: daarop stond al wie wat krijgt.
+    const actie = s === "afs-zet" ? "move" : "cancel";
+    if (!olUitOutlook(d) || (actie === "move" && !p.dag)) return;
+    void olUitStuur(d, actie, actie === "move" ? vrNieuwIso(p) : null).then((r) => {
+      if (r !== "ok") { toast(tr(`olu_err_${r}`)); return; }
+      a.staat = "outlook";
+      olBewaar(); render();
+      toast(tr(actie === "move" ? "olu_sent_m" : "olu_sent_c", truncate(d.title, 40)));
+    });
+    return;
+  }
   if (s === "exp-nieuw" && !(p.amountCents > 0 && p.description)) return;
   checkpoint(lbl(VR_AC[s][0]));
   let naarOutlook = false, herhaal = "", naam = a.was ? a.was.t : p.description;
