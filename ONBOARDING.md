@@ -131,7 +131,7 @@ beveiligde omgeving van Visser & Visser.
 |---|---|
 | `*.ics` | Agenda |
 | `categorieen-*.json` | Agenda: je lijst met categorieën uit Outlook |
-| `deelnemers-*.json` | Agenda: van de afspraken die jij organiseert, wie er heeft geaccepteerd of afgeslagen |
+| `deelnemers-*.json` | Agenda: van de afspraken die jij organiseert, wie er heeft geaccepteerd of geweigerd |
 | `collegas-*.json` | Collegalijst: naam en adres van je collega's, om deelnemers op naam te kiezen |
 | `mail-*.json` | Mail |
 | `antwoorden-*.json` | Mail: van alle mail van de laatste weken alleen gesprek, afzender en datum, voor *Wacht op antwoord* |
@@ -244,7 +244,7 @@ Wat de app met de lijst doet:
 ## Wie er komt
 
 Het agendabestand noemt van een deelnemer alleen het adres. Of iemand heeft
-geaccepteerd of afgeslagen staat er niet in. De agendastroom schrijft dat apart
+geaccepteerd of geweigerd staat er niet in. De agendastroom schrijft dat apart
 weg, voor de afspraken die jij organiseert.
 
 Zet in de **agendastroom**, ná `Categorieen opslaan`, drie stappen erbij. Geef
@@ -270,7 +270,7 @@ ze precies deze namen.
 > *mislukt* van `Deelnemers opslaan`. Anders krijg je elke ronde een foutmail.
 
 In de app staat het antwoord bij **Deelnemers** op de afspraak: geaccepteerd,
-voorlopig, afgeslagen of nog geen antwoord. Een nieuw antwoord meldt de app bij
+voorlopig, geweigerd of nog geen reactie. Een nieuw antwoord meldt de app bij
 het inlezen.
 
 ## Wacht op antwoord

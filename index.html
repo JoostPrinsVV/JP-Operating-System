@@ -992,8 +992,8 @@ button.vr-r:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
   border:1px dashed var(--ink-3);border-radius:999px;background:none;color:var(--ink);font:inherit;font-size:12px;
   font-weight:600;cursor:pointer}
 .pd-plus:hover{border-style:solid;background:var(--surface)}
-/* Een verstreken deadline is een signaal, en dus rood. */
-.badge.pd-laat{color:var(--signal-text);background:color-mix(in srgb,var(--signal) 9%,transparent);
+/* Een verstreken deadline is een signaal, en dus rood. Een geweigerde uitnodiging ook. */
+.badge.pd-laat,.badge.an-nee{color:var(--signal-text);background:color-mix(in srgb,var(--signal) 9%,transparent);
   border-color:color-mix(in srgb,var(--signal) 30%,transparent)}
 /* De lijst in het venster Domeinen. */
 .dom-l{list-style:none;margin:0;padding:0;display:grid;gap:2px}
@@ -3520,12 +3520,12 @@ const STR = {
   m_att_nomail:["geen adres bekend","geen adres bekend"],
   an_accepted:["accepted","geaccepteerd"],
   an_tentative:["tentative","voorlopig"],
-  an_declined:["declined","afgeslagen"],
-  an_none:["no reply yet","nog geen antwoord"],
+  an_declined:["declined","geweigerd"],
+  an_none:["no response yet","nog geen reactie"],
   an_when:["What Outlook knew at {0}","Zoals Outlook het wist op {0}"],
   an_new_accepted:["{0} accepted “{1}”","{0} heeft “{1}” geaccepteerd"],
   an_new_tentative:["{0} tentatively accepted “{1}”","{0} heeft “{1}” voorlopig geaccepteerd"],
-  an_new_declined:["{0} declined “{1}”","{0} heeft “{1}” afgeslagen"],
+  an_new_declined:["{0} declined “{1}”","{0} heeft “{1}” geweigerd"],
   an_new_n:["{0} new replies to your invitations","{0} nieuwe antwoorden op je uitnodigingen"],
   m_att_extern:["{0} van buiten","{0} van buiten"],
   m_att_mailall:["Mail iedereen","Mail iedereen"],
@@ -11001,10 +11001,8 @@ function draftTo(email, naam, m) {
    die lijst kun je bewerken en gaat ook naar Outlook. Koppelen gaat op de
    Outlook-sleutel en de begintijd; is die tijd hier net anders, dan alleen als
    de sleutel aan beide kanten één keer voorkomt. */
-const ANTW = {
-  accepted: ["accepted", "success"], tentativelyaccepted: ["tentative", "warning"],
-  declined: ["declined", "danger"], none: ["none", "neutral"], notresponded: ["none", "neutral"],
-};
+const ANTW = { accepted: "accepted", tentativelyaccepted: "tentative", declined: "declined",
+  none: "none", notresponded: "none" };
 function antwImport(raw, fileAt) {
   const lijst = Array.isArray(raw) ? raw : Array.isArray(raw?.value) ? raw.value : null;
   if (!lijst) return null;
@@ -11028,11 +11026,11 @@ function antwImport(raw, fileAt) {
       const adres = String(a?.emailAddress?.address || "").trim().toLowerCase();
       const st = ANTW[String(a?.status?.response || "none").toLowerCase()];
       if (!adres || !st) return;                    // de organisator heeft geen antwoord
-      wie[adres] = st[0];
+      wie[adres] = st;
       const was = m.antw && m.antw.wie ? m.antw.wie[adres] : "none";
-      if (st[0] !== "none" && was !== st[0]) {
+      if (st !== "none" && was !== st) {
         const d = (m.attendees || []).find((x) => attEmail(x).trim().toLowerCase() === adres);
-        nieuw.push({ m, st: st[0], naam: (d && attName(d)) || a.emailAddress.name || adres });
+        nieuw.push({ m, st, naam: (d && attName(d)) || a.emailAddress.name || adres });
       }
     });
     if (!m.antw || JSON.stringify(m.antw.wie) !== JSON.stringify(wie)) anders = true;
@@ -11057,7 +11055,8 @@ async function antwRead(dir) {
   } catch (e) { return niets; }
 }
 const antwVan = (m, a) => (m.antw && m.antw.wie && m.antw.wie[attEmail(a).trim().toLowerCase()]) || "";
-const ANTW_KLEUR = { accepted: "success", tentative: "warning", declined: "danger", none: "neutral" };
+/* Oranje vraagt om actie: wie nog niet reageerde kun je nabellen. */
+const ANTW_KLEUR = { accepted: "success", tentative: "info", declined: "an-nee", none: "warning" };
 const antwLabel = (m, a) => {
   const st = antwVan(m, a);
   return st ? `<span class="badge ${ANTW_KLEUR[st]}" style="flex:0 0 auto"
@@ -11096,7 +11095,7 @@ function attendeeCard(m) {
     }).join("")}
   </ul>`,
     [`${list.length} ${tr("m_attendees")}`, extern ? tr("m_att_extern", extern) : "",
-      ...["accepted", "tentative", "declined"].map((st) => {
+      ...["accepted", "tentative", "declined", "none"].map((st) => {
         const n = list.filter((a) => antwVan(m, a) === st).length;
         return n ? `${n} ${tr(`an_${st}`)}` : "";
       })].filter(Boolean).join(" · "),
