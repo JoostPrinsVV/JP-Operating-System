@@ -5216,6 +5216,7 @@ const STR = {
   olu_sent_c:["Sent to Outlook: {0}. Your flow does the rest in a few minutes.","Naar Outlook gestuurd: {0}. Je stroom doet de rest binnen een paar minuten."],
   olu_sent_mz:["Appointment moved to {0}. Updating Outlook...","Afspraak verplaatst naar {0}. Outlook wordt bijgewerkt..."],
   olu_sent_mv:["New time {0} proposed to the organiser. Outlook is sending it...","Nieuwe tijd {0} voorgesteld aan de organisator. Outlook verstuurt het..."],
+  olu_err_busy:["Already on its way to Outlook. Give it a moment.","Wordt al verwerkt in Outlook. Even geduld."],
   olu_err_nomap:["Nothing sent: link your agenda folder first.","Niets verstuurd: koppel eerst je agendamap."],
   olu_err_denied:["Nothing sent: the browser may not write in your agenda folder.","Niets verstuurd: de browser mag niet schrijven in je agendamap."],
   olu_err_failed:["Writing to your agenda folder failed.","Wegschrijven naar je agendamap lukte niet."],
@@ -18970,10 +18971,10 @@ async function olReconcile(vraag) {
 }
 
 /* De stroom draait in de cloud, en de app hoort pas iets bij het volgende
-   inlezen. Na het versturen kijkt hij daarom zelf nog twee keer. */
+   inlezen. Na het versturen kijkt hij daarom zelf nog drie keer: na 1, 3 en 10 minuten. */
 function olLater() {
   OL_CHECKS.forEach(clearTimeout);
-  OL_CHECKS = [3, 10].map((min) => setTimeout(async () => {
+  OL_CHECKS = [1, 3, 10].map((min) => setTimeout(async () => {
     if (!AGENDA_DIR || AGENDA_PERM !== "granted") return;
     try { if (await olCheck(AGENDA_DIR)) render(); } catch (e) { /* volgende keer */ }
   }, min * 60000));
@@ -19109,6 +19110,11 @@ const olUitMelding = (m, actie, nieuw) => actie === "move" && nieuw
    hij hier meteen; anders pas als Outlook zegt wat er gebeurde. */
 async function olUitStuur(m, actie, nieuw) {
   if (!olUitOutlook(m)) return "failed";
+  /* Nog een verzoek voor deze afspraak onderweg: niet nog een sturen. Anders
+     wacht de app op het antwoord op het laatste verzoek, en dat vindt de
+     afspraak niet meer als het eerste hem al verzette of weghaalde. */
+  const loopt = olUit()[m.id];
+  if (loopt && !loopt.result && Date.now() - Date.parse(loopt.sentAt) < OLU_WACHT_UUR * 36e5) return "busy";
   const map = await olMap(true);
   if (typeof map === "string") return map;
   const utc = (iso) => new Date(Date.parse(iso)).toISOString().slice(0, 19);
@@ -19154,6 +19160,8 @@ function olUitVraag(m, actie, nieuw, klaar) {
    `notfound`: niet gevonden in Outlook; `notallowed`: de organisator staat
    geen voorstel toe. */
 function olUitKlaar(id, u, result) {
+  // Afzeggen en Outlook vindt hem niet meer: dan is hij daar al weg, dus hier ook.
+  if (result === "notfound" && u.action === "cancel") result = "cancelled";
   const nu = new Date().toISOString();
   Object.assign(u, { result, doneAt: nu, file: "", pickedAt: u.pickedAt || nu });
   const m = DB.meetings.find((x) => x.id === id);
