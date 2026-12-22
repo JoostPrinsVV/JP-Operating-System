@@ -2063,7 +2063,9 @@ button.wr-rij:hover,.wr-prj:hover,.wr-kpi:hover{background:var(--surface-2)}
 .mbar.nu .fb-chip{background:var(--signal-soft);color:var(--signal-text)}
 .mbar.nu .mb-ico{background:var(--signal-soft);color:var(--signal-text)}
 .mb-sub{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:700px){ .mb-ico{display:none} .mbar .fb-title{flex-wrap:wrap;gap:4px 9px} }
+@media (max-width:700px){ .mb-ico{display:none} .mbar .fb-title{flex-wrap:wrap;gap:4px 9px}
+  /* Deelnemen, Timer starten en Bekijken passen niet altijd naast elkaar. */
+  .mbar .fb-acts{flex:1 1 100%;flex-wrap:wrap} }
 @media (max-width:700px){
   .fbar{width:calc(100% - 28px);margin-top:8px;padding:8px 8px 8px 16px;gap:8px;flex-wrap:wrap}
   .fb-txt{flex:1 1 100%}
@@ -9552,6 +9554,46 @@ function taakTimer(t) {
   startTimer({ description: t.title, clientId: c ? c.id : "", engagement: bookEngagement({ kind: "other" }, c), billable: Boolean(c),
     taskId: t.id, projectId: t.projectId || null });
 }
+
+/* ---- een timer voor een afspraak ------------------------------------------
+   Ook een afspraak zonder taken krijgt een timer: vanuit het seintje bovenin
+   en vanuit het venster van de afspraak. Titel, klant en soort werk komen uit
+   de afspraak, net als bij Uren boeken, en de boeking zit straks aan de
+   afspraak vast - dan staat hij daarna als geboekt en vraagt de week er niet
+   nog eens om. Hangen er open taken aan, dan wordt het de focustimer van het
+   blok, die de tijd per taak bijhoudt. */
+const mtT = (m) => (m && DB.timers.find((t) => t.meetingId === m.id || t.focusBlok === m.id)) || null;
+const mtFocus = (m) => viewOn("tasks") && fcIsBlok(m) && fcOpen(m).length > 0;
+/* Alleen voor een afspraak van vandaag die nog niet voorbij is: voor wat al
+   voorbij is, past Uren boeken beter, en voor een andere dag valt er nu
+   niets te timen. */
+const mtKan = (m) => Boolean(m && viewOn("hours") && !m.cancelled && !isAllDay(m) &&
+  String(m.startsAt).slice(0, 10) === TODAY() && tpEindMs(m) > Date.now());
+
+function meetTimer(m) {
+  if (!m) return;
+  if (dlg.open) dlg.close();
+  // Het seintje heeft zijn werk gedaan: je bent ermee bezig.
+  const log = mmLog(), nu = Date.now();
+  log[mmSleutel(m, "weg-voor")] = nu; log[mmSleutel(m, "weg-nu")] = nu;
+  const al = mtT(m);
+  if (al) {
+    if (timerPaused(al)) resumeTimer(al.id); else { save(); render(); toast(tr("tt_running")); }
+    return;
+  }
+  if (mtFocus(m)) { fcStart(m); render(); return; }
+  const c = guessClient(m);
+  startTimer({ description: m.title, clientId: c ? c.id : "", engagement: bookEngagement(m, c),
+    billable: Boolean(c), projectId: m.projectId || null, meetingId: m.id });
+}
+/* De knop, of - loopt er al een timer voor deze afspraak - het label. */
+function mtKnop(m, primair = false) {
+  if (!mtKan(m) || m.taskId) return "";
+  if (mtT(m)) return `<span class="badge info">${ico("timer", "", 11)} ${esc(tr("tt_running"))}</span>`;
+  const label = tr(mtFocus(m) ? "fc_start" : "tp_timer");
+  return `<button type="button" class="btn sm${primair ? "" : " outline"}" data-act="meet-timer" data-id="${m.id}">
+    ${ico("play", "", 12)} ${esc(label)}</button>`;
+}
 function tpAfronden(m) {
   const t = tpTaak(m);
   if (!t || t.status === "done") return;
@@ -10540,7 +10582,7 @@ function viewMeetingDetail(id) {
      <span class="badge neutral">${esc(lbl(kind[1]))}</span>
      ${meetingBooked(m.id)
        ? `<span class="badge success">${ico("check", "", 11)} ${esc(tr("h_book_done"))}</span>`
-       : `<button class="btn sm outline" data-act="book-meeting" data-id="${m.id}">
+       : `${mtKnop(m)}<button class="btn sm outline" data-act="book-meeting" data-id="${m.id}">
            ${ico("timer")} ${esc(tr("h_book"))}</button>`}
      <button class="btn sm outline" data-act="edit-meeting" data-id="${m.id}">${ico("pencil")} ${esc(tr("edit"))}</button>`) +
   (m.onlineUrl ? `<section class="card" style="margin-bottom:14px;
@@ -15711,7 +15753,7 @@ function taakTijd(taskId) {
    bij de taak hoeveel je eraan besteedde, ook als de titel later verandert. */
 /* Wat er al liep, loopt door: een nieuwe timer komt ernaast. Wilde je juist
    overstappen, dan staat in de melding een knop die de rest stopt en boekt. */
-function startTimer({ description, clientId, engagement, billable, taskId, projectId }) {
+function startTimer({ description, clientId, engagement, billable, taskId, projectId, meetingId }) {
   const now = new Date().toISOString();
   const andere = DB.timers.map((x) => x.id);
   const t = {
@@ -15719,6 +15761,7 @@ function startTimer({ description, clientId, engagement, billable, taskId, proje
     description: description || "", clientId: clientId || null,
     engagement: engagement || "intern", billable: billable !== false,
     taskId: taskId || null, projectId: projectId || null,
+    ...(meetingId ? { meetingId } : {}),
   };
   DB.timers.push(t);
   save(); render();
@@ -15770,7 +15813,7 @@ function stopTimer(id, discard) {
     billable: t.billable, createdAt: new Date().toISOString(),
     taskId: taken ? (taken.length === 1 ? taken[0].taskId : null) : (t.taskId || t.focusTask || null),
     projectId: t.projectId || null,
-    ...(t.focusBlok ? { meetingId: t.focusBlok, taken, segs } : {}),
+    ...(t.focusBlok ? { meetingId: t.focusBlok, taken, segs } : t.meetingId ? { meetingId: t.meetingId } : {}),
   });
   save(); render(); toast(tr("h_stopped", fmtH(mins)));
 }
@@ -16302,7 +16345,8 @@ function mbHtml(nu = Date.now()) {
   if (DB.profile.meetNotify === false || DB.profile.meetBanner === false || !viewOn("meetings")) return "";
   const voor = mmMinuten() * 60000, log = mmLog();
   return mmKandidaten(nu)
-    .filter(({ m, tot }) => tot <= voor && !log[mmSleutel(m, mbFase(tot))])
+    // Loopt er al een timer voor, dan ben je ermee bezig en hoeft het seintje niet meer.
+    .filter(({ m, tot }) => tot <= voor && !log[mmSleutel(m, mbFase(tot))] && !mtT(m))
     .slice(0, 2)
     .map(({ m, tot }) => {
       const begint = tot <= 60000;
@@ -16319,6 +16363,7 @@ function mbHtml(nu = Date.now()) {
         <div class="fb-acts">
           ${m.onlineUrl ? `<a class="btn sm${begint ? "" : " outline"}" href="${esc(m.onlineUrl)}" target="_blank" rel="noopener noreferrer"
             data-act="mb-join" data-id="${m.id}">${ico("video", "", 13)} ${esc(tr("m_join"))}</a>` : ""}
+          ${mtKnop(m, begint && !m.onlineUrl)}
           <button type="button" class="btn sm ghost" data-act="mb-open" data-id="${m.id}">${esc(tr("mb_view"))}</button>
           <button type="button" class="btn icon sm ghost" data-act="mb-weg" data-id="${m.id}"
             title="${esc(tr("mb_close"))}" aria-label="${esc(tr("mb_close"))}">${ico("close", "", 14)}</button>
@@ -21723,7 +21768,7 @@ function peekBody(m) {
         <button class="btn sm outline" data-act="edit-meeting" data-id="${m.id}">${ico("pencil", "", 13)} ${esc(tr("edit"))}</button>
         ${meetingBooked(m.id)
           ? `<span class="badge success">${ico("check", "", 11)} ${esc(tr("h_book_done"))}</span>`
-          : `<button class="btn sm outline" data-act="book-meeting" data-id="${m.id}">${ico("timer", "", 13)} ${esc(tr("h_book"))}</button>`}
+          : `${mtKnop(m, true)}<button class="btn sm outline" data-act="book-meeting" data-id="${m.id}">${ico("timer", "", 13)} ${esc(tr("h_book"))}</button>`}
         ${m.onlineUrl ? `${app ? `<a class="btn sm" href="${esc(app)}">${ico("video", "", 13)} ${esc(tr("m_join_app"))}</a>` : ""}
           <a class="btn sm outline" href="${esc(m.onlineUrl)}" target="_blank" rel="noopener noreferrer">
             ${app ? "" : ico("video", "", 13) + " "}${esc(app ? tr("m_join_web") : tr("m_join"))}</a>` : ""}
@@ -27672,6 +27717,7 @@ document.addEventListener("click", (e) => {
     }
     case "tp-cancel": TP_VOORSTEL = null; render(); break;
     case "tp-timer": tpTimer(DB.meetings.find((x) => x.id === id), el.dataset.task || ""); break;
+    case "meet-timer": meetTimer(DB.meetings.find((x) => x.id === id)); break;
     /* focusmodus */
     case "focus-start": fcStart(DB.meetings.find((x) => x.id === id)); break;
     case "focus-vink": fcVink(DB.meetings.find((x) => x.id === id), el.dataset.task); break;
