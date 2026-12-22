@@ -1665,9 +1665,9 @@ a.btn{text-decoration:none}
 .cw-ev:hover,.cw-ad:hover{filter:brightness(.95)}
 .cw-ev{position:absolute;min-height:16px;cursor:grab}
 .cw-ev:active{cursor:grabbing}
-/* Tijdens het slepen zweeft het blok boven de rest. */
-.cw-ev.dragging{z-index:5;cursor:grabbing;opacity:.9;box-shadow:var(--shadow-lg);
-  transition:none;filter:none}
+/* Tijdens het slepen blijft het blok vaag op zijn plek staan; het landingsblok
+   (.cw-drop, verderop) laat zien waar het terechtkomt. */
+.cw-ev.dragging{cursor:grabbing;opacity:.35;transition:none;filter:none}
 .cw-ev.done{opacity:.62}
 /* Tijd selecteren: een lege plek is klikbaar, het halfuur onder de muis licht
    zacht op, en wat je selecteert wordt een blok met begin- en eindtijd. */
@@ -1765,7 +1765,19 @@ a.btn{text-decoration:none}
   border-radius:6px;border:1.5px dashed var(--primary);background:color-mix(in srgb,var(--primary) 9%,transparent);
   overflow:hidden;cursor:grab;user-select:none}
 .cw-prop .cw-en{padding-right:42px}
-.cw-prop.dragging{z-index:5;cursor:grabbing;box-shadow:var(--shadow-lg);background:color-mix(in srgb,var(--primary) 14%,var(--surface))}
+.cw-prop.dragging{cursor:grabbing;opacity:.35}
+/* Het landingsblok: tijdens het slepen springt het per kwartier mee, met de
+   nieuwe begin- en eindtijd erin. In de kolom eronder verschijnen de
+   kwartierlijnen, zodat je ziet op welk blokje je loslaat. */
+.cw-drop{position:absolute;left:2px;right:2px;z-index:5;border-radius:6px;pointer-events:none;overflow:hidden;
+  --cw-c:var(--primary);border-left:3px solid var(--cw-c);
+  background:color-mix(in srgb,var(--cw-c) 24%,var(--surface));
+  box-shadow:inset 0 0 0 1.5px var(--cw-c);padding:2px 6px;font-size:11px;line-height:1.3;color:var(--ink)}
+.cw-drop b{display:block;font-variant-numeric:tabular-nums}
+.cw-drop span,.cw-tp-pre span{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cw-col.cw-kwart{background-image:linear-gradient(to bottom,var(--border) 1px,transparent 1px),
+  linear-gradient(to bottom,color-mix(in srgb,var(--border) 40%,transparent) 1px,transparent 1px);
+  background-size:100% var(--cw-hp),100% calc(var(--cw-hp) / 4)}
 .cw-prop-k{position:absolute;top:2px;right:2px;display:flex;gap:2px}
 .cw-pk{width:19px;height:19px;padding:0;border:0;border-radius:5px;background:var(--surface);cursor:pointer;
   box-shadow:0 0 0 1px var(--border);font:inherit;font-size:11px;line-height:1;color:var(--ink-2)}
@@ -9837,7 +9849,8 @@ function tpDown(e) {
       s: Number(el.dataset.s), dur: Number(el.dataset.dur), h0: el.offsetHeight };
   } else if (prop) {
     TP_SLEEP = { ...basis, soort: "voorstel", el: prop, key: prop.dataset.tpProp, dag: prop.parentElement.dataset.day,
-      grid: prop.closest(".cw-grid") };
+      grid: prop.closest(".cw-grid"), start: Number(prop.dataset.s), dur: Number(prop.dataset.dur),
+      titel: (prop.querySelector(".cw-en") || prop).textContent.trim() };
   } else {
     TP_SLEEP = { ...basis, soort: "taak", el: item, taskId: item.dataset.tpTask };
   }
@@ -9869,10 +9882,12 @@ function tpMove(e) {
     const dur = Math.max(15, d.dur + Math.round((dy / CW_H * 60) / CW_SNAP) * CW_SNAP);
     d.nieuw = Math.min(dur, 1440 - d.s);
     d.el.style.height = `${Math.max(15, d.h0 + ((d.nieuw - d.dur) / 60) * CW_H)}px`;
+    cwKwart(d.el.parentElement);
     const et = d.el.querySelector(".cw-et");
     if (et) et.textContent = `${cwKlok(d.s)}–${cwKlok((d.s + d.nieuw) % 1440)}`;
   } else if (d.soort === "voorstel") {
-    d.el.style.transform = `translate(${dx}px, ${dy}px)`;
+    const doel = cwDoel(d, e);
+    cwLanding(doel.col, doel.begin, d.dur, "", d.titel);
   } else {
     d.ghost.style.left = `${e.clientX + 10}px`;
     d.ghost.style.top = `${e.clientY + 8}px`;
@@ -9885,15 +9900,23 @@ function tpMove(e) {
     if (ev) {
       ev.classList.add("tp-op");
       document.querySelectorAll(".cw-tp-pre").forEach((x) => x.remove());
+      cwKwart(null);
+      d.ghost.hidden = false;
       d.col = null;
       return;
     }
     const col = onder && onder.closest(".cw-grid .cw-col");
     document.querySelectorAll(".cw-tp-pre").forEach((x) => { if (x.parentElement !== col) x.remove(); });
+    cwKwart(col);
     d.col = col || null;
+    // Boven het rooster staat de naam al in het landingsblok.
+    d.ghost.hidden = Boolean(col);
     if (col) {
-      d.s = cwSlotAt(col, e.clientY);
-      cwToon(cwBlok(col, "cw-tp-pre"), col, d.s, d.s + TP_DUUR, true);
+      // Op het kwartier onder de muis, net als een afspraak verslepen.
+      d.s = cwSlotAt(col, e.clientY, CW_SNAP);
+      const pre = cwBlok(col, "cw-tp-pre");
+      cwToon(pre, col, d.s, d.s + TP_DUUR, true);
+      pre.insertAdjacentHTML("beforeend", `<span>${esc(d.ghost.textContent)}</span>`);
     }
   }
 }
@@ -9905,6 +9928,7 @@ function tpUp(e) {
   e.stopImmediatePropagation();
   document.querySelectorAll(".cw-tp-pre").forEach((x) => x.remove());
   document.querySelectorAll(".cw-ev.tp-op").forEach((x) => x.classList.remove("tp-op"));
+  cwLandingWeg();
   if (d.ghost) d.ghost.remove();
   d.el.classList.remove("dragging");
   d.el.style.transform = "";
@@ -9932,14 +9956,10 @@ function tpUp(e) {
   if (d.soort === "voorstel") {
     const v = TP_VOORSTEL && TP_VOORSTEL.items.find((x) => x.key === d.key);
     if (!v) return;
-    const raak = [...d.grid.querySelectorAll(".cw-col")].find((c) => {
-      const r = c.getBoundingClientRect();
-      return e.clientX >= r.left && e.clientX <= r.right;
-    });
     const dur = v.e - v.s;
-    const verschoven = Math.round(((e.clientY - d.y0) / CW_H * 60) / CW_SNAP) * CW_SNAP;
-    v.day = raak ? raak.dataset.day : d.dag;
-    v.s = clamp(v.s + verschoven, 0, 1440 - dur);
+    const doel = cwDoel({ ...d, start: v.s, dur }, e);
+    v.day = doel.dag;
+    v.s = doel.begin;
     v.e = v.s + dur;
     render(); return;
   }
@@ -9964,6 +9984,7 @@ document.addEventListener("pointercancel", () => {
   if (!d) return;
   document.querySelectorAll(".cw-tp-pre").forEach((x) => x.remove());
   document.querySelectorAll(".cw-ev.tp-op").forEach((x) => x.classList.remove("tp-op"));
+  cwLandingWeg();
   if (d.ghost) d.ghost.remove();
   d.el.classList.remove("dragging");
   d.el.style.transform = "";
@@ -10106,6 +10127,39 @@ function weekGrid(monday, taken = []) {
 ------------------------------------------------------------------------- */
 const CW_SNAP = 15;
 let CW_DRAG = null;
+
+/* Waar landt wat je sleept? De dagkolom onder de muis (buiten het rooster
+   blijft de dag staan) en het begin verschoven met de beweging, op het kwartier. */
+function cwDoel(d, e) {
+  const raak = [...d.grid.querySelectorAll(".cw-col")].find((c) => {
+    const r = c.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right;
+  });
+  const col = raak || d.grid.querySelector(`.cw-col[data-day="${d.dag}"]`);
+  const verschoven = Math.round(((e.clientY - d.y0) / CW_H * 60) / CW_SNAP) * CW_SNAP;
+  return { col, dag: col ? col.dataset.day : d.dag, begin: clamp(d.start + verschoven, 0, 24 * 60 - d.dur) };
+}
+/* Het landingsblok in de kolom waar je loslaat, met de nieuwe tijd en de titel. */
+function cwLanding(col, van, dur, kleur, titel) {
+  document.querySelectorAll(".cw-drop").forEach((x) => { if (x.parentElement !== col) x.remove(); });
+  cwKwart(col);
+  if (!col) return;
+  const el = cwBlok(col, "cw-drop");
+  const lo = Number(col.closest(".cw-grid").dataset.lo);
+  el.style.top = `${((van - lo) / 60) * CW_H}px`;
+  el.style.height = `${Math.max(16, (dur / 60) * CW_H)}px`;
+  if (kleur) el.style.setProperty("--cw-c", kleur);
+  el.innerHTML = `<b>${cwKlok(van)}–${cwKlok((van + dur) % 1440)}</b>${titel && dur >= 30 ? `<span>${esc(titel)}</span>` : ""}`;
+}
+/* Kwartierlijnen alleen in de kolom waar je nu boven sleept. */
+function cwKwart(col) {
+  document.querySelectorAll(".cw-kwart").forEach((x) => { if (x !== col) x.classList.remove("cw-kwart"); });
+  if (col) col.classList.add("cw-kwart");
+}
+function cwLandingWeg() {
+  document.querySelectorAll(".cw-drop").forEach((x) => x.remove());
+  cwKwart(null);
+}
 let CW_MOVED_AT = 0;          // onderdrukt de klik die na het slepen komt
 
 function cwDragStart(e) {
@@ -10121,6 +10175,7 @@ function cwDragStart(e) {
     x0: e.clientX, y0: e.clientY,
     start: Number(el.dataset.s), dur: Number(el.dataset.dur),
     dag: el.parentElement.dataset.day,
+    kleur: el.style.getPropertyValue("--cw-c"), titel: m.title,
     bewogen: false,
   };
   try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -10135,7 +10190,8 @@ function cwDragMove(e) {
     d.bewogen = true;
     d.el.classList.add("dragging");
   }
-  d.el.style.transform = `translate(${dx}px, ${dy}px)`;
+  const doel = cwDoel(d, e);
+  cwLanding(doel.col, doel.begin, d.dur, d.kleur, d.titel);
 }
 
 function cwDragEnd(e) {
@@ -10144,24 +10200,15 @@ function cwDragEnd(e) {
   if (!d) return;
   d.el.classList.remove("dragging");
   d.el.style.transform = "";
+  cwLandingWeg();
   if (!d.bewogen) return;                                // gewoon een klik
   CW_MOVED_AT = Date.now();
 
   const m = DB.meetings.find((x) => x.id === d.id);
   if (!m) return;
 
-  // Welke dagkolom ligt er onder de muis? Buiten het rooster blijft de dag staan.
-  const kolommen = [...d.grid.querySelectorAll(".cw-col")];
-  const raak = kolommen.find((c) => {
-    const r = c.getBoundingClientRect();
-    return e.clientX >= r.left && e.clientX <= r.right;
-  });
-  const dag = raak ? raak.dataset.day : d.dag;
-
-  const dy = e.clientY - d.y0;
-  const verschoven = Math.round((dy / CW_H * 60) / CW_SNAP) * CW_SNAP;
-  let begin = d.start + verschoven;
-  begin = Math.max(0, Math.min(24 * 60 - d.dur, begin));
+  // Precies waar het landingsblok stond.
+  const { dag, begin } = cwDoel(d, e);
   if (dag === d.dag && begin === d.start) return;        // niets veranderd
 
   const klok = (min) => `${pad2(Math.floor(min / 60))}:${pad2(min % 60)}`;
@@ -10191,14 +10238,14 @@ function cwDragEnd(e) {
 const CW_SLOT = 30;
 let CW_SEL = null;
 
-/* Welk halfuur ligt er onder de muis in deze kolom? */
-function cwSlotAt(col, clientY) {
+/* Welk halfuur (of met stap 15: welk kwartier) ligt er onder de muis in deze kolom? */
+function cwSlotAt(col, clientY, stap = CW_SLOT) {
   const grid = col.closest(".cw-grid");
   const lo = Number(grid.dataset.lo), hi = Number(grid.dataset.hi);
   const r = col.getBoundingClientRect();
   const min = lo + ((clientY - r.top) / CW_H) * 60;
-  const slot = Math.floor(min / CW_SLOT) * CW_SLOT;
-  return Math.max(lo - (lo % CW_SLOT), Math.min(hi - CW_SLOT, slot));
+  const slot = Math.floor(min / stap) * stap;
+  return Math.max(lo - (lo % stap), Math.min(hi - stap, slot));
 }
 function cwBlok(col, cls) {
   let el = col.querySelector(`.${cls}`);
@@ -10269,6 +10316,7 @@ document.addEventListener("pointerup", cwDragEnd);
 document.addEventListener("pointercancel", () => {
   if (CW_DRAG) { CW_DRAG.el.classList.remove("dragging"); CW_DRAG.el.style.transform = ""; }
   CW_DRAG = null;
+  cwLandingWeg();
 });
 
 /* De categorieën met hun kleur. Klik er een aan om hem te hernoemen of bij te
