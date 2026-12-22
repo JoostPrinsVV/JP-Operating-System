@@ -5214,6 +5214,8 @@ const STR = {
   olu_comment:["Would this time work too?","Zou dit tijdstip ook kunnen?"],
   olu_sent_m:["Sent to Outlook: {0}. Your flow does the rest in a few minutes.","Naar Outlook gestuurd: {0}. Je stroom doet de rest binnen een paar minuten."],
   olu_sent_c:["Sent to Outlook: {0}. Your flow does the rest in a few minutes.","Naar Outlook gestuurd: {0}. Je stroom doet de rest binnen een paar minuten."],
+  olu_sent_mz:["Appointment moved to {0}. Updating Outlook...","Afspraak verplaatst naar {0}. Outlook wordt bijgewerkt..."],
+  olu_sent_mv:["New time {0} proposed to the organiser. Outlook is sending it...","Nieuwe tijd {0} voorgesteld aan de organisator. Outlook verstuurt het..."],
   olu_err_nomap:["Nothing sent: link your agenda folder first.","Niets verstuurd: koppel eerst je agendamap."],
   olu_err_denied:["Nothing sent: the browser may not write in your agenda folder.","Niets verstuurd: de browser mag niet schrijven in je agendamap."],
   olu_err_failed:["Writing to your agenda folder failed.","Wegschrijven naar je agendamap lukte niet."],
@@ -19097,6 +19099,11 @@ function olUitUitleg(m, actie, nieuw) {
     : rol === "gast" ? tr("olu_c_gast", org) : tr("olu_c_onb");
 }
 const olUitKnop = (m, actie) => tr(`olu_k_${actie === "move" ? "m" : "c"}_${olRol(m) || "onb"}`);
+/* De melding na het versturen. Verzetten noemt de nieuwe tijd; bij een afspraak
+   van een ander wordt het een voorstel, dus dat zegt hij dan ook. */
+const olUitMelding = (m, actie, nieuw) => actie === "move" && nieuw
+  ? tr(olRol(m) === "gast" ? "olu_sent_mv" : "olu_sent_mz", String(nieuw.startsAt).slice(11, 16))
+  : tr("olu_sent_c", truncate(m.title, 40));
 
 /* Het verzoek wegschrijven. Bij een afspraak zonder anderen erbij schuift
    hij hier meteen; anders pas als Outlook zegt wat er gebeurde. */
@@ -19134,7 +19141,7 @@ function olUitVraag(m, actie, nieuw, klaar) {
     const r = await olUitStuur(m, actie, nieuw);
     if (r !== "ok") { toast(tr(`olu_err_${r}`)); return; }
     render();
-    toast(tr(actie === "move" ? "olu_sent_m" : "olu_sent_c", truncate(m.title, 40)));
+    toast(olUitMelding(m, actie, nieuw));
     if (klaar) klaar();
   };
   if (olRol(m) === "eigen") { void doe(); return; }
@@ -26599,7 +26606,7 @@ function vrAcDoe(key) {
       if (r !== "ok") { toast(tr(`olu_err_${r}`)); return; }
       a.staat = "outlook";
       olBewaar(); render();
-      toast(tr(actie === "move" ? "olu_sent_m" : "olu_sent_c", truncate(d.title, 40)));
+      toast(olUitMelding(d, actie, actie === "move" ? vrNieuwIso(p) : null));
     });
     return;
   }
