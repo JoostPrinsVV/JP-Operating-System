@@ -433,11 +433,19 @@ doen dan een afspraak in je eigen agenda maken, wijzigen of verwijderen.
 
 ### Uitnodigen met deelnemers en Teams
 
-Open een eigen afspraak die nog moet komen en klik in de kaart **Deelnemers**
-op **Uitnodigen via Outlook**. Je ziet eerst wie de uitnodiging krijgt en
-kiest of er een Teams-vergadering bij moet. Pas na **Verstuur** gaat het
-bestand naar de stroom. Outlook mailt de deelnemers vanuit je eigen agenda en
-maakt de Teams-link.
+**Meteen bij het inplannen.** Zet in het afsprakenvenster deelnemers met een
+adres erbij. Zodra er één is, verschijnen onder de deelnemers twee vinkjes:
+**Bij opslaan uitnodiging naar … sturen via Outlook** en **Teamsvergadering**.
+Teams aanvinken zet ook de uitnodiging aan. Bij **Opslaan** zet de app één
+bestand klaar met de afspraak, de deelnemers en (als je dat koos) het verzoek
+om een Teams-vergadering. De stroom maakt daarmee de afspraak in Outlook,
+Outlook mailt de uitnodigingen en maakt de Teams-link. Staat de afspraak al in
+Outlook, dan wordt het een `update` met dezelfde gegevens.
+
+**Achteraf.** Open een eigen afspraak die nog moet komen en klik in de kaart
+**Deelnemers** op **Uitnodigen via Outlook**. Je ziet eerst wie de uitnodiging
+krijgt en kiest of er een Teams-vergadering bij moet. Pas na **Verstuur** gaat
+het bestand naar de stroom.
 
 - **Alleen wie een adres heeft, krijgt een uitnodiging.** Zet deelnemers in
   het afsprakenvenster als `Naam <adres>`.
@@ -465,16 +473,31 @@ In het bestand staan dan twee dingen extra in `event`:
 "onlineMeetingProvider": "teamsForBusiness"
 ```
 
-**Aan de stroom hoeft niets te veranderen**, zolang `Maken` en `Wijzigen` de
-hele `event` doorgeven zoals hierboven staat.
+**Voor de uitnodiging zelf hoeft aan de stroom niets te veranderen**, zolang
+`Maken` en `Wijzigen` de hele `event` doorgeven zoals hierboven staat: Graph
+mailt de deelnemers zodra een afspraak met `attendees` wordt gemaakt, en maakt
+de Teams-vergadering bij `isOnlineMeeting`.
 
-**Optioneel: de Teams-link meteen terug.** Zonder deze stap komt de link bij
-de volgende agendaronde in de app. Wil je hem al na een paar minuten, vervang
-dan de **Bestandsinhoud** van `Bevestiging` door:
+**De Teams-link terug in de app: één wijziging in de stroom.** Zonder deze
+wijziging komt de link pas bij de volgende agendaronde in de app (de
+agendastroom leest hem uit de tekst van de afspraak). Met deze wijziging staat
+hij er een paar minuten na het opslaan, en werkt **Deelnemen** meteen.
+
+- **Stroom:** `Afspraken naar Outlook`
+- **Actie:** `Bevestiging` (OneDrive voor Bedrijven → *Bestand maken*), in
+  **Geval `create`**, direct na `Maken`
+- **Veld:** **Bestandsinhoud**. Vervang de formule (via `fx`) door:
 
 ```
 string(setProperty(setProperty(setProperty(setProperty(json('{}'), 'appId', outputs('Verzoek')?['appId']), 'eventId', body('Maken')?['id']), 'iCalUId', body('Maken')?['iCalUId']), 'joinUrl', coalesce(body('Maken')?['onlineMeeting']?['joinUrl'], '')))
 ```
+
+Het enige verschil met de oude formule is het veld `joinUrl` erbij, uit
+`body('Maken')?['onlineMeeting']?['joinUrl']`. Zonder Teams is dat leeg, en
+dan doet de app er niets mee. De app neemt hem alleen over bij een afspraak
+waarvoor jij om Teams vroeg en die nog geen link heeft. Bij een `update`
+(uitnodigen nadat de afspraak al in Outlook stond) schrijft de stroom geen
+bevestiging; die link komt bij de volgende agendaronde.
 
 **Test:** nodig eerst alleen een collega uit die ervan weet, of een eigen
 tweede adres. Kijk of de uitnodiging aankomt, of de Teams-link werkt, en of

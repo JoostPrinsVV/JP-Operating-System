@@ -3424,9 +3424,15 @@ const STR = {
   ol_inv_go:["Send to {0} people","Verstuur naar {0} mensen"],
   ol_inv_go1:["Send to 1 person","Verstuur naar 1 persoon"],
   ol_inv_sent:["Invitation is on its way to Outlook","Uitnodiging is onderweg naar Outlook"],
-  m_inv_now:["Send the invitation via Outlook right away","Uitnodiging direct versturen via Outlook"],
-  m_inv_now_d:["The people above with an e-mail address get an invitation from your own calendar.",
-               "Wie hierboven een e-mailadres heeft, krijgt een uitnodiging vanuit je eigen agenda."],
+  m_inv_now:["Send the invitation to {0} people via Outlook on save","Bij opslaan uitnodiging naar {0} mensen sturen via Outlook"],
+  m_inv_now1:["Send the invitation to 1 person via Outlook on save","Bij opslaan uitnodiging naar 1 persoon sturen via Outlook"],
+  m_inv_teams:["Teams meeting","Teamsvergadering"],
+  m_inv_teams_d:["Outlook makes the Teams link, puts it in the invitation and in this appointment.",
+                 "Outlook maakt de Teams-link en zet hem in de uitnodiging en in deze afspraak."],
+  m_inv_past:["This appointment is over: saved without an invitation.",
+              "Deze afspraak is al voorbij: opgeslagen zonder uitnodiging."],
+  m_inv_rep:["Only the first time is invited. Invite the other times one by one.",
+             "Alleen de eerste keer is uitgenodigd. De andere keren nodig je per keer uit."],
   ol_inv_tag:["Invited","Uitgenodigd"],
   ol_inv_lbl:["Invited via Outlook: {0}","Uitgenodigd via Outlook: {0}"],
   ol_inv_teams_tag:["with Teams","met Teams"],
@@ -21446,6 +21452,8 @@ function dnKoppel(vorm) {
     });
     json.value = JSON.stringify(lijst);
     inv.placeholder = lijst.length ? "" : tr("dn_ph");
+    // Voor wie meekijkt, zoals het blok Uitnodigen in het afsprakenvenster.
+    json.dispatchEvent(new Event("dn-wijzig"));
   };
   const dicht = () => {
     voorstellen = []; actief = -1;
@@ -21608,16 +21616,19 @@ function meetingDialog(meeting, defaults) {
       </div>
       <p class="xs mut" style="margin-top:-4px">${esc(tr("m_rep_hint"))}</p>`;
   /* Meteen uitnodigen, met of zonder Teams: kan bij een eigen afspraak waarvoor
-     nog niet is uitgenodigd, zodra je agendamap gekoppeld is. */
+     nog niet is uitgenodigd, zodra je agendamap gekoppeld is. Het blok komt pas
+     tevoorschijn als er iemand met een adres bij de deelnemers staat (invBij). */
   const kanUitnodigen = eigen && !m.inv && !m.cancelled && FS_OK && Boolean(AGENDA_DIR);
-  const invVeld = !kanUitnodigen ? "" : `<div class="grid" style="gap:4px;margin:-2px 0 4px">
+  const invVeld = !kanUitnodigen ? "" : `<div class="grid" data-inv-blok hidden style="gap:4px;margin:-2px 0 4px">
       <label class="row" style="gap:8px">
         <input type="checkbox" name="uitnodigen" style="width:16px;height:16px">
-        <span class="sm2">${esc(tr("m_inv_now"))}</span></label>
-      <p class="xs mut">${esc(tr("m_inv_now_d"))} ${esc(tr("ol_inv_note"))}</p>
-      <label class="row" data-teams-rij style="gap:8px;margin-top:4px;display:none">
-        <input type="checkbox" name="teams" ${m.onlineUrl ? "" : "checked"} style="width:16px;height:16px">
-        <span class="sm2">${esc(tr("ol_inv_teams"))}</span></label>
+        <span class="sm2" data-inv-wie>${esc(tr("m_inv_now1"))}</span></label>
+      <label class="row" style="gap:8px">
+        <input type="checkbox" name="teams" style="width:16px;height:16px">
+        <span class="sm2">${esc(tr("m_inv_teams"))}</span></label>
+      <p class="xs" data-inv-zonder hidden style="color:var(--warning)"></p>
+      <p class="xs mut">${esc(m.onlineUrl ? tr("ol_inv_teams_has") : tr("m_inv_teams_d"))}
+        ${esc(tr("ol_inv_note"))}</p>
     </div>`;
   openDialog({
     title: meeting ? tr("dl_meet_edit") : tr("dl_meet_new"),
@@ -21737,14 +21748,22 @@ function meetingDialog(meeting, defaults) {
       standingSync();
       /* Meteen uitnodigen: zoals de knop Uitnodigen via Outlook. Is hij nog niet in
          Outlook, dan gaat hij er meteen met deelnemers (en Teams) heen. */
-      const uitnodigen = kanUitnodigen && f.uitnodigen && !isAllDay(doel);
+      const uitnodigen = kanUitnodigen && (f.uitnodigen || f.teams) && !isAllDay(doel);
       if (uitnodigen && !olGenodigden(doel).length) { save(); render(); toast(tr("ol_inv_none")); return; }
+      // Het verleden gaat niet naar Outlook, dus ook geen uitnodiging.
+      if (uitnodigen && Date.parse(doel.startsAt) + meetingMinutes(doel) * 60000 <= Date.now()) {
+        save(); render(); toast(tr("m_inv_past")); return;
+      }
       if (uitnodigen) {
         doel.ol = true;
         doel.inv = { teams: Boolean(f.teams), at: new Date().toISOString() };
         olGeefAkkoord(doel);
         save(); render();
-        void olReconcile(true).then((uit) => { render(); toast(uit === "ok" ? tr("ol_inv_sent") : tr(`wb_err_${uit}`)); });
+        const reeks = !meeting && doel.seriesId && f.repeat;
+        void olReconcile(true).then((uit) => {
+          render();
+          toast(uit !== "ok" ? tr(`wb_err_${uit}`) : reeks ? `${tr("ol_inv_sent")}. ${tr("m_inv_rep")}` : tr("ol_inv_sent"));
+        });
         return;
       }
       save(); toast(melding); render();
@@ -21754,11 +21773,30 @@ function meetingDialog(meeting, defaults) {
   });
   /* Het vinkje wordt hier al gelezen: verwijderen vraagt eerst om bevestiging,
      en dat venster vervangt dit formulier. */
-  const invVink = dlg.querySelector('[name="uitnodigen"]'), teamsRij = dlg.querySelector("[data-teams-rij]");
-  if (invVink && teamsRij) invVink.onchange = () => { teamsRij.style.display = invVink.checked ? "" : "none"; };
   const vink = dlg.querySelector('[name="seriesAll"]');
   if (vink) vink.onchange = () => { ookLater = vink.checked; };
   dnKoppel(dlg);
+  /* Uitnodigen en Teams: zichtbaar zodra er iemand met een adres bij staat. Teams
+     gaat via de uitnodiging, dus het een zet het ander aan of uit. */
+  const invBlok = dlg.querySelector("[data-inv-blok]"), dnJson = dlg.querySelector("#dn-json");
+  const invVink = dlg.querySelector('[name="uitnodigen"]'), teamsVink = dlg.querySelector('[name="teams"]');
+  if (invBlok && dnJson && invVink && teamsVink) {
+    const wieEl = invBlok.querySelector("[data-inv-wie]"), zonderEl = invBlok.querySelector("[data-inv-zonder]");
+    const invBij = () => {
+      let lijst = [];
+      try { lijst = JSON.parse(dnJson.value || "[]"); } catch (e) { lijst = []; }
+      const wie = olGenodigden({ attendees: lijst }), zonder = olZonderAdres({ attendees: lijst });
+      invBlok.hidden = !wie.length;
+      if (!wie.length) { invVink.checked = false; teamsVink.checked = false; }
+      wieEl.textContent = wie.length === 1 ? tr("m_inv_now1") : tr("m_inv_now", wie.length);
+      zonderEl.hidden = !zonder.length;
+      zonderEl.textContent = zonder.length ? tr("ol_inv_nomail", zonder.map(attName).join(", ")) : "";
+    };
+    invVink.onchange = () => { if (!invVink.checked) teamsVink.checked = false; };
+    teamsVink.onchange = () => { if (teamsVink.checked) invVink.checked = true; };
+    dnJson.addEventListener("dn-wijzig", invBij);
+    invBij();
+  }
   /* Schuif je het begin, dan schuift het einde mee en blijft de duur gelijk -
      zoals in Outlook. Past het niet meer voor middernacht, dan tot 24:00. */
   const vanVeld = dlg.querySelector('[name="startTime"]'), totVeld = dlg.querySelector('[name="endTime"]');
