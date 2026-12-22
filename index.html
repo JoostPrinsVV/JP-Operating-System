@@ -3518,6 +3518,15 @@ const STR = {
   m_link_ph:["Paste a Teams, Zoom or Meet link","Plak een Teams-, Zoom- of Meet-link"],
   m_copy_link:["Copy link","Link kopiëren"],
   m_att_nomail:["geen adres bekend","geen adres bekend"],
+  an_accepted:["accepted","geaccepteerd"],
+  an_tentative:["tentative","voorlopig"],
+  an_declined:["declined","afgeslagen"],
+  an_none:["no reply yet","nog geen antwoord"],
+  an_when:["What Outlook knew at {0}","Zoals Outlook het wist op {0}"],
+  an_new_accepted:["{0} accepted “{1}”","{0} heeft “{1}” geaccepteerd"],
+  an_new_tentative:["{0} tentatively accepted “{1}”","{0} heeft “{1}” voorlopig geaccepteerd"],
+  an_new_declined:["{0} declined “{1}”","{0} heeft “{1}” afgeslagen"],
+  an_new_n:["{0} new replies to your invitations","{0} nieuwe antwoorden op je uitnodigingen"],
   m_att_extern:["{0} van buiten","{0} van buiten"],
   m_att_mailall:["Mail iedereen","Mail iedereen"],
   m_att_mailone:["Concept opstellen aan {0}","Concept opstellen aan {0}"],
@@ -10983,6 +10992,78 @@ function draftTo(email, naam, m) {
     + `&body=${encodeURIComponent(body)}`;
 }
 
+/* ---- wie komt er? ---------------------------------------------------------
+   Het agendabestand noemt alleen adressen, geen antwoorden. De agendastroom
+   schrijft daarom ook deelnemers-<datum>.json weg: de afspraken die jij
+   organiseert, met per deelnemer het antwoord zoals Microsoft Graph het geeft.
+
+   Het antwoord staat apart op de afspraak (m.antw) en niet bij de deelnemer:
+   die lijst kun je bewerken en gaat ook naar Outlook. Koppelen gaat op de
+   Outlook-sleutel en de begintijd; is die tijd hier net anders, dan alleen als
+   de sleutel aan beide kanten één keer voorkomt. */
+const ANTW = {
+  accepted: ["accepted", "success"], tentativelyaccepted: ["tentative", "warning"],
+  declined: ["declined", "danger"], none: ["none", "neutral"], notresponded: ["none", "neutral"],
+};
+function antwImport(raw, fileAt) {
+  const lijst = Array.isArray(raw) ? raw : Array.isArray(raw?.value) ? raw.value : null;
+  if (!lijst) return null;
+  const opTijd = new Map(), opSleutel = new Map(), telHier = new Map();
+  lijst.forEach((e) => {
+    const sleutel = String(e?.iCalUId || ""), ms = Date.parse(`${String(e?.start?.dateTime || "").slice(0, 19)}Z`);
+    if (!sleutel || !Number.isFinite(ms)) return;
+    opTijd.set(meetingKey(sleutel, localIso(new Date(ms))), e);
+    opSleutel.set(sleutel, opSleutel.has(sleutel) ? null : e);
+  });
+  DB.meetings.forEach((m) => { if (m.outlookUid) telHier.set(m.outlookUid, (telHier.get(m.outlookUid) || 0) + 1); });
+  const nieuw = [];
+  let anders = false;
+  DB.meetings.forEach((m) => {
+    if (!m.outlookUid) return;
+    const e = opTijd.get(meetingKey(m.outlookUid, m.startsAt)) ||
+      (telHier.get(m.outlookUid) === 1 ? opSleutel.get(m.outlookUid) : null);
+    if (!e) return;
+    const wie = {};
+    (Array.isArray(e.attendees) ? e.attendees : []).forEach((a) => {
+      const adres = String(a?.emailAddress?.address || "").trim().toLowerCase();
+      const st = ANTW[String(a?.status?.response || "none").toLowerCase()];
+      if (!adres || !st) return;                    // de organisator heeft geen antwoord
+      wie[adres] = st[0];
+      const was = m.antw && m.antw.wie ? m.antw.wie[adres] : "none";
+      if (st[0] !== "none" && was !== st[0]) {
+        const d = (m.attendees || []).find((x) => attEmail(x).trim().toLowerCase() === adres);
+        nieuw.push({ m, st: st[0], naam: (d && attName(d)) || a.emailAddress.name || adres });
+      }
+    });
+    if (!m.antw || JSON.stringify(m.antw.wie) !== JSON.stringify(wie)) anders = true;
+    m.antw = { at: new Date(fileAt || Date.now()).toISOString(), wie };
+  });
+  return { nieuw, anders };
+}
+/* Nieuwste bestand wint. Een fout hierin houdt de agenda niet tegen. Geeft de
+   regel voor de melding terug, en of er iets te tekenen is. Bij de allereerste keer geen melding: dan zou
+   elk antwoord van de afgelopen weken nieuw zijn. */
+async function antwRead(dir) {
+  const niets = { tekst: "", anders: false };
+  try {
+    const file = await agendaNewestFile(dir, /^deelnemers-.*\.json$/i);
+    if (!file) return niets;
+    const eerste = !DB.meetings.some((m) => m.antw);
+    const r = antwImport(JSON.parse(String(await file.text()).replace(/^\uFEFF/, "")), file.lastModified);
+    if (!r) return niets;
+    const n = eerste ? [] : r.nieuw.filter((x) => Date.parse(x.m.startsAt) > Date.now() - 864e5);
+    return { anders: r.anders, tekst: !n.length ? ""
+      : n.length === 1 ? tr(`an_new_${n[0].st}`, n[0].naam, truncate(n[0].m.title, 40)) : tr("an_new_n", n.length) };
+  } catch (e) { return niets; }
+}
+const antwVan = (m, a) => (m.antw && m.antw.wie && m.antw.wie[attEmail(a).trim().toLowerCase()]) || "";
+const ANTW_KLEUR = { accepted: "success", tentative: "warning", declined: "danger", none: "neutral" };
+const antwLabel = (m, a) => {
+  const st = antwVan(m, a);
+  return st ? `<span class="badge ${ANTW_KLEUR[st]}" style="flex:0 0 auto"
+    title="${esc(tr("an_when", fmtDateTime(localIso(new Date(m.antw.at)))))}">${esc(tr(`an_${st}`))}</span>` : "";
+};
+
 /* Wie er bij zit, met adres erbij. Een adres is bruikbaar: je kunt erop
    klikken om te mailen, en je ziet of iemand van buiten het kantoor komt. */
 function attendeeCard(m) {
@@ -11010,10 +11091,15 @@ function attendeeCard(m) {
                        style="word-break:break-all">${esc(mail)}</a>`
                  : `<span class="xs mut">${esc(tr("m_att_nomail"))}</span>`}
         </span>
+        ${antwLabel(m, a)}
       </li>`;
     }).join("")}
   </ul>`,
-    `${list.length} ${tr("m_attendees")}${extern ? ` · ${tr("m_att_extern", extern)}` : ""}`,
+    [`${list.length} ${tr("m_attendees")}`, extern ? tr("m_att_extern", extern) : "",
+      ...["accepted", "tentative", "declined"].map((st) => {
+        const n = list.filter((a) => antwVan(m, a) === st).length;
+        return n ? `${n} ${tr(`an_${st}`)}` : "";
+      })].filter(Boolean).join(" · "),
     (olKanUitnodigen(m)
       ? `<button class="btn sm outline" data-act="ol-invite" data-id="${m.id}">
            ${ico("meetings", "", 13)} ${esc(tr("ol_inv_btn"))}</button>` : "") +
@@ -23699,6 +23785,8 @@ async function agendaLees(loud) {
     const parsed = parseIcs(text);
     // A window wide enough for last week's notes and next quarter's planning.
     const r = importEvents(parsed.events, addDays(-14), addDays(120), file.lastModified);
+    // Na de agenda: dan staan ook nieuwe afspraken er al om een antwoord aan te hangen.
+    const anR = await antwRead(AGENDA_DIR);
 
     const wasStale = agendaStale();
     const s = agendaSync();
@@ -23724,6 +23812,7 @@ async function agendaLees(loud) {
       r.removed ? tr("ag_n_removed", r.removed) : "",
       r.cancelled ? tr("ag_n_cancelled", r.cancelled) : "",
       r.moved ? tr("ag_n_moved", r.moved) : "",
+      anR.tekst,
       ...erbij,
     ].filter(Boolean);
     /* Is de aanvoer stil komen te liggen, dan is "niets nieuws" precies het
@@ -23735,7 +23824,7 @@ async function agendaLees(loud) {
       render();
       // Geen deelnemers in het hele bestand is bijna altijd de flow, niet de app.
       toast(staleMsg || (!r.withAtt && parsed.events.length ? tr("ag_noatt") : tr("ag_uptodate")));
-    } else if (stale || wasStale || nwMis || nwWas) {
+    } else if (stale || wasStale || nwMis || nwWas || anR.anders) {
       /* Stil inlezen, maar de waarschuwing moet wel op of af. Ook als hij
          blijft staan: bij het opstarten is de pagina al getekend voordat de
          map bekend was, en toen kon hij er nog niet staan. */

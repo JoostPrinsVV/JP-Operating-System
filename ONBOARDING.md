@@ -131,6 +131,7 @@ beveiligde omgeving van Visser & Visser.
 |---|---|
 | `*.ics` | Agenda |
 | `categorieen-*.json` | Agenda: je lijst met categorieën uit Outlook |
+| `deelnemers-*.json` | Agenda: van de afspraken die jij organiseert, wie er heeft geaccepteerd of afgeslagen |
 | `collegas-*.json` | Collegalijst: naam en adres van je collega's, om deelnemers op naam te kiezen |
 | `mail-*.json` | Mail |
 | `antwoorden-*.json` | Mail: van alle mail van de laatste weken alleen gesprek, afzender en datum, voor *Wacht op antwoord* |
@@ -239,6 +240,38 @@ Wat de app met de lijst doet:
   blijven.
 - Outlook heeft 25 kleuren en de app 14. Elke kleur komt op de dichtstbijzijnde
   terecht.
+
+## Wie er komt
+
+Het agendabestand noemt van een deelnemer alleen het adres. Of iemand heeft
+geaccepteerd of afgeslagen staat er niet in. De agendastroom schrijft dat apart
+weg, voor de afspraken die jij organiseert.
+
+Zet in de **agendastroom**, ná `Categorieen opslaan`, drie stappen erbij. Geef
+ze precies deze namen.
+
+1. **Office 365 Outlook → Send an HTTP request.** Noem de stap `Deelnemers`.
+   - **URI**, via `fx`:
+     `concat('https://graph.microsoft.com/v1.0/me/calendar/calendarView?startDateTime=', addDays(utcNow(), -14, 'yyyy-MM-ddTHH:mm:ssZ'), '&endDateTime=', addDays(utcNow(), 30, 'yyyy-MM-ddTHH:mm:ssZ'), '&$select=id,iCalUId,start,isOrganizer,attendees&$top=999')`
+   - **Method:** `GET`
+2. **Gegevensbewerking → Matrix filteren.** Noem de stap `EigenAfspraken`.
+   - **Van**, via `fx`: `body('Deelnemers')?['value']`
+   - Klik op **Bewerken in geavanceerde modus** en vul in:
+     `@and(equals(item()?['isOrganizer'], true), greater(length(coalesce(item()?['attendees'], json('[]'))), 0))`
+3. **OneDrive voor Bedrijven → Bestand maken.** Noem de stap `Deelnemers opslaan`.
+   - **Mappad:** `/AI operating system/Agenda`
+   - **Bestandsnaam**, via `fx`:
+     `concat('deelnemers-', formatDateTime(utcNow(), 'yyyy-MM-dd-HH'), '.json')`
+   - **Bestandsinhoud**, via `fx`: `string(body('EigenAfspraken'))`
+
+> **Heeft je stroom een stap `Alarm`?** Kijk dan na het toevoegen bij
+> **Instellingen → Uitvoeren na**. De ontwerper wisselt die om: `Deelnemers`
+> hoort op *Is voltooid* te staan, en `Alarm` op *time-out*, *overgeslagen* en
+> *mislukt* van `Deelnemers opslaan`. Anders krijg je elke ronde een foutmail.
+
+In de app staat het antwoord bij **Deelnemers** op de afspraak: geaccepteerd,
+voorlopig, afgeslagen of nog geen antwoord. Een nieuw antwoord meldt de app bij
+het inlezen.
 
 ## Wacht op antwoord
 
@@ -563,7 +596,7 @@ Geef de acties precies deze namen.
    1. **Een HTTP-aanvraag verzenden**, naam `Zoeken`.
       - **URI**, via `fx`:
         ```
-        concat('https://graph.microsoft.com/v1.0/me/calendarView?startDateTime=', outputs('Verzoek')?['window']?['start'], '&endDateTime=', outputs('Verzoek')?['window']?['end'], '&$select=id,iCalUId,subject,isOrganizer,allowNewTimeProposals&$top=50')
+        concat('https://graph.microsoft.com/v1.0/me/calendar/calendarView?startDateTime=', outputs('Verzoek')?['window']?['start'], '&endDateTime=', outputs('Verzoek')?['window']?['end'], '&$select=id,iCalUId,subject,isOrganizer,allowNewTimeProposals&$top=50')
         ```
       - **Methode:** `GET`
    2. **Matrix filteren** (*Filter array*), naam `OpSleutel`. **Van:**
