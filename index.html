@@ -6279,10 +6279,75 @@ function seedPlanning() {
 const KEY = "joost-os-v1";
 let DB;
 
+/* ---- meer dan één venster ------------------------------------------------
+   Elk venster heeft de hele werkruimte in het geheugen en schrijft hem ook in
+   zijn geheel weg. Stond er nog een tabblad of de geïnstalleerde app open, dan
+   zette dat venster zijn oude versie terug over wat je elders net had gedaan.
+
+   Daarom onthoudt een venster wat het zelf als laatste las of schreef
+   (DB_BASIS). Staat er iets anders in de opslag, dan was een ander venster
+   bezig, en gaan beide wijzigingen samen: per veld wint wie het veranderde.
+   Veranderden ze allebei hetzelfde veld, dan wint dit venster.
+
+   Het samenvoegen gebeurt in de bestaande objecten: een open formulier houdt
+   zo het object vast dat ook echt wordt opgeslagen. */
+let DB_BASIS = "";
+const dbVak = (x) => Boolean(x) && typeof x === "object";
+const dbGelijk = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const dbLijst = (...l) => l.some((x) => Array.isArray(x) && x.length) &&
+  l.every((x) => x === undefined || (Array.isArray(x) && x.every((y) => dbVak(y) && y.id !== undefined)));
+
+function dbSamen(ons, basis, hun) {
+  if (Array.isArray(ons)) {
+    const B = new Map((basis || []).map((x) => [x.id, x])), H = new Map(hun.map((x) => [x.id, x]));
+    const O = new Set(ons.map((x) => x.id));
+    const uit = ons.filter((x) => {
+      const h = H.get(x.id), b = B.get(x.id);
+      if (h) { dbSamen(x, b || {}, h); return true; }
+      return !b || !dbGelijk(x, b);             // daar weggegooid, en hier niet aangeraakt: weg
+    });
+    // Wat daar bij kwam. Op zijn eigen plek vooraan als het daar ook vooraan stond.
+    const nieuw = hun.filter((x) => !O.has(x.id) && !B.has(x.id));
+    const vooraan = nieuw.length && hun[0].id === nieuw[0].id;
+    ons.splice(0, ons.length, ...(vooraan ? [...nieuw, ...uit] : [...uit, ...nieuw]));
+    return;
+  }
+  new Set([...Object.keys(ons), ...Object.keys(hun)]).forEach((k) => {
+    const o = ons[k], b = basis[k], h = hun[k];
+    if (dbGelijk(o, h) || dbGelijk(h, b)) return;                 // daar niets veranderd
+    const samen = dbVak(o) && dbVak(h) && (dbLijst(o, b, h) ||
+      (!Array.isArray(o) && !Array.isArray(h) && !Array.isArray(b)));
+    if (samen) dbSamen(o, dbVak(b) ? b : (Array.isArray(o) ? [] : {}), h);
+    else if (dbGelijk(o, b)) { if (h === undefined) delete ons[k]; else ons[k] = h; }
+  });
+}
+/* Neemt over wat een ander venster schreef. Geeft terug of dat zo was. */
+function dbBijwerken(raw) {
+  if (!raw || !DB_BASIS || raw === DB_BASIS) return false;
+  let hun, basis;
+  try { hun = JSON.parse(raw); basis = JSON.parse(DB_BASIS); } catch (e) { return false; }
+  if (!dbVak(hun) || !Array.isArray(hun.tasks)) return false;
+  dbSamen(DB, basis, hun);
+  DB_BASIS = raw;
+  UNDO = null;                 // het herstelpunt kent de wijziging van dat venster niet
+  return true;
+}
+/* De enige plek die de werkruimte wegschrijft. Geeft een fout door. */
+function dbSchrijf() {
+  dbBijwerken(localStorage.getItem(KEY));
+  const json = JSON.stringify(DB);
+  localStorage.setItem(KEY, json);
+  DB_BASIS = json;
+}
+window.addEventListener("storage", (e) => {
+  if (e.key !== KEY || !DB || !dbBijwerken(e.newValue)) return;
+  try { if (!agendaNietStoren()) render(); } catch (err) { /* bij de volgende keer tekenen */ }
+});
+
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { DB = JSON.parse(raw); migrate(); return; }
+    if (raw) { DB = JSON.parse(raw); DB_BASIS = raw; migrate(); return; }
   } catch (e) { /* private mode or blocked storage - fall through to seed */ }
   DB = seed();
   /* A new workspace runs the same backfills as a saved one. Without this,
@@ -6548,8 +6613,12 @@ function save() {
   if (UNDO && !undoPending) UNDO = null;
   /* Reports success, because a receipt photo can push the workspace past what
      the browser will store and the caller then has to put it back. */
-  try { localStorage.setItem(KEY, JSON.stringify(DB)); }
-  catch (e) { toast(tr("save_failed")); return false; }
+  try { dbSchrijf(); }
+  catch (e) {
+    // Even later: anders schuift "Afgevinkt" er meteen overheen en mis je dat het niet is bewaard.
+    setTimeout(() => toast(tr("save_failed")), 60);
+    return false;
+  }
   /* Elke wijziging kan een eigen afspraak raken die ook in Outlook staat. Wat
      er echt veranderd is, zoekt olReconcile zelf uit, even later. Bij het
      opstarten bestaat die nog niet; dan valt er ook niets te sturen. */
@@ -18979,7 +19048,7 @@ function olStatus(m) {
 /* Opslaan zonder de rest: dit gebeurt op de achtergrond, en een gewone
    save() zou de knop Ongedaan maken laten verlopen van wat je net deed. */
 function olBewaar() {
-  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { /* de volgende save neemt het mee */ }
+  try { dbSchrijf(); } catch (e) { /* de volgende save neemt het mee */ }
 }
 
 /* Schrijven mag alleen in de map die je zelf koppelde. Toestemming vragen
