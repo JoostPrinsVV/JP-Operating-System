@@ -1135,6 +1135,17 @@ button.vr-r:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .nws-pf[aria-pressed="true"] span{color:var(--navy-muted)}
 .nws-sort{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
 .nws-sort select{height:30px;width:auto;font-size:12.5px}
+/* Een nieuwsbericht als regel in een leeslijst. */
+.nws-r{display:flex;gap:12px;align-items:flex-start;padding:13px 2px}
+.nws-m{flex:1;min-width:0}
+.nws-k{margin:0;font-size:14px;font-weight:400;line-height:1.5;color:var(--ink)}
+.nws-w{margin:5px 0 0;padding-left:10px;border-left:2px solid var(--accent);font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.nws-wat{margin:7px 0 0;padding-left:12px;font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+.nws-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:8px 0 0;font-size:11.5px;color:var(--ink-3)}
+.nws-l{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;font-size:11.5px;
+  color:var(--accent-text);text-decoration:none;cursor:pointer}
+.nws-l:hover{text-decoration:underline}
+.nws-acts{display:flex;gap:2px;flex:0 0 auto}
 .nws-groep{font-size:11px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin:12px 0 0}
 .nws-groep:first-child{margin-top:4px}
 /* ---- dagbriefing ---- */
@@ -3886,6 +3897,9 @@ const STR = {
   nws_save:["Bewaren","Bewaren"],
   nws_read:["Gelezen","Gelezen"],
   nws_tip:["Tip","Tip"],
+  nws_wat:["What happened","Wat er gebeurde"],
+  nws_wat_close:["Less","Minder"],
+  nws_orig:["Original","Origineel"],
   nws_tip_d:["Hier een AI-tip van maken voor de auditteams","Hier een AI-tip van maken voor de auditteams"],
   nws_show_read:["{0} gelezen","{0} gelezen"],
   nws_none_read:["Je hebt nog niets als gelezen gemarkeerd.","Je hebt nog niets als gelezen gemarkeerd."],
@@ -6560,6 +6574,7 @@ function migrate() {
   }
   // Helemaal aan het eind, als alle lijsten gegarandeerd bestaan.
   if (dedupeMeetings()) changed = true;
+  if (nwsHerstel()) changed = true;
   // Is het overleg van een vast punt intussen voorbij, dan staat het nu bij de volgende keer.
   if (standingSync()) changed = true;
   if (changed) save();
@@ -18532,8 +18547,12 @@ function nwsPijler(tekst) {
   return hit ? hit[0] : "overig";
 }
 
+/* Copilot zet een bericht soms op één regel: "Kop. Wat: … Waarom: … Pijler: …".
+   Dan komt elk kopje hier alsnog op een eigen regel. Alleen de kopjes uit het
+   formaat van de prompt, met hoofdletter, zodat een gewone zin heel blijft. */
+const NWS_INLINE_RE = /\s+(?=(?:Wat|What|Waarom|Why|Pijler|Pillar|Bron|Source|Link):\s)/g;
 function nwsParse(tekst) {
-  const regels = String(tekst || "").replace(/\r/g, "").split("\n");
+  const regels = String(tekst || "").replace(/\r/g, "").replace(NWS_INLINE_RE, "\n").split("\n");
   const titel = [];
   let i = 0;
   while (i < regels.length && !regels[i].trim()) i++;
@@ -18566,6 +18585,26 @@ function nwsParse(tekst) {
     pillar: nwsPijler(secties.pijler), source: secties.bron || "", mail: secties.mail || "",
     url: (secties.link || (losseUrl ? losseUrl[1] : "")).replace(/[.,;]+$/, ""),
   };
+}
+
+/* Berichten die al binnen waren toen Copilot alles op één regel zette: de hele
+   tekst staat dan in de kop. Opnieuw lezen zet kop, uitleg, pijler, bron en
+   link weer op hun plek. Wat je al met het bericht deed, blijft staan. */
+function nwsHerstel() {
+  let n = 0;
+  (DB.news || []).forEach((it) => {
+    if (!/\s(?:Wat|What|Waarom|Why):\s/.test(String(it.title || ""))) return;
+    const p = nwsParse(it.title);
+    if (!p || !p.title) return;
+    it.title = p.title;
+    if (!it.what) it.what = p.what;
+    if (!it.why) it.why = p.why;
+    if (!it.pillar || it.pillar === "overig") it.pillar = p.pillar;
+    if (!it.source) it.source = p.source;
+    if (!it.url) it.url = p.url;
+    n++;
+  });
+  return n > 0;
 }
 
 function nwsImport(raw) {
@@ -19708,6 +19747,7 @@ function nwsSorteer(lijst, hoe) {
   return metIdx.map((x) => x.n);
 }
 
+const NWS_WAT_OPEN = new Set();   // berichten waarvan je "Wat er gebeurde" hebt opengeklapt
 function newsAnalysisCard() {
   const alle = DB.news || [];
   if (!alle.length) return "";
@@ -19747,32 +19787,36 @@ function newsAnalysisCard() {
         return g.length ? `<p class="nws-groep">${esc(lbl(l))} · ${g.length}</p><ul class="divide">${g.map(rijFn).join("")}</ul>` : ""; }).join("");
   const nwsMis = agendaStale() ? "" : newsMissing();
 
-  const rij = (n) => `<li style="padding:11px 2px">
-    <div class="row wrap spread" style="gap:10px;align-items:flex-start">
-      <span style="flex:1;min-width:0">
-        <span class="row wrap" style="gap:7px;align-items:baseline">
-          ${n.url
-            ? `<a class="src-n" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>`
-            : `<span class="src-n">${esc(n.title)}</span>`}
-          ${badge(PILLARS, n.pillar)}
-        </span>
-        ${n.what ? `<span class="xs" style="display:block;margin-top:3px;line-height:1.55">${esc(n.what)}</span>` : ""}
-        ${n.why ? `<span class="xs mut" style="display:block;margin-top:2px;line-height:1.55">${esc(n.why)}</span>` : ""}
-        ${n.source || n.mail ? `<span class="xs mut" style="display:block;margin-top:2px;font-style:italic">
-          ${esc([n.source, n.mail].filter(Boolean).join(" · "))}</span>` : ""}
-      </span>
-      ${n.status === "ignored"
-        ? `<button class="btn sm ghost" data-act="nws-open" data-id="${n.id}" style="flex:0 0 auto">
-            ${ico("back", "", 11)} ${esc(tr("sg_back"))}</button>`
-        : `<span class="row" style="gap:4px;flex:0 0 auto">
-            <button class="btn sm outline" data-act="nws-save" data-id="${n.id}">
-              ${ico("plus", "", 11)} ${esc(tr("nws_save"))}</button>
-            <button class="btn sm ghost" data-act="nws-tip" data-id="${n.id}"
-              title="${esc(tr("nws_tip_d"))}">${ico("bulb", "", 11)} ${esc(tr("nws_tip"))}</button>
-            <button class="btn sm ghost" data-act="nws-ignore" data-id="${n.id}">
-              ${ico("check", "", 11)} ${esc(tr("nws_read"))}</button>
-          </span>`}
-    </div></li>`;
+  /* Een leeslijst: de kop in gewone letters, daaronder waarom het ertoe doet.
+     Wat er precies gebeurde klap je open als je het wilt weten. De bron zonder
+     datum, want die staat er al als korte datum naast. */
+  const bronNaam = (n) => String(n.source || "").replace(/,?\s*\b\d{1,2}[-./]\d{1,2}[-./]\d{4}\b/g, "")
+    .replace(/,?\s*\b\d{4}-\d{2}-\d{2}\b/g, "").replace(/[\s,;·]+$/, "").trim();
+  const rij = (n) => {
+    const open = NWS_WAT_OPEN.has(n.id);
+    const datum = nwsDatum(n);
+    return `<li class="nws-r">
+    <div class="nws-m">
+      <p class="nws-k">${esc(n.title)}</p>
+      ${n.why ? `<p class="nws-w">${esc(n.why)}</p>` : ""}
+      ${n.what ? `<p class="nws-wat"${open ? "" : " hidden"}>${esc(n.what)}</p>` : ""}
+      <p class="nws-meta">${badge(PILLARS, n.pillar)}
+        ${bronNaam(n) || datum ? `<span>${esc([bronNaam(n), datum ? fmtDate(datum) : ""].filter(Boolean).join(" · "))}</span>` : ""}
+        ${n.what ? `<button type="button" class="nws-l" data-act="nws-wat" data-id="${n.id}" aria-expanded="${open}">
+          ${esc(open ? tr("nws_wat_close") : tr("nws_wat"))}</button>` : ""}
+        ${n.url ? `<a class="nws-l" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(tr("nws_orig"))} ${ico("link", "", 11)}</a>` : ""}
+      </p>
+    </div>
+    ${n.status === "ignored"
+      ? `<button class="btn sm ghost" data-act="nws-open" data-id="${n.id}" style="flex:0 0 auto">
+          ${ico("back", "", 11)} ${esc(tr("sg_back"))}</button>`
+      : `<span class="nws-acts">
+          <button class="btn icon sm ghost" data-act="nws-save" data-id="${n.id}" title="${esc(tr("nws_save"))}" aria-label="${esc(tr("nws_save"))}">${ico("plus", "", 15)}</button>
+          <button class="btn icon sm ghost" data-act="nws-tip" data-id="${n.id}" title="${esc(tr("nws_tip_d"))}" aria-label="${esc(tr("nws_tip"))}">${ico("bulb", "", 15)}</button>
+          <button class="btn icon sm ghost" data-act="nws-ignore" data-id="${n.id}" title="${esc(tr("nws_read"))}" aria-label="${esc(tr("nws_read"))}">${ico("check", "", 15)}</button>
+        </span>`}
+    </li>`;
+  };
 
   /* De hele kop klapt de analyse in en uit. Open of dicht, de kop zegt hoeveel
      er nog op je ligt te wachten, zodat dichtklappen niet hetzelfde is als vergeten. */
@@ -27783,6 +27827,16 @@ document.addEventListener("click", (e) => {
     case "pp-filter": UI.ppFilter = el.dataset.v; render(); break;
     case "pp-naam": ppNaamDialog(id); break;
     case "nws-pijler": UI.nwsPijler = el.dataset.v || ""; render(); break;
+    case "nws-wat": {
+      // Openklappen zonder opnieuw tekenen: de lijst springt dan niet.
+      const open = !NWS_WAT_OPEN.has(id);
+      if (open) NWS_WAT_OPEN.add(id); else NWS_WAT_OPEN.delete(id);
+      const li = el.closest(".nws-r"), wat = li && li.querySelector(".nws-wat");
+      if (wat) wat.hidden = !open;
+      el.setAttribute("aria-expanded", String(open));
+      el.textContent = open ? tr("nws_wat_close") : tr("nws_wat");
+      break;
+    }
     case "nws-wis": UI.nwsQ = ""; UI.nwsPijler = ""; render(); break;
     case "pp-weergave": UI.ppView = el.dataset.v; saveUI(); render(); window.scrollTo(0, 0); break;
     // Een teller in het overzicht: naar de lijst, met dat filter aan.
