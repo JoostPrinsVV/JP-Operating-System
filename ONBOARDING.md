@@ -932,8 +932,28 @@ laat?* komt dan meteen, zonder de stroom.
   artikelen, ook wat je al las of bewaarde. Elk woord moet in de titel of de
   tekst staan. Je ziet tot vijftig treffers, de beste eerst.
 
-Elk item kun je in het gesprek openklappen om te lezen, afvinken, of openen
-waar het in **Kennis** staat. Beide gaan niet door de stroom.
+  Je kunt er een periode, een status en een soort bij zetten. Die worden geen
+  zoekwoord maar een filter, en staan in de kop van het antwoord:
+
+  | Je typt | Wat het doet |
+  |---|---|
+  | *vorige week*, *deze maand*, *vorige maand* | Die week of maand |
+  | *afgelopen 30 dagen*, *laatste 2 weken* | Tot en met vandaag |
+  | *sinds 3 november*, *sinds oktober* | Vanaf die dag of maand |
+  | *in november*, *november 2026* | Die maand; zonder jaar de laatste november die er was |
+  | *dit jaar*, *vorig jaar* | Dat jaar |
+  | *ongelezen*, *gelezen*, *bewaard* | Alleen wat je zo hebt gemarkeerd |
+  | *nieuws*, *artikelen* | Alleen die soort |
+
+  Bijvoorbeeld *Zoek in kennis: EU AI Act afgelopen 30 dagen* of
+  *Zoek in kennis: ongelezen vorige week*. Alleen een periode of status, zonder
+  zoekwoord, geeft alles daarin, nieuwste eerst.
+
+Elk item staat op één regel met de datum, de pijler en rechts één label:
+*Nieuw* of *Nog lezen*, *Gelezen* of *Bewaard*. Wat nog open staat is
+vetgedrukt. Klap het open om te lezen, vink het af, of open het waar het in
+**Kennis** staat. Beide gaan niet door de stroom: het filteren is een vaste
+rekensom, dus het antwoord is er meteen en klopt altijd.
 
 Een vraag aan de stroom over nieuws of artikelen krijgt naast de beste
 treffers ook een korte lijst van alles mee: datum, wat je ermee deed, pijler

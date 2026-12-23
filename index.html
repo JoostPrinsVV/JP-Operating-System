@@ -822,7 +822,8 @@ button.vr-r:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .vr-kn[open] summary::before{transform:rotate(45deg)}
 .vr-kn summary:hover{background:var(--surface-2)}
 .vr-kn-t{flex:1;min-width:0;font-size:13.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
-.vr-kn.af .vr-kn-t{color:var(--ink-2);text-decoration:line-through;font-weight:500}
+.vr-kn.af .vr-kn-t{font-weight:500}
+.vr-kn-st{flex:0 0 auto;min-width:84px;justify-content:center}
 .vr-kn-ok{display:inline-flex;color:var(--success)}
 .vr-kn-d{flex:0 0 auto;font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 /* Een verwijzing midden in een zin: een klein rondje achter wat het model
@@ -5278,10 +5279,14 @@ const STR = {
   vr_k_desc:["Description","Omschrijving"], vr_k_amount:["Amount","Bedrag"], vr_k_date:["Date","Datum"], vr_k_cat:["Category","Categorie"],
   vr_kn_af:["Read","Gelezen"], vr_kn_terug:["Back to my list","Terug op mijn lijst"],
   vr_kn_leeg:["No summary.","Geen samenvatting."],
-  vr_kn_bewaard:["Saved","Bewaard"], vr_kn_gedeeld:["Shared","Gedeeld"], vr_kn_inkennis:["In Knowledge","In Kennis"],
+  vr_kn_bewaard:["Saved","Bewaard"], vr_kn_s_nieuw:["New","Nieuw"], vr_kn_s_lezen:["To read","Nog lezen"], vr_kn_s_gelezen:["Read","Gelezen"], vr_kn_gedeeld:["Shared","Gedeeld"], vr_kn_inkennis:["In Knowledge","In Kennis"],
   vr_kz_kop:["Found in your knowledge: “{0}”","Gevonden in je kennis: “{0}”"],
   vr_kz_meer:["Found in your knowledge: “{0}”, the best {1} of {2}","Gevonden in je kennis: “{0}”, de beste {1} van {2}"],
   vr_kz_leeg:["Nothing in your knowledge matches “{0}”.","Niets in je kennis past bij “{0}”."],
+  vr_kz_alles:["Your knowledge","Je kennis"], vr_kz_alles_meer:["Your knowledge, the newest {0} of {1}","Je kennis, de nieuwste {0} van {1}"],
+  vr_kz_periode:["{0} to {1}","{0} t/m {1}"],
+  vr_kz_k_news:["news only","alleen nieuws"], vr_kz_k_art:["articles only","alleen artikelen"],
+  vr_kz_s_open:["unread","ongelezen"], vr_kz_s_read:["read","gelezen"], vr_kz_s_saved:["saved","bewaard"],
   vr_m_kennis:["knowledge list","kennislijst"],
   vr_kn_ok:["Marked as read: {0}","Gemarkeerd als gelezen: {0}"], vr_kn_terug_ok:["Back on your list: {0}","Weer op je lijst: {0}"],
 
@@ -26071,14 +26076,69 @@ function vrKennis() {
    in de titel telt zwaarder. Levert dat niets op, dan is de helft genoeg. */
 const VR_KZ_MAX = 50;
 const vrKennisVraag = (t) => {
-  const m = /^(?:zoek|doorzoek|search)\s+(?:in\s+)?(?:(?:mijn|de|my)\s+)?(?:kennis(?:items?)?|kennisbank|nieuws(?:berichten)?|artikelen|knowledge|news|articles)(?:\s+(?:naar|op|over|for|about))?\s*[:,\-–]?\s+(.+)$/i
+  const m = /^(?:zoek|doorzoek|search)\s+(?:in\s+)?(?:(?:mijn|de|my)\s+)?(kennis(?:items?)?|kennisbank|nieuws(?:berichten)?|artikelen|knowledge|news|articles)(?:\s+(?:naar|op|over|for|about))?\s*[:,\-–]?\s+(.+)$/i
     .exec(String(t || "").trim().replace(/[.?!]+$/, ""));
-  return m ? m[1].replace(/^["“'‘]+|["”'’]+$/g, "").trim() : "";
+  if (!m) return "";
+  // "Zoek nieuws over ..." zoekt alleen in nieuws: dat woord gaat mee naar vrKzFilter.
+  const soort = /^(nieuws|news|artikelen|articles)/i.test(m[1]) ? `${m[1]} ` : "";
+  return `${soort}${m[2].replace(/^["“'‘]+|["”'’]+$/g, "").trim()}`;
 };
+/* Een periode en een status uit de zoekvraag halen, zodat ze geen zoekwoord
+   worden: "vorige maand", "afgelopen 30 dagen", "sinds 3 november", "in
+   oktober", "dit jaar"; en "ongelezen", "gelezen" of "bewaard". Geeft wat
+   er overblijft om op te zoeken, de periode als [van, tot] en de status. */
+const VR_MAAND = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+const VR_MONTH = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+function vrKzFilter(q) {
+  let rest = ` ${String(q || "")} `, periode = null, status = "", m;
+  const weg = (x) => { rest = rest.replace(x[0], " "); };
+  const maandNr = (w) => { const i = VR_MAAND.indexOf(w.toLowerCase()); return i >= 0 ? i : VR_MONTH.indexOf(w.toLowerCase()); };
+  const MAAND = `(${[...VR_MAAND, ...VR_MONTH].join("|")})`;
+  // Een maand zonder jaar is de laatste keer dat die maand er was: in december is "november" dit jaar, in januari vorig jaar.
+  const maandVan = (nr, jaar) => {
+    const nu = new Date(), j = jaar ? Number(jaar) : nr > nu.getMonth() ? nu.getFullYear() - 1 : nu.getFullYear();
+    return [iso(new Date(j, nr, 1)), iso(new Date(j, nr + 1, 0))];
+  };
+  if ((m = /\s(ongelezen|nog niet (?:gelezen|bekeken)|unread)(?=\s)/i.exec(rest))) { status = "open"; weg(m); }
+  else if ((m = /\s(bewaarde?|saved)(?=\s)/i.exec(rest))) { status = "saved"; weg(m); }
+  else if ((m = /\s(gelezen|read)(?=\s)/i.exec(rest))) { status = "read"; weg(m); }
+  if ((m = /\s(?:in de |over de )?(?:afgelopen|laatste|past|last)\s+(\d{1,3})\s+(dagen|dag|weken|week|maanden|maand|days?|weeks?|months?)(?=\s)/i.exec(rest))) {
+    const n = Number(m[1]), eenheid = /^(we|wk)/i.test(m[2]) ? 7 : /^(ma|mo)/i.test(m[2]) ? 30 : 1;
+    periode = [addDays(-n * eenheid), TODAY()]; weg(m);
+  } else if ((m = new RegExp(`\\s(?:sinds|vanaf|since|from)\\s+(?:(\\d{4}-\\d{2}-\\d{2})|(\\d{1,2}\\s+${MAAND}(?:\\s+\\d{4})?)|${MAAND}(?:\\s+(\\d{4}))?)(?=\\s)`, "i").exec(rest))) {
+    const van = m[1] || (m[2] ? vrDatumIn(m[2]) : maandVan(maandNr(m[4]), m[5])[0]);
+    if (van) { periode = [van, TODAY()]; weg(m); }
+  } else if ((m = new RegExp(`\\s(?:in\\s+|uit\\s+|van\\s+|during\\s+)?${MAAND}(?:\\s+(\\d{4}))?(?=\\s)`, "i").exec(rest))) {
+    periode = maandVan(maandNr(m[1]), m[2]); weg(m);
+  } else if ((m = /\s(dit jaar|this year)(?=\s)/i.exec(rest))) {
+    periode = [`${new Date().getFullYear()}-01-01`, TODAY()]; weg(m);
+  } else if ((m = /\s(vorig jaar|last year)(?=\s)/i.exec(rest))) {
+    const j = new Date().getFullYear() - 1; periode = [`${j}-01-01`, `${j}-12-31`]; weg(m);
+  } else {
+    // Vandaag, gisteren, deze of vorige week of maand: die woorden zijn al geen zoekwoord.
+    periode = vrPeriode(zkNorm(rest));
+    if (periode && periode[1] > TODAY()) periode = [periode[0], TODAY()];
+    m = /\s(?:van |in |uit |over |from )?(?:eergisteren|gisteren|vandaag|yesterday|today|(?:deze|vorige|afgelopen|this|last)\s+(?:week|maand|month))(?=\s)/i.exec(rest);
+    if (periode && m) weg(m);
+  }
+  /* "nieuws" en "artikelen" zeggen waar je zoekt, niet waarnaar: geen
+     zoekwoord, maar wel alleen die soort. */
+  const nws = /(?<![\p{L}\d])(?:nieuws(?:berichten)?|berichten|bericht|news)(?![\p{L}\d])/iu.test(rest);
+  const art = /(?<![\p{L}\d])(?:artikelen|artikel|articles?)(?![\p{L}\d])/iu.test(rest);
+  const soort = nws && !art ? "news" : art && !nws ? "art" : "";
+  rest = rest.replace(/(?<![\p{L}\d])(?:nieuws(?:berichten)?|berichten|bericht|artikelen|artikel|kennis(?:items?)?|items?|alles|alle|news|articles?)(?![\p{L}\d])/giu, " ")
+    .replace(/\s+/g, " ").trim().replace(/^(?:over|van|in|uit|about|on)\s+|\s(?:in|uit|van|over|sinds|vanaf|de|het)$/gi, "").trim();
+  return { rest, periode, status, soort };
+}
+
 function vrKennisZoek(q) {
-  const woorden = vrWoorden(q).map(vrStam);
-  if (!woorden.length) return null;
+  const f = vrKzFilter(q);
+  const woorden = vrWoorden(f.rest).map(vrStam);
+  if (!woorden.length && !f.periode && !f.status) return null;
   const res = woorden.map((w) => new RegExp(`(?:^|[^a-z0-9])${w}`));
+  // Wat je ermee deed, in drie soorten: nog open, gelezen, of bewaard (of gedeeld).
+  const stand = (x) => (x.kt === "news" ? { open: "open", ignored: "read", saved: "saved" }[x.d.status]
+    : { toread: "open", read: "read", shared: "saved" }[x.d.status]) || "read";
   const alle = [
     ...(DB.news || []).map((n) => ({ kt: "news", d: n, titel: n.title, tekst: [n.what, n.why, n.source, n.mail].join(" "),
       datum: nwsDatum(n) || n.firstSeen || "" })),
@@ -26088,14 +26148,24 @@ function vrKennisZoek(q) {
     let raak = 0, s = 0;
     res.forEach((r) => { if (r.test(t)) { raak++; s += 3; } else if (r.test(h)) { raak++; s += 1; } });
     return { ...x, raak, s };
-  });
+  }).filter((x) => (!f.periode || (x.datum && x.datum.slice(0, 10) >= f.periode[0] && x.datum.slice(0, 10) <= f.periode[1]))
+    && (!f.status || stand(x) === f.status) && (!f.soort || x.kt === f.soort));
+  // Alleen een periode of status: alles daarin, nieuwste eerst.
   const sorteer = (l) => l.sort((a, b) => b.s - a.s || String(b.datum).localeCompare(String(a.datum)));
   let gevonden = sorteer(alle.filter((x) => x.raak === woorden.length));
   if (!gevonden.length && woorden.length > 1) gevonden = sorteer(alle.filter((x) => x.raak * 2 >= woorden.length));
   const toon = gevonden.slice(0, VR_KZ_MAX);
-  const kop = gevonden.length > toon.length ? tr("vr_kz_meer", q, toon.length, gevonden.length) : tr("vr_kz_kop", q);
+  // In de kop staat waarop gezocht is, en in welke periode en met welke status.
+  // "t/m vandaag", niet "t/m Vandaag".
+  const klein = (s) => `${s.charAt(0).toLocaleLowerCase()}${s.slice(1)}`;
+  const extra = [f.periode && (f.periode[0] === f.periode[1] ? klein(fmtDate(f.periode[0]))
+    : tr("vr_kz_periode", klein(fmtDate(f.periode[0])), klein(fmtDate(f.periode[1])))),
+    f.status && tr(`vr_kz_s_${f.status}`), f.soort && tr(f.soort === "news" ? "vr_kz_k_news" : "vr_kz_k_art")].filter(Boolean).join(" · ");
+  const wat = f.rest ? (gevonden.length > toon.length ? tr("vr_kz_meer", f.rest, toon.length, gevonden.length) : tr("vr_kz_kop", f.rest))
+    : (gevonden.length > toon.length ? tr("vr_kz_alles_meer", toon.length, gevonden.length) : tr("vr_kz_alles"));
+  const kop = extra ? `${wat} · ${extra}` : wat;
   return vrAntw([{ kop, toon: "turquoise", soort: "kennis", items: toon.map((x) => ({ kt: x.kt, id: x.d.id })),
-    _t: toon.map((x) => `${x.titel}${x.datum ? ` (${x.datum})` : ""}`) }], tr("vr_kz_leeg", q));
+    _t: toon.map((x) => `${x.titel}${x.datum ? ` (${x.datum})` : ""}`) }], tr("vr_kz_leeg", extra ? `${f.rest || ""}${f.rest ? " · " : ""}${extra}` : q));
 }
 
 /* De eerstvolgende dag waarop je werkt, volgens je werkpatroon. */
@@ -26927,14 +26997,20 @@ function vrKnRij(kt, d) {
   const tekst = nws ? [d.what, d.why && `${vrL("Why it matters", "Waarom het ertoe doet")}: ${d.why}`] : [d.takeaway, d.note];
   const src = !nws && DB.sources.find((s) => s.id === d.sourceId);
   const bron = nws ? d.source : src && src.name;
-  // Bewaard is geen afgestreept: dat staat nu als artikel op je leeslijst.
   const bewaard = nws ? d.status === "saved" : d.status === "shared";
   const datum = nws ? nwsDatum(d) || d.firstSeen : d.addedAt;
-  return `<details class="vr-kn${af && !bewaard ? " af" : ""}">
-    <summary><span class="vr-kn-t">${esc(d.title)}</span>${datum ? `<span class="vr-kn-d">${esc(fmtDate(datum))}</span>` : ""}${
-      bewaard ? `<span class="badge info">${esc(tr(nws ? "vr_kn_bewaard" : "vr_kn_gedeeld"))}</span>` : ""}${
-      d.pillar && d.pillar !== "overig" ? badge(PILLARS, d.pillar) : ""}${
-      af && !bewaard ? `<span class="vr-kn-ok" title="${esc(tr("vr_kn_af"))}">${ico("check", "", 13)}</span>` : ""}</summary>
+  /* Eén label per item, rechts en even breed, zodat de status in een lange
+     lijst altijd op dezelfde plek staat. Wat nog open staat is vetgedrukt;
+     wat je al las niet, maar het blijft gewoon leesbaar. De pijler is tekst
+     naast de datum, geen tweede gekleurd label. */
+  const st = (nws ? { open: ["accent", "vr_kn_s_nieuw"], ignored: ["neutral", "vr_kn_s_gelezen"], saved: ["info", "vr_kn_bewaard"] }
+    : { toread: ["accent", "vr_kn_s_lezen"], read: ["neutral", "vr_kn_s_gelezen"], shared: ["success", "vr_kn_gedeeld"] })[d.status]
+    || ["neutral", "vr_kn_s_gelezen"];
+  const pij = d.pillar && d.pillar !== "overig" ? lbl(meta(PILLARS, d.pillar)[1]) : "";
+  const wanneer = [datum && fmtDate(datum), pij].filter(Boolean).join(" · ");
+  return `<details class="vr-kn${af ? " af" : ""}">
+    <summary><span class="vr-kn-t">${esc(d.title)}</span>${wanneer ? `<span class="vr-kn-d">${esc(wanneer)}</span>` : ""}<span class="badge ${st[0]} vr-kn-st">${
+      st[0] === "neutral" ? ico("check", "", 11) : ""}${esc(tr(st[1]))}</span></summary>
     <div class="vr-kn-b">${tekst.filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join("") || `<p class="mut">${esc(tr("vr_kn_leeg"))}</p>`}
       ${bron ? `<p class="xs mut">${esc(bron)}</p>` : ""}
       <div class="row wrap" style="gap:6px">
