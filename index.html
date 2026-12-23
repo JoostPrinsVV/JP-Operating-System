@@ -3823,6 +3823,8 @@ const STR = {
   mu_copied:["Copied — paste it into Word or a mail","Gekopieerd — plak het in Word of een mail"],
   mu_copy_fail:["Copying did not work; use the Word file","Kopiëren lukte niet; gebruik het Word-bestand"],
   mu_saved:["Saved: {0}","Opgeslagen: {0}"], mu_save_fail:["Could not save the file","Bestand opslaan lukte niet"],
+  sy_brf:["{0} briefings read","{0} briefings ingelezen"],
+  sy_brf_1:["1 briefing read","1 briefing ingelezen"],
   sy_nws:["{0} nieuwsitems","{0} nieuwsitems"],
   sy_nws_1:["1 nieuwsitem","1 nieuwsitem"],
   zk_ph:["Search everything or jump to…","Zoek in alles of ga direct naar…"],
@@ -23959,6 +23961,32 @@ async function briefRead(dir) {
   return BRIEF;
 }
 
+/* Hoeveel briefings zijn er nieuw of herschreven sinds de vorige keer inlezen?
+   De briefing zelf staat alleen in het geheugen, dus zonder dit zou elke start
+   van de app alles als nieuw tellen. Bewaard wordt per stuk een kort kenmerk
+   van dag, tijd, titel en tekst; na een maand valt het eruit. De eerste keer
+   is er nog niets om mee te vergelijken: dan tellen alleen vandaag en later. */
+function briefNieuw() {
+  if (!BRIEF) return 0;
+  const eerste = !dbVak(DB.briefGezien);
+  const gezien = eerste ? (DB.briefGezien = {}) : DB.briefGezien;
+  const vandaag = TODAY(), oud = addDays(-31);
+  let nieuw = 0, anders = eerste;
+  BRIEF.items.forEach((i) => {
+    if (i.day < oud) return;
+    let h = 5381;
+    for (const c of `${i.day}|${i.time}|${briefNorm(i.title)}|${i.text}`) h = (Math.imul(h, 33) ^ c.codePointAt(0)) >>> 0;
+    const k = `${i.day}|${h.toString(36)}`;
+    if (gezien[k]) return;
+    gezien[k] = 1;
+    anders = true;
+    if (!eerste || i.day >= vandaag) nieuw++;
+  });
+  Object.keys(gezien).forEach((k) => { if (k.slice(0, 10) < oud) { delete gezien[k]; anders = true; } });
+  if (anders) save();
+  return nieuw;
+}
+
 /* Het mailbestand uit dezelfde map. Mislukt dit, dan is dat geen reden om de
    agenda ook niet te lezen - de twee staan los van elkaar. */
 async function mailRead(dir) {
@@ -24022,6 +24050,7 @@ async function agendaLees(loud) {
     await mailRead(AGENDA_DIR);
     await waRead(AGENDA_DIR);
     await briefRead(AGENDA_DIR);
+    const brN = briefNieuw();
     const trR = await trRead(AGENDA_DIR);
     const sgR = await sugRead(AGENDA_DIR);
     const rdR = await radarRead(AGENDA_DIR);
@@ -24039,6 +24068,7 @@ async function agendaLees(loud) {
       sgR && sgR.nieuw ? tr(sgR.nieuw === 1 ? "sy_sug_1" : "sy_sug", sgR.nieuw) : "",
       rdR && rdR.tz ? tr(rdR.tz === 1 ? "sy_rd_1" : "sy_rd", rdR.tz) : "",
       rdR && rdR.bs ? tr(rdR.bs === 1 ? "sy_bsl_1" : "sy_bsl", rdR.bs) : "",
+      brN ? tr(brN === 1 ? "sy_brf_1" : "sy_brf", brN) : "",
       nwR && nwR.nieuw ? tr(nwR.nieuw === 1 ? "sy_nws_1" : "sy_nws", nwR.nieuw) : "",
       nwR && nwR.webinars ? tr(nwR.webinars === 1 ? "sy_wbn_1" : "sy_wbn", nwR.webinars) : "",
       ctR && ctR.nieuw ? tr(ctR.nieuw === 1 ? "sy_cat_1" : "sy_cat", ctR.nieuw) : "",
