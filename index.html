@@ -1138,9 +1138,11 @@ button.vr-r:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 /* Een nieuwsbericht als regel in een leeslijst. */
 .nws-r{display:flex;gap:12px;align-items:flex-start;padding:13px 2px}
 .nws-m{flex:1;min-width:0}
-.nws-k{margin:0;font-size:14px;font-weight:400;line-height:1.5;color:var(--ink)}
-.nws-w{margin:5px 0 0;padding-left:10px;border-left:2px solid var(--accent);font-size:12.5px;line-height:1.55;color:var(--ink-2)}
-.nws-wat{margin:7px 0 0;padding-left:12px;font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+.nws-k{margin:0;font-size:15px;font-weight:400;line-height:1.45;color:var(--ink)}
+.nws-wat{margin:5px 0 0;font-size:13px;line-height:1.6;color:var(--ink-2)}
+/* Niet over de volle breedte: lange regels lezen slecht. */
+.nws-k,.nws-wat,.nws-w{max-width:100ch}
+.nws-w{margin:7px 0 0;padding-left:10px;border-left:2px solid var(--accent);font-size:13px;line-height:1.6;color:var(--ink-2)}
 .nws-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:8px 0 0;font-size:11.5px;color:var(--ink-3)}
 .nws-l{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;font-size:11.5px;
   color:var(--accent-text);text-decoration:none;cursor:pointer}
@@ -3897,8 +3899,6 @@ const STR = {
   nws_save:["Bewaren","Bewaren"],
   nws_read:["Gelezen","Gelezen"],
   nws_tip:["Tip","Tip"],
-  nws_wat:["What happened","Wat er gebeurde"],
-  nws_wat_close:["Less","Minder"],
   nws_orig:["Original","Origineel"],
   nws_tip_d:["Hier een AI-tip van maken voor de auditteams","Hier een AI-tip van maken voor de auditteams"],
   nws_show_read:["{0} gelezen","{0} gelezen"],
@@ -19747,7 +19747,6 @@ function nwsSorteer(lijst, hoe) {
   return metIdx.map((x) => x.n);
 }
 
-const NWS_WAT_OPEN = new Set();   // berichten waarvan je "Wat er gebeurde" hebt opengeklapt
 function newsAnalysisCard() {
   const alle = DB.news || [];
   if (!alle.length) return "";
@@ -19787,23 +19786,20 @@ function newsAnalysisCard() {
         return g.length ? `<p class="nws-groep">${esc(lbl(l))} · ${g.length}</p><ul class="divide">${g.map(rijFn).join("")}</ul>` : ""; }).join("");
   const nwsMis = agendaStale() ? "" : newsMissing();
 
-  /* Een leeslijst: de kop in gewone letters, daaronder waarom het ertoe doet.
-     Wat er precies gebeurde klap je open als je het wilt weten. De bron zonder
+  /* Een leeslijst: de kop in gewone letters, daaronder wat er gebeurde om te
+     lezen, en achter een streep waarom het voor jou ertoe doet. De bron zonder
      datum, want die staat er al als korte datum naast. */
   const bronNaam = (n) => String(n.source || "").replace(/,?\s*\b\d{1,2}[-./]\d{1,2}[-./]\d{4}\b/g, "")
     .replace(/,?\s*\b\d{4}-\d{2}-\d{2}\b/g, "").replace(/[\s,;·]+$/, "").trim();
   const rij = (n) => {
-    const open = NWS_WAT_OPEN.has(n.id);
     const datum = nwsDatum(n);
     return `<li class="nws-r">
     <div class="nws-m">
       <p class="nws-k">${esc(n.title)}</p>
+      ${n.what ? `<p class="nws-wat">${esc(n.what)}</p>` : ""}
       ${n.why ? `<p class="nws-w">${esc(n.why)}</p>` : ""}
-      ${n.what ? `<p class="nws-wat"${open ? "" : " hidden"}>${esc(n.what)}</p>` : ""}
       <p class="nws-meta">${badge(PILLARS, n.pillar)}
         ${bronNaam(n) || datum ? `<span>${esc([bronNaam(n), datum ? fmtDate(datum) : ""].filter(Boolean).join(" · "))}</span>` : ""}
-        ${n.what ? `<button type="button" class="nws-l" data-act="nws-wat" data-id="${n.id}" aria-expanded="${open}">
-          ${esc(open ? tr("nws_wat_close") : tr("nws_wat"))}</button>` : ""}
         ${n.url ? `<a class="nws-l" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(tr("nws_orig"))} ${ico("link", "", 11)}</a>` : ""}
       </p>
     </div>
@@ -27827,16 +27823,6 @@ document.addEventListener("click", (e) => {
     case "pp-filter": UI.ppFilter = el.dataset.v; render(); break;
     case "pp-naam": ppNaamDialog(id); break;
     case "nws-pijler": UI.nwsPijler = el.dataset.v || ""; render(); break;
-    case "nws-wat": {
-      // Openklappen zonder opnieuw tekenen: de lijst springt dan niet.
-      const open = !NWS_WAT_OPEN.has(id);
-      if (open) NWS_WAT_OPEN.add(id); else NWS_WAT_OPEN.delete(id);
-      const li = el.closest(".nws-r"), wat = li && li.querySelector(".nws-wat");
-      if (wat) wat.hidden = !open;
-      el.setAttribute("aria-expanded", String(open));
-      el.textContent = open ? tr("nws_wat_close") : tr("nws_wat");
-      break;
-    }
     case "nws-wis": UI.nwsQ = ""; UI.nwsPijler = ""; render(); break;
     case "pp-weergave": UI.ppView = el.dataset.v; saveUI(); render(); window.scrollTo(0, 0); break;
     // Een teller in het overzicht: naar de lijst, met dat filter aan.
