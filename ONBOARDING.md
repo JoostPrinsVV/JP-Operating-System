@@ -1354,6 +1354,14 @@ telemetrie, geen server, geen lettertype van buiten. In de code staat geen
 
 - **Wat je invult** staat in de localStorage van je eigen browser, op je eigen
   laptop.
+  Elke klik wordt meteen bewaard en teruggelezen. Lukt dat niet, dan blijft er
+  bovenaan een balk **Niet opgeslagen** staan. De ruimte (ruim 5 miljoen
+  tekens) deel je met andere apps op hetzelfde adres.
+- **De automatische back-up** bevat precies dezelfde gegevens, en wordt één keer
+  per dag gemaakt, vanaf 17:00. Wat je daarna doet, zit in die van de volgende dag.
+- **Een venster dat langer dan twaalf uur openstaat** laadt zichzelf opnieuw als
+  het niet in beeld is en je niets half hebt ingevuld. Zo blijft er geen oude
+  versie draaien.
 - **Wat Copilot en Power Automate maken** staat in jouw OneDrive, binnen de
   tenant van Visser & Visser.
 - **De pagina zelf** staat openbaar op GitHub Pages. Het *programma* is dus

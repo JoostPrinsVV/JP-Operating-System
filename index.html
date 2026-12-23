@@ -2480,6 +2480,10 @@ button.wr-rij:hover,.wr-prj:hover,.wr-kpi:hover{background:var(--surface-2)}
 .wc-prio-t{flex:1;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;
   cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+#niet-bewaard{position:fixed;left:0;right:0;top:0;z-index:101;display:flex;flex-wrap:wrap;
+  align-items:center;gap:8px 12px;padding:10px 16px;background:var(--surface,#fff);color:var(--text,#111);
+  border-bottom:3px solid var(--danger,#b3261e);box-shadow:0 2px 12px rgba(0,0,0,.18)}
+#niet-bewaard span{flex:1 1 320px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:100;
   display:flex;align-items:center;gap:12px;
   background:var(--navy);color:var(--navy-ink);padding:10px 15px;border-radius:11px;
@@ -5057,6 +5061,13 @@ const STR = {
                   "Loopt vol — download een back-up en overweeg oude foto's te verwijderen."],
   w_expenses:["Expense claims","Declaraties"],
   u_expense:["Claim","Declaratie"],
+  nb_t:["Not saved.","Niet opgeslagen."],
+  nb_d:["Your latest changes are only on screen and will be gone after a refresh. Make a backup first.",
+        "Je laatste wijzigingen staan alleen op je scherm en zijn weg als je ververst. Maak eerst een back-up."],
+  nb_ander:["Other apps on this address use {0} of about 5 million characters.",
+            "Andere apps op dit adres gebruiken {0} van de ongeveer 5 miljoen tekens."],
+  nb_backup:["Download backup","Back-up downloaden"], nb_opnieuw:["Try again","Opnieuw proberen"],
+  nb_ok:["Saved","Opgeslagen"],
   save_failed:["Could not save — browser storage is full or unavailable.",
                "Kon niet opslaan — de opslag van de browser is vol of niet beschikbaar."],
 
@@ -6308,7 +6319,11 @@ function seedPlanning() {
 }
 
 /* ---- storage ----------------------------------------------------------- */
+/* KEY is de naam van vroeger. De voorkeuren (taal, thema, menu) staan er nog
+   onder; de werkruimte zelf staat sinds 23-12-2026 onder DB_KEY. Zie
+   "vensters met een oude versie". */
 const KEY = "joost-os-v1";
+const DB_KEY = "joost-os-v2";
 let DB;
 
 /* ---- meer dan één venster ------------------------------------------------
@@ -6354,10 +6369,10 @@ function dbSamen(ons, basis, hun) {
   });
 }
 /* Neemt over wat een ander venster schreef. Geeft terug of dat zo was. */
-function dbBijwerken(raw) {
+function dbBijwerken(raw, vanaf = DB_BASIS) {
   if (!raw || !DB_BASIS || raw === DB_BASIS) return false;
   let hun, basis;
-  try { hun = JSON.parse(raw); basis = JSON.parse(DB_BASIS); } catch (e) { return false; }
+  try { hun = JSON.parse(raw); basis = JSON.parse(vanaf); } catch (e) { return false; }
   if (!dbVak(hun) || !Array.isArray(hun.tasks)) return false;
   dbSamen(DB, basis, hun);
   DB_BASIS = raw;
@@ -6366,20 +6381,158 @@ function dbBijwerken(raw) {
 }
 /* De enige plek die de werkruimte wegschrijft. Geeft een fout door. */
 function dbSchrijf() {
-  dbBijwerken(localStorage.getItem(KEY));
-  const json = JSON.stringify(DB);
-  localStorage.setItem(KEY, json);
-  DB_BASIS = json;
+  try {
+    dbBijwerken(localStorage.getItem(DB_KEY));
+    const json = JSON.stringify(DB);
+    localStorage.setItem(DB_KEY, json);
+    // Teruglezen: "bewaard" betekent dat het er staat, niet dat er geen fout kwam.
+    if (localStorage.getItem(DB_KEY) !== json) throw new Error("niet teruggelezen");
+    DB_BASIS = json;
+  } catch (e) { bewaarMelding(true); throw e; }
+  bewaarMelding(false);
 }
+
+/* Lukt opslaan niet, dan blijft dat in beeld staan tot het weer lukt. Een
+   melding van een paar tellen mis je, en dan werk je door in een app die bij
+   het verversen alles kwijt is. De ruimte (ruim 5 miljoen tekens) wordt gedeeld
+   met alle apps op hetzelfde adres; daarom staat erbij hoeveel die innemen. */
+function bewaarMelding(mis) {
+  const oud = document.getElementById("niet-bewaard");
+  if (!mis) { if (oud) oud.remove(); return; }
+  if (oud || !document.body) return;
+  let ander = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k.startsWith("joost-os-")) ander += k.length + (localStorage.getItem(k) || "").length;
+    }
+  } catch (e) { /* dan zonder getal */ }
+  const el = document.createElement("div");
+  el.id = "niet-bewaard"; el.setAttribute("role", "alert");
+  el.innerHTML = `<span><b>${esc(tr("nb_t"))}</b> ${esc(tr("nb_d"))}${
+    ander > 500000 ? ` ${esc(tr("nb_ander", num(ander / 1e6, 1)))}` : ""}</span>
+    <button type="button" class="btn sm outline" data-act="backup">${esc(tr("nb_backup"))}</button>
+    <button type="button" class="btn sm" data-act="nb-opnieuw">${esc(tr("nb_opnieuw"))}</button>`;
+  document.body.appendChild(el);
+}
+
+/* ---- vensters met een oude versie -----------------------------------------
+   Samenvoegen werkt alleen als beide vensters het kunnen. Een venster dat al
+   openstond van vóór die reparatie schrijft nog steeds zijn hele oude stand
+   weg, en dan staat alles wat je had afgevinkt weer open. Daarom staat de
+   werkruimte nu onder een nieuwe naam, waar zo'n venster niet bij komt.
+
+   Schrijft het toch nog iets onder de oude naam, dan nemen we daarvan over wat
+   er echt nieuw is: wat er bijkwam en wat daar werd afgehandeld. Nooit wat er
+   ontbreekt of open staat, want dat is juist de oude stand. Welke items er al
+   waren (en welke al af waren, met een !) staat in KEY + ":ids", zodat iets
+   wat je hier weggooide of weer openzette niet terugdraait. */
+const DB_AF = ["done", "ignored", "saved", "agenda", "task", "read", "shared", "cancelled"];
+const dbAf = (x) => Boolean(x.doneAt) || (x.status === undefined ? Boolean(x.taskId) : DB_AF.includes(x.status));
+const dbRijen = (l) => Array.isArray(l) && l.length > 0 && l.every((x) => dbVak(x) && x.id !== undefined);
+function dbMerken(o, uit = new Set()) {
+  if (!dbVak(o)) return uit;
+  if (dbRijen(o)) o.forEach((x) => { uit.add(x.id); if (dbAf(x)) uit.add(x.id + "!"); });
+  Object.values(o).forEach((v) => dbMerken(v, uit));
+  return uit;
+}
+function dbErbij(ons, hun, bekend) {
+  Object.keys(hun).forEach((k) => {
+    const h = hun[k], o = ons[k];
+    if (!dbVak(h) || !dbVak(o)) return;
+    if (!dbRijen(h)) { if (!Array.isArray(h) && !Array.isArray(o)) dbErbij(o, h, bekend); return; }
+    if (!Array.isArray(o)) return;
+    h.forEach((x) => {
+      /* Hetzelfde bestand kan in beide vensters zijn ingelezen, met elk een
+         eigen id. Dan is het toch hetzelfde bericht, dezelfde afspraak of actie. */
+      const y = o.find((z) => z.id === x.id) || (x.key && o.find((z) => z.key === x.key)) ||
+        (x.outlookUid && o.find((z) => z.outlookUid === x.outlookUid && z.startsAt === x.startsAt)) ||
+        (k === "acties" && o.find((z) => z.text === x.text));
+      if (!y) { if (!bekend.has(x.id)) o.push(x); return; }
+      if (dbAf(x) && !dbAf(y) && !bekend.has(x.id + "!")) {
+        ["status", "doneAt", "taskId", "articleId", "completedAt"].forEach((v) => { if (x[v]) y[v] = x[v]; });
+      }
+      dbErbij(y, x, bekend);
+    });
+  });
+}
+/* Leest wat er onder de oude naam staat en ruimt dat op. */
+function dbOudVenster(raw) {
+  if (!raw || !DB) return false;
+  let hun, bekend;
+  try { hun = JSON.parse(raw); bekend = new Set(JSON.parse(localStorage.getItem(KEY + ":ids") || "null") || dbMerken(hun)); }
+  catch (e) { return false; }
+  if (!dbVak(hun) || !Array.isArray(hun.tasks)) return false;
+  dbErbij(DB, hun, bekend);
+  try {
+    localStorage.removeItem(KEY);
+    dbSchrijf();
+    localStorage.setItem(KEY + ":ids", JSON.stringify([...dbMerken(hun, bekend)]));
+  } catch (e) { /* de balk staat er; de volgende keer opnieuw */ }
+  UNDO = null;
+  return true;
+}
+/* Eén keer: van de oude naam naar de nieuwe. Past het niet twee keer in de
+   opslag, dan eerst de oude weg, en bij pech staat hij meteen weer terug. */
+function dbVerhuis(raw) {
+  try { localStorage.setItem(DB_KEY, raw); }
+  catch (e) {
+    localStorage.removeItem(KEY);
+    try { localStorage.setItem(DB_KEY, raw); }
+    catch (e2) { localStorage.setItem(KEY, raw); return false; }
+  }
+  if (localStorage.getItem(DB_KEY) !== raw) return false;
+  localStorage.removeItem(KEY);
+  try { localStorage.setItem(KEY + ":ids", JSON.stringify([...dbMerken(JSON.parse(raw))])); } catch (e) { /* zonder kan ook */ }
+  return true;
+}
+
 window.addEventListener("storage", (e) => {
-  if (e.key !== KEY || !DB || !dbBijwerken(e.newValue)) return;
+  if (!DB || !e.newValue) return;
+  let anders = false;
+  if (e.key === KEY) anders = dbOudVenster(e.newValue);
+  else if (e.key === DB_KEY) {
+    /* Sloegen twee vensters op hetzelfde moment op, dan kende het andere onze
+       laatste wijziging nog niet (oldValue is dan niet wat wij als laatste
+       zagen). Vergelijk met wat het wél kende, en schrijf het geheel terug. */
+    const tegelijk = Boolean(e.oldValue) && e.oldValue !== DB_BASIS;
+    anders = dbBijwerken(e.newValue, tegelijk ? e.oldValue : DB_BASIS);
+    if (anders && tegelijk) {
+      DB_BASIS = localStorage.getItem(DB_KEY) || DB_BASIS;
+      setTimeout(() => { try { dbSchrijf(); } catch (err) { /* de balk staat er */ } }, 50 + Math.random() * 300);
+    }
+  }
+  if (!anders) return;
   try { if (!agendaNietStoren()) render(); } catch (err) { /* bij de volgende keer tekenen */ }
 });
 
+/* ---- vanzelf de nieuwste versie -------------------------------------------
+   Een venster dat dagen openstaat, draait dagen dezelfde oude versie. Na twaalf
+   uur laadt het zichzelf opnieuw, maar alleen als het niet in beeld is, er
+   niets half ingevuld staat en alles aantoonbaar is bewaard. Er wordt niet
+   eerst gekeken of er een nieuwe versie is: dat zou een verzoek vanuit de code
+   zijn, en die doet de app nergens. */
+const VERSIE_UUR = 12, VERSIE_START = Date.now();
+function versieTik() {
+  if (location.protocol.indexOf("http") !== 0 || !document.hidden || navigator.onLine === false) return;
+  if (Date.now() - VERSIE_START < VERSIE_UUR * 36e5) return;
+  const getypt = [...document.querySelectorAll("textarea, input:not([type=checkbox]):not([type=radio])")]
+    .some((x) => x.value !== x.defaultValue);
+  if (getypt || agendaNietStoren() || AG_LEEST || document.getElementById("niet-bewaard")) return;
+  try { if (localStorage.getItem(DB_KEY) !== JSON.stringify(DB)) return; } catch (e) { return; }
+  location.reload();
+}
+
 function load() {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) { DB = JSON.parse(raw); DB_BASIS = raw; migrate(); return; }
+    const oud = localStorage.getItem(KEY);
+    if (!localStorage.getItem(DB_KEY) && oud) dbVerhuis(oud);
+    const raw = localStorage.getItem(DB_KEY) || oud;
+    if (raw) {
+      DB = JSON.parse(raw); DB_BASIS = raw;
+      if (oud && oud !== raw) dbOudVenster(oud);
+      migrate(); return;
+    }
   } catch (e) { /* private mode or blocked storage - fall through to seed */ }
   DB = seed();
   /* A new workspace runs the same backfills as a saved one. Without this,
@@ -28806,6 +28959,7 @@ document.addEventListener("click", (e) => {
     case "export": exportDialog(); break;
     case "import": importDialog(); break;
     case "backup": void downloadBackup(); break;
+    case "nb-opnieuw": if (save()) toast(tr("nb_ok")); break;
     case "backup-every": break;   // handled by its own change listener
     case "backup-pick": void backupPick(); break;
     case "backup-grant": void backupGrant(); break;
@@ -29044,6 +29198,7 @@ startTick();
 
 /* Leest de gekoppelde agendamap zodra de app open is. */
 void agendaAutoSync();
+setInterval(versieTik, 10 * 60 * 1000);
 /* En zet aan het eind van de werkdag een kopie van je werkruimte weg. */
 void backupBoot();
 
