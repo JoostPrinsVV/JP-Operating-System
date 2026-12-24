@@ -778,6 +778,11 @@ ol.vr-ul{list-style:decimal}
 .vr-n{margin-left:auto;min-width:24px;padding:1px 8px;border-radius:999px;background:var(--surface-2);
   color:var(--ink-2);font-size:11px;font-weight:700;text-align:center}
 .vr-ag{display:grid;gap:2px;padding:0 8px 8px}
+.vr-za{display:grid;gap:1px;padding:0 8px 8px}
+.vr-za-r{text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer;border-radius:10px}
+.vr-za-sub{padding:0 16px 8px}
+.vr-tra{padding:0 16px 6px}
+.vr-tra-r.af .ov-t{color:var(--ink-2)}
 .vr-brf{padding:0 0 4px}
 .vr-brf+.vr-brf{border-top:1px solid var(--border);padding-top:8px}
 .vr-brf .brief-ai{margin:0 16px 12px}
@@ -5352,6 +5357,15 @@ const STR = {
   vr_br_weg:["This briefing is no longer in memory. Briefings last about a week and are never stored in your workspace.",
              "Deze briefing staat niet meer in het geheugen. Briefings blijven ongeveer een week en worden nooit in je werkruimte bewaard."],
   vr_br_bij:["Read the briefing for {0}","Lees de briefing van {0}"],
+  vr_k_notitie:["Note","Notitie"], vr_k_uitleg:["Details","Toelichting"], vr_k_gepland:["Planned for","Gepland op"],
+  vr_bron:["Personal Assistant","Persoonlijke Assistent"],
+  vr_nt_niet:["No appointment or person found for “{0}”.","Geen afspraak of persoon gevonden voor ‘{0}’."],
+  vr_za_op:["Searched for “{0}”","Gezocht op ‘{0}’"], vr_za_alles:["Everything","Alles"],
+  vr_za_leeg:["Nothing found for “{0}”.","Niets gevonden voor ‘{0}’."],
+  vr_za_meer:["{0} more: add a word, a period or a kind (tasks, reports…) to narrow it down.","Nog {0}: maak je zoekvraag preciezer met een woord, een periode of een soort (taken, verslagen…)."],
+  vr_tra_kop:["Actions from {0}","Acties uit {0}"],
+  vr_tra_niet:["No report found for “{0}”.","Geen verslag gevonden voor ‘{0}’."],
+  vr_tra_leeg:["“{0}” has no actions.","‘{0}’ heeft geen acties."],
   vr_br_wis:["with briefing text, removed after a day","met briefingtekst, gaat na een dag weg"],
   vr_kn_ok:["Marked as read: {0}","Gemarkeerd als gelezen: {0}"], vr_kn_terug_ok:["Back on your list: {0}","Weer op je lijst: {0}"],
 
@@ -25765,7 +25779,7 @@ function vrBriefings(vraag, periode, code, opt = {}) {
 }
 
 const VR_INSTRUCTIE = [
-  "Je bent de assistent in een persoonlijke werk-app. De gebruiker stelt een vraag of geeft een opdracht over zijn eigen werk: taken, afspraken, briefings, vergaderverslagen, projecten, planning, uren, declaraties en nieuws en artikelen.",
+  "Je bent de assistent in een persoonlijke werk-app. De gebruiker stelt een vraag of geeft een opdracht over zijn eigen werk: taken, afspraken, briefings, vergaderverslagen, projecten, planning, uren, declaraties, nieuws en artikelen, ideeën en AI-tips.",
   "",
   "Je krijgt twee stukken:",
   "- Gegevens: een selectie uit de app, met bovenaan wie de gebruiker is en welke dag het is. Soms staat er ook wat er eerder in het gesprek is gevraagd en geantwoord.",
@@ -25793,7 +25807,10 @@ const VR_INSTRUCTIE = [
   "  ACTIE: {\"actie\":\"nieuwe_declaratie\",\"omschrijving\":\"Parkeren Utrecht\",\"bedrag\":\"12,50\",\"datum\":\"2026-12-24\"}",
   "  ACTIE: {\"actie\":\"declaratie\",\"code\":\"D2\",\"status\":\"ingediend\"}",
   "  ACTIE: {\"actie\":\"gelezen\",\"code\":\"N4\"}",
-  "- Verwijderen kan bij een taak en een afspraak; wijzigen ook bij een declaratie. Laat velden weg die niet veranderen: zonder eind houdt een afspraak zijn duur. Hooguit tien ACTIE-regels per antwoord. Staat wat de gebruiker bedoelt niet in Gegevens, zet dan geen ACTIE-regel maar zeg wat je niet kon vinden.",
+  "  ACTIE: {\"actie\":\"notitie\",\"code\":\"A3\",\"tekst\":\"Noor levert de cijfers vrijdag aan\"}",
+  "  ACTIE: {\"actie\":\"nieuw_idee\",\"titel\":\"Copilot-spreekuur per vestiging\",\"toelichting\":\"Eén uur per week vragen beantwoorden\"}",
+  "  ACTIE: {\"actie\":\"nieuwe_tip\",\"titel\":\"Een Teams-gesprek samenvatten met Copilot\"}",
+  "- Verwijderen kan bij een taak, een afspraak en een declaratie; wijzigen ook bij een declaratie. Laat velden weg die niet veranderen: zonder eind houdt een afspraak zijn duur. Hooguit tien ACTIE-regels per antwoord. Staat wat de gebruiker bedoelt niet in Gegevens, zet dan geen ACTIE-regel maar zeg wat je niet kon vinden.",
 ].join("\n");
 
 function vrPrompt(vraag, opt = {}) {
@@ -26093,7 +26110,7 @@ const vrOpmaak = (t) => vrDelen(t).map(vrDeelHtml).join("");
    verwijderd, valt weg; de teller in de kop blijft wat het antwoord was.
 ------------------------------------------------------------------------- */
 const VR_TOON = { rood: "var(--vv-rood)", turquoise: "var(--vv-turquoise)", petrol: "var(--vv-petrolblauw)" };
-const VR_ACT = new Set(["tr-open", "open-meeting", "open-project", "open-goal"]);
+const VR_ACT = new Set(["tr-open", "open-meeting", "open-project", "open-goal", "pp-open-id", "edit-tip"]);
 
 function vrMtgRij(m, metDag) {
   const heel = isAllDay(m), d = String(m.startsAt).slice(0, 10);
@@ -26137,6 +26154,20 @@ function vrBlokHtml(b) {
   } else if (b.soort === "afspraak") {
     const ms = (b.ids || []).map((id) => DB.meetings.find((m) => m.id === id)).filter(Boolean);
     n = (b.ids || []).length; lijf = ms.length ? `<ul class="vr-ag">${ms.map((m) => vrMtgRij(m, b.metDag)).join("")}</ul>` : "";
+  } else if (b.soort === "alles") {
+    const per = new Map(vrZaIndex().map((it) => [`${it.type}:${it.id}`, it]));
+    const its = (b.ids || []).map((id) => per.get(`${b.type}:${id}`)).filter(Boolean);
+    n = b.totaal || (b.ids || []).length;
+    lijf = its.length ? `${b.sub ? `<p class="xs mut vr-za-sub">${esc(b.sub)}</p>` : ""}<div class="vr-za">${
+      its.map((it) => vrZaRij(it, b.w || [])).join("")}</div>${(b.totaal || 0) > its.length
+      ? `<p class="xs mut vr-za-sub">${esc(tr("vr_za_meer", b.totaal - its.length))}</p>` : ""}` : "";
+  } else if (b.soort === "tracties") {
+    const rijen = (b.items || []).map(({ t: tid, a: aid }) => {
+      const t = (DB.transcripts || []).find((x) => x.id === tid), a = t && (t.acties || []).find((x) => x.id === aid);
+      return t && a ? vrTrActieRij(t, a, b.metBron) : "";
+    }).filter(Boolean);
+    n = (b.items || []).length;
+    lijf = rijen.length ? `<ul class="divide ov-l vr-tra">${rijen.join("")}</ul>` : "";
   } else if (b.soort === "briefing") {
     /* De tekst komt uit het geheugen, niet uit het logboek: alleen de
        afspraken zijn bewaard. */
@@ -26468,6 +26499,7 @@ function vrItem(x) {
 ------------------------------------------------------------------------- */
 const VR_CATS = [
   ["maken", ["Create and change", "Aanmaken en wijzigen"]],
+  ["zoeken", ["Search", "Zoeken"]],
   ["taken", ["Tasks", "Taken"]], ["agenda", ["Calendar", "Agenda"]],
   ["overleg", ["Meetings and reports", "Overleggen en verslagen"]],
   ["projecten", ["Projects and goals", "Projecten en doelen"]],
@@ -26662,7 +26694,199 @@ function vrKennisZoek(q) {
     _t: toon.map((x) => `${x.titel}${x.datum ? ` (${x.datum})` : ""}`) }], tr("vr_kz_leeg", extra ? `${f.rest || ""}${f.rest ? " · " : ""}${extra}` : q));
 }
 
-/* De eerstvolgende dag waarop je werkt, volgens je werkpatroon. */
+/* Een direct antwoord in het gesprek: het staat er meteen, als antwoord van
+   de app zelf. */
+function vrDirect(tekst, r) {
+  const nu = new Date().toISOString();
+  VR_NIEUW = uid();
+  vrVoegToe({ id: VR_NIEUW, q: tekst, at: nu, answeredAt: nu, status: "done", a: r.a, blokken: r.blokken || [], direct: true, gezien: true });
+  VR_ONDER = true;
+  olBewaar();
+  render();
+}
+
+/* ---- zoeken in alles -------------------------------------------------------
+   Dezelfde index als het zoekvenster bovenin (zkBouw): taken, afspraken en
+   hun notities, verslagen, projecten, doelen, personen, kennis, tips en
+   ideeën. Mail doet niet mee: die blijft buiten het gesprek. Een periode,
+   status of soort in de zoekvraag wordt een filter, net als bij zoeken in
+   kennis. Bewaard wordt alleen welke dingen het waren; getekend wordt wat
+   er nu staat.
+------------------------------------------------------------------------- */
+const VR_ZA_TOON = 8;   // per soort; de rest telt mee in de kop
+const VR_ZA_SOORT = [
+  [/(?<![\p{L}\d])(?:taken|taak|tasks?)(?![\p{L}\d])/giu, ["task"]],
+  [/(?<![\p{L}\d])(?:afspraken|afspraak|overleggen|meetings?|appointments?)(?![\p{L}\d])/giu, ["meeting", "note"]],
+  [/(?<![\p{L}\d])(?:notities|notitie|notes?)(?![\p{L}\d])/giu, ["note"]],
+  [/(?<![\p{L}\d])(?:verslagen|verslag|transcripties|transcriptie|transcripts?)(?![\p{L}\d])/giu, ["transcript"]],
+  [/(?<![\p{L}\d])(?:projecten|projects)(?![\p{L}\d])/giu, ["project"]],
+  [/(?<![\p{L}\d])(?:doelen|goals)(?![\p{L}\d])/giu, ["goal"]],
+  [/(?<![\p{L}\d])(?:personen|mensen|people)(?![\p{L}\d])/giu, ["person"]],
+  [/(?<![\p{L}\d])(?:ideeën|ideeen|ideas)(?![\p{L}\d])/giu, ["idea"]],
+  [/(?<![\p{L}\d])(?:ai-tips|tips)(?![\p{L}\d])/giu, ["tip"]],
+  [/(?<![\p{L}\d])(?:webinars)(?![\p{L}\d])/giu, ["webinar"]],
+];
+let VR_ZA_IDX = null, VR_ZA_T = 0;
+const vrZaIndex = () => {
+  if (!VR_ZA_IDX || Date.now() - VR_ZA_T > 3000) { VR_ZA_IDX = zkBouw().filter((it) => it.type !== "mail"); VR_ZA_T = Date.now(); }
+  return VR_ZA_IDX;
+};
+// "Zoek: PIM/PAM", "zoek in alles offerte vorige maand", "zoek naar Gideon".
+function vrAllesVraag(tekst) {
+  const t = String(tekst || "").trim().replace(/[.?!]+$/, "");
+  const m = /^(?:zoek|doorzoek|search)(?:\s+(?:in\s+)?(?:alles|everything))?(?:\s+(?:naar|op|for))?\s*:\s*(.+)$/i.exec(t)
+    || /^(?:zoek|doorzoek|search)\s+(?:in\s+)?(?:alles|everything)\s+(?:(?:naar|op|for)\s+)?(.+)$/i.exec(t)
+    || /^(?:zoek|search)\s+(?:naar|for)\s+(.+)$/i.exec(t);
+  return m ? m[1].trim() : "";
+}
+// Wat je met een nieuwsbericht of artikel deed, zoals zoeken in kennis het telt.
+function vrZaStand(it) {
+  if (it.type === "news") { const n = (DB.news || []).find((x) => x.id === it.id); return n && ({ open: "open", ignored: "read", saved: "saved" }[n.status] || "read"); }
+  if (it.type === "article") { const a = DB.articles.find((x) => x.id === it.id); return a && ({ toread: "open", read: "read", shared: "saved" }[a.status] || "read"); }
+  return "";
+}
+function vrAllesZoek(q) {
+  const f = vrKzFilter(q);
+  /* Zoeken in kennis kijkt niet verder dan vandaag; hier telt ook wat nog
+     komt: "deze week" is ook de afspraak van vrijdag. */
+  const heel = vrPeriode(zkNorm(q));
+  if (heel && f.periode && heel[0] === f.periode[0]) f.periode = heel;
+  let rest = ` ${f.rest} `;
+  const soorten = new Set(f.soort === "news" ? ["news"] : f.soort === "art" ? ["article"] : []);
+  VR_ZA_SOORT.forEach(([re, s]) => { rest = rest.replace(re, () => { s.forEach((x) => soorten.add(x)); return " "; }); });
+  if (f.status && !soorten.size) { soorten.add("news"); soorten.add("article"); }
+  rest = rest.replace(/\s+/g, " ").trim().replace(/^(?:over|van|in|uit|met|about|on)\s+|\s(?:in|uit|van|over|met)$/gi, "").trim();
+  const woorden = [...new Set(zkNorm(rest).split(/[^a-z0-9@&]+/).filter((w) => w.length > 1 && !VR_STOP.has(w)))];
+  if (!woorden.length && !f.periode && !soorten.size) return null;
+  const idx = vrZaIndex();
+  const ts = (it) => (Number.isNaN(it.ts) ? 0 : it.ts);
+  const hits = (woorden.length ? zkZoek(idx, woorden).map((h) => h.it) : idx.slice().sort((a, b) => ts(b) - ts(a)))
+    .filter((it) => (!soorten.size || soorten.has(it.type)) &&
+      (!f.periode || (it.dag && it.dag >= f.periode[0] && it.dag <= f.periode[1])) &&
+      (!f.status || vrZaStand(it) === f.status));
+  // Per soort, in de volgorde van hun beste treffer.
+  const per = new Map();
+  hits.forEach((it) => { if (!per.has(it.type)) per.set(it.type, []); per.get(it.type).push(it); });
+  const klein = (s) => `${s.charAt(0).toLocaleLowerCase()}${s.slice(1)}`;
+  const extra = [f.periode && (f.periode[0] === f.periode[1] ? klein(fmtDate(f.periode[0]))
+    : tr("vr_kz_periode", klein(fmtDate(f.periode[0])), klein(fmtDate(f.periode[1])))),
+    f.status && tr(`vr_kz_s_${f.status}`)].filter(Boolean).join(" · ");
+  const sub = [rest ? tr("vr_za_op", rest) : tr("vr_za_alles"), extra].filter(Boolean).join(" · ");
+  const blokken = [...per.entries()].map(([type, its], i) => ({ soort: "alles", type, kop: tr(`zk_g_${type}`), toon: "turquoise",
+    ids: its.slice(0, VR_ZA_TOON).map((it) => it.id), totaal: its.length, w: woorden, sub: i === 0 ? sub : "",
+    _t: its.slice(0, VR_ZA_TOON).map((it) => `${it.title}${it.dag ? ` (${it.dag})` : ""}`) }));
+  return vrAntw(blokken, tr("vr_za_leeg", q));
+}
+function vrZaRij(it, woorden) {
+  const [icoon, kleur] = ZK_SOORT[it.type] || ["tasks", "var(--accent)"];
+  const frag = zkFragment(it, woorden);
+  const soort = tr(`zk_t_${it.type}`), ctx = it.ctxVeld ? frag.veld : it.ctx;
+  const waar = [soort, ctx !== soort ? ctx : "", it.dag ? fmtDate(it.dag) : ""].filter(Boolean).join(" · ");
+  return `<button type="button" class="jmp-i zk-i vr-za-r" data-act="vr-za-open" data-v="${esc(it.type)}" data-id="${esc(it.id)}">
+    <span class="ico-tile" style="--it:${it.kleur || kleur};width:26px;height:26px;border-radius:8px">${ico(icoon, "", 13)}</span>
+    <span class="zk-tx"><span class="jmp-t">${zkMark(it.title, woorden)}</span><span class="zk-m">${esc(waar)}</span>${
+      frag.html ? `<span class="zk-s">${frag.html}</span>` : ""}</span></button>`;
+}
+
+/* ---- acties uit verslagen ---------------------------------------------------
+   Afvinken of op je takenlijst zetten, zoals op het dashboard en bij
+   Transcripties: dezelfde knoppen, dus alles loopt overal mee. */
+function vrTrActieRij(t, a, metBron) {
+  const af = Boolean(a.doneAt);
+  const taak = a.taskId && DB.tasks.find((x) => x.id === a.taskId);
+  const wie = a.person && !isMij(a.person) ? a.person : "";
+  return `<li class="ov-rij vr-tra-r${af || taak ? " af" : ""}">
+    <button class="chk" role="checkbox" aria-checked="${af}" data-act="tr-done" data-id="${t.id}" data-v="${a.id}"
+      title="${esc(tr("tr_tick"))}" aria-label="${esc(`${tr("tr_tick")}: ${a.text}`)}">${ico("check", "", 11)}</button>
+    <span class="ov-tx">
+      <span class="sm2 ov-t">${esc(a.text)}${wie ? ` <span class="xs mut">· ${esc(wie)}</span>` : ""}</span>
+      ${metBron ? `<button class="tr-src" data-act="tr-open" data-id="${t.id}">${
+        esc(tr("tr_mine_from", t.title || tr("tr_untitled"), fmtDate(t.day)))}</button>` : ""}
+    </span>
+    ${taak ? `<button type="button" class="badge info" data-act="edit-task" data-id="${taak.id}" title="${esc(taak.title)}">${esc(tr("m_brief_intasks"))}</button>`
+      : af ? "" : `<button class="btn icon sm ghost" data-act="tr-to-task" data-id="${t.id}" data-v="${a.id}"
+      title="${esc(tr("tr_to_task"))}" aria-label="${esc(`${tr("tr_to_task")}: ${a.text}`)}">${ico("plus", "", 12)}</button>`}
+  </li>`;
+}
+// "Acties uit het MT-overleg", "zet de acties van de weekstart op mijn lijst".
+function vrTrActiesVraag(tekst) {
+  const t = String(tekst || "").trim().replace(/[.?!]+$/, "");
+  const m = /^(?:(?:toon|geef|laat)\s+(?:me\s+|mij\s+)?(?:de\s+|alle\s+)?)?(?:acties|actiepunten|actions?)\s+(?:uit|van|bij|from|of)\s+(.+?)(?:\s+zien)?$/i.exec(t)
+    || /^zet\s+(?:de\s+|alle\s+)?(?:acties|actiepunten)\s+(?:uit|van)\s+(.+?)\s+op\s+(?:mijn\s+|m'n\s+)?(?:lijst|takenlijst)$/i.exec(t);
+  return m ? m[1].trim() : "";
+}
+function vrTrActies(wat) {
+  const lijst = DB.transcripts || [];
+  const q = quickParse(wat);
+  const dag = q.dueDate || (vrPeriode(zkNorm(wat)) || [])[0] || "";
+  const w = vrBriefWoorden(q.title || wat).filter((x) => !/^(?:verslag\w*|transcript\w*|laatste|last)$/.test(x));
+  const res = w.map((x) => new RegExp(`(?:^|[^a-z0-9])${x}`));
+  const kand = lijst.map((t) => ({ t, k: res.filter((r) => r.test(zkNorm(t.title))).length }))
+    .filter((x) => (!dag || x.t.day === dag) && (!w.length || (x.k && x.k * 2 >= w.length)))
+    .sort((a, b) => b.k - a.k || String(b.t.day).localeCompare(String(a.t.day)));
+  if (!kand.length || (!w.length && !dag)) return { a: tr("vr_tra_niet", wat), blokken: [] };
+  const t = kand[0].t, acties = t.acties || [];
+  if (!acties.length) return { a: tr("vr_tra_leeg", t.title), blokken: [] };
+  const volg = [...acties].sort((a, b) => Boolean(a.doneAt || a.taskId) - Boolean(b.doneAt || b.taskId));
+  const wanneer = fmtDate(t.day);
+  const kop = tr("vr_tra_kop", `${t.title} (${wanneer.charAt(0).toLocaleLowerCase()}${wanneer.slice(1)})`);
+  return { a: `**${kop}**\n${volg.map((a) => `- ${a.text}${a.person ? ` (${a.person})` : ""}`).join("\n")}`,
+    blokken: [{ soort: "tracties", kop, toon: "petrol", items: volg.map((a) => ({ t: t.id, a: a.id })) }] };
+}
+
+/* ---- notities, ideeën en tips ------------------------------------------------
+   "Noteer bij Noor: ...", "Notitie bij het MT-overleg: ...", "Idee: ...",
+   "Tip: ...", "Plan tip Notebooks op dinsdag". Een voorstel, zoals de
+   andere opdrachten: jij klikt. Een naam die bij een persoon past, gaat
+   naar die persoon; anders zoekt de app een afspraak. */
+function vrPersoon(wat) {
+  if (!viewOn("people")) return null;
+  const w = zkNorm(wat).split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !VR_STOP.has(x));
+  if (!w.length) return null;
+  const res = w.map((x) => new RegExp(`(?:^|[^a-z0-9])${x}`));
+  const kand = ppRegister().list.filter((p) => !ppIsMe(p.name, p.email) && res.every((r) => r.test(ppNorm(p.name))))
+    .sort((a, b) => String((b.last || {}).startsAt || "").localeCompare(String((a.last || {}).startsAt || "")));
+  return kand.length ? { ding: kand[0], alt: kand.slice(1, 4).map((p) => p.id) } : null;
+}
+function vrTipVind(wat) {
+  const w = vrWoorden(wat).map(vrStam);
+  if (!w.length) return null;
+  const res = w.map((x) => new RegExp(`(?:^|[^a-z0-9])${x}`));
+  const kand = (DB.tips || []).filter((t) => t.status !== "sent")
+    .map((t) => ({ t, k: res.filter((r) => r.test(zkNorm(t.title))).length }))
+    .filter((x) => x.k && x.k * 2 >= w.length).sort((a, b) => b.k - a.k);
+  return kand.length ? { ding: kand[0].t, alt: kand.slice(1, 4).filter((x) => x.k === kand[0].k).map((x) => x.t.id) } : null;
+}
+// Een lange zin: de eerste zin wordt de titel, het geheel de toelichting.
+function vrTitelBody(tekst) {
+  const s = String(tekst || "").replace(/\s+/g, " ").trim();
+  if (s.length <= 120) return { title: s, body: "" };
+  const zin = (/^(.{12,120}?[.!?])\s/.exec(s) || [])[1];
+  return { title: zin || `${s.slice(0, 117).replace(/\s+\S*$/, "")}…`, body: s };
+}
+function vrExtraOpdracht(tekst) {
+  const t = String(tekst || "").trim().replace(/[.!]+$/, "").trim();
+  const metAlt = (a, g) => (g.alt && g.alt.length ? { ...a, alt: g.alt } : a);
+  let m;
+  if ((m = /^(?:noteer|notitie|note|schrijf\s+op|leg\s+vast)\s+(?:bij|voor|in|at|for|to|on)\s+([^:]+?)\s*:\s*([\s\S]+)$/i.exec(t))) {
+    const wat = m[1].trim(), notitie = m[2].trim();
+    if (!notitie || /(?<![\p{L}\d])(?:taak|taken|task|todo|herinnering)(?![\p{L}\d])/iu.test(wat)) return null;
+    const p = vrPersoon(wat);
+    if (p) return metAlt(vrAcMaak("pp-notitie", p.ding, { tekst: notitie }), p);
+    const g = viewOn("meetings") && vrVind(wat, ["meeting"]);
+    return g ? metAlt(vrAcMaak("afs-notitie", g.ding, { tekst: notitie }), g) : { geen: tr("vr_nt_niet", wat) };
+  }
+  if (viewOn("ideas") && (m = /^(?:(?:nieuw|een)\s+idee|idee|(?:new\s+)?idea|voeg\s+(?:een\s+)?idee\s+toe|noteer\s+(?:een\s+|als\s+)?idee)\s*[:\-–]\s*([\s\S]+)$/i.exec(t)))
+    return { soort: "idee-nieuw", staat: "open", p: vrTitelBody(m[1]) };
+  if (viewOn("tips") && (m = /^plan\s+(?:de\s+|the\s+)?(?:ai-?\s?)?tip\s+(.+?)\s+(?:op|voor|in|on|for)\s+(.+)$/i.exec(t))) {
+    const g = vrTipVind(m[1]), d = g && vrDoel(m[2], false);
+    return g && d && d.dag ? metAlt(vrAcMaak("tip-plan", g.ding, { plannedFor: d.dag }), g) : null;
+  }
+  if (viewOn("tips") && (m = /^(?:(?:nieuwe\s+)?(?:ai-?\s?)?tip|(?:new\s+)?(?:ai\s+)?tip|maak\s+(?:een\s+)?(?:ai-?\s?)?tip(?:\s+aan)?)\s*[:\-–]\s*([\s\S]+)$/i.exec(t)))
+    return { soort: "tip-nieuw", staat: "open", p: vrTitelBody(m[1]) };
+  return null;
+}
+
 /* ---- briefings in de chat --------------------------------------------------
    Copilot schrijft elke ochtend per afspraak een voorbereiding. Die staat
    alleen in het geheugen (BRIEF), net als je mail, en niet in je back-up.
@@ -26735,6 +26959,7 @@ function vrBriefZoek(rest) {
   return { a: kop, blokken: [{ soort: "briefing", kop: ms.length === 1 ? tr("m_brief") : kop, ids: ms.map((m) => m.id), toon: "petrol" }] };
 }
 
+/* De eerstvolgende dag waarop je werkt, volgens je werkpatroon. */
 function vrVolgendeWerkdag() {
   const wd = Array.isArray(DB.profile.workDays) ? DB.profile.workDays : [0, 1, 2, 3, 4];
   for (let i = 1; i <= 60; i++) {
@@ -26760,6 +26985,13 @@ const VR_VAST = [
     start: ["Complete ", "Vink af: "] },
   { id: "m_declaratie", cat: "maken", view: "expenses", l: ["Add an expense claim…", "Voeg een declaratie toe…"],
     start: ["Expense: ", "Declaratie: "] },
+  { id: "m_notitie", cat: "maken", l: ["Add a note to an appointment or person…", "Noteer iets bij een afspraak of persoon…"],
+    start: ["Note at ", "Noteer bij "] },
+  { id: "m_idee", cat: "maken", view: "ideas", l: ["Add an idea…", "Voeg een idee toe…"], start: ["Idea: ", "Idee: "] },
+  { id: "m_tip", cat: "maken", view: "tips", l: ["Add an AI tip…", "Voeg een AI-tip toe…"], start: ["Tip: ", "Tip: "] },
+  { id: "z_alles", cat: "zoeken", l: ["Search everything…", "Zoek in alles…"], start: ["Search: ", "Zoek: "] },
+  { id: "o_acties", cat: "overleg", view: "transcripts", l: ["Actions from a report…", "Acties uit een verslag…"],
+    start: ["Actions from ", "Acties uit "] },
 
   { id: "t_laat", cat: "taken", view: "tasks", l: ["What is overdue?", "Wat is te laat?"],
     direct: () => vrTaken(vrL("Overdue", "Te laat"), FOCUS.overdue.test, vrL("Nothing is overdue.", "Er is niets te laat."), "rood") },
@@ -26802,9 +27034,10 @@ const VR_VAST = [
         prompt: `Wat moet ik voorbereiden voor mijn afspraken van ${d}? Gebruik de briefings en wat er verder in Gegevens staat. Noem per afspraak wat ik moet doen of meenemen en welke vragen nog open liggen. Sla afspraken over waar niets voor nodig is.` }; } },
 
   { id: "o_mijn", cat: "overleg", view: "transcripts", l: ["Which actions from reports are still mine?", "Welke acties uit verslagen staan nog voor mij open?"],
-    direct: () => vrAntw([vrBlokRijen(vrL("Open for you", "Voor jou nog open"),
-      trMijnOpen().map(({ t, a }) => ({ t: a.text, s: vrDeel(t.title, fmtDate(t.day)), act: "tr-open", id: t.id })))],
-      vrL("No actions from reports are open for you.", "Er staan geen acties uit verslagen voor je open.")) },
+    direct: () => { const l = trMijnOpen();
+      return vrAntw([{ kop: vrL("Open for you", "Voor jou nog open"), toon: "turquoise", soort: "tracties", metBron: true,
+        items: l.map(({ t, a }) => ({ t: t.id, a: a.id })), _t: l.map(({ t, a }) => `${a.text} (${t.title}, ${t.day})`) }],
+      vrL("No actions from reports are open for you.", "Er staan geen acties uit verslagen voor je open.")); } },
   { id: "o_anderen", cat: "overleg", view: "transcripts", l: ["What did others promise to do?", "Wat zouden anderen nog doen?"],
     direct: () => { const sinds = addDays(-30);
       return vrAntw([vrBlokRijen(vrL("Promised by others, last 30 days", "Toegezegd door anderen, laatste 30 dagen"),
@@ -27223,7 +27456,15 @@ const VR_AC = {
   "exp-nieuw": [["Add expense claim", "Declaratie toevoegen"], ["Add", "Toevoegen"], ["Expense claim added", "Declaratie toegevoegd"]],
   "exp-zet": [["Change expense claim", "Declaratie wijzigen"], ["Change", "Wijzigen"], ["Expense claim changed", "Declaratie gewijzigd"]],
   "kn-af": [["Mark as read", "Als gelezen markeren"], ["Mark as read", "Gelezen"], ["Marked as read", "Gemarkeerd als gelezen"]],
+  "exp-weg": [["Delete expense claim", "Declaratie verwijderen"], ["Delete", "Verwijderen"], ["Expense claim deleted", "Declaratie verwijderd"]],
+  "afs-notitie": [["Add note to appointment", "Notitie bij afspraak"], ["Add note", "Notitie toevoegen"], ["Note added", "Notitie toegevoegd"]],
+  "pp-notitie": [["Add note to person", "Notitie bij persoon"], ["Add note", "Notitie toevoegen"], ["Note added", "Notitie toegevoegd"]],
+  "idee-nieuw": [["Add idea", "Idee toevoegen"], ["Add", "Toevoegen"], ["Idea added", "Idee toegevoegd"]],
+  "tip-nieuw": [["Add AI tip", "AI-tip toevoegen"], ["Add", "Toevoegen"], ["AI tip added as draft", "AI-tip als concept toegevoegd"]],
+  "tip-plan": [["Plan AI tip", "AI-tip inplannen"], ["Plan", "Inplannen"], ["AI tip planned", "AI-tip ingepland"]],
 };
+// Soorten die iets nieuws maken: daar is vooraf nog niets om naar te kijken.
+const VR_AC_NIEUW = new Set(["exp-nieuw", "idee-nieuw", "tip-nieuw"]);
 const vrUitOutlook = (m) => Boolean(m && m.outlookUid) && !m.ol;
 const VR_SOORT_VIEW = { task: "tasks", meeting: "meetings", expense: "expenses", news: "knowledge", article: "knowledge" };
 
@@ -27247,7 +27488,10 @@ function vrAcDing(a) {
   const s = a.soort;
   if (s.startsWith("afs")) return DB.meetings.find((m) => m.id === a.id) || null;
   if (s.startsWith("taak")) return DB.tasks.find((t) => t.id === a.id) || null;
-  if (s === "exp-zet" || s === "exp-nieuw") return (DB.expenses || []).find((x) => x.id === (a.id || a.expId)) || null;
+  if (s.startsWith("exp")) return (DB.expenses || []).find((x) => x.id === (a.id || a.expId)) || null;
+  if (s === "pp-notitie") return ppRegister().list.find((p) => p.id === a.id) || null;
+  if (s === "idee-nieuw") return (DB.ideas || []).find((i) => i.id === a.newId) || null;
+  if (s.startsWith("tip")) return (DB.tips || []).find((t) => t.id === (a.id || a.newId)) || null;
   if (s === "kn-af") return (a.kt === "news" ? DB.news || [] : DB.articles).find((x) => x.id === a.id) || null;
   return null;
 }
@@ -27256,7 +27500,8 @@ function vrAcDing(a) {
 function vrAcMaak(soort, d, p = {}, extra = {}) {
   const was = soort.startsWith("afs") ? { t: d.title, ...vrMtgVak(d) }
     : soort.startsWith("taak") ? { t: d.title, dueDate: d.dueDate || "", priority: d.priority || "", status: d.status }
-    : soort === "exp-zet" ? { t: d.description, status: d.status, amountCents: d.amountCents || 0, date: d.date || "" }
+    : soort.startsWith("exp") ? { t: d.description, status: d.status, amountCents: d.amountCents || 0, date: d.date || "" }
+    : soort === "pp-notitie" ? { t: d.name }
     : { t: d.title };
   return { soort, id: d.id, p, was, staat: "open", ...extra };
 }
@@ -27441,8 +27686,9 @@ function vrWijzigOpdracht(tekst) {
       if (!g) return null;
       return metAlt(g.type === "task" ? vrAcMaak("taak-klaar", g.ding) : vrAcMaak("kn-af", g.ding, {}, { kt: kt(g) }), g);
     case "weg":
-      g = vrVind(wil.wat, ["meeting", "task"]);
-      return g ? metAlt(vrAcMaak(g.type === "task" ? "taak-weg" : "afs-weg", g.ding), g) : null;
+      // Een declaratie alleen als je dat woord gebruikt: anders wint hij soms van een taak met dezelfde woorden.
+      g = vrVind(wil.wat, /^(?:de\s+)?(?:declaratie|expense|claim)\b/i.test(wil.wat) ? ["expense"] : ["meeting", "task"]);
+      return g ? metAlt(vrAcMaak(g.type === "task" ? "taak-weg" : g.type === "expense" ? "exp-weg" : "afs-weg", g.ding), g) : null;
     case "zet":
       for (const [wat, waar] of vrSplits(wil.rest, /\s+(?:naar|tot|to)\s+/gi)) {
         g = vrVind(wat, ["meeting", "task"]);
@@ -27523,7 +27769,19 @@ function vrActieVan(j, refs) {
     if (tekst(j.titel || j.title)) p.title = tekst(j.titel || j.title);
     return Object.keys(p).length ? vrAcMaak("afs-zet", m, p, { doel: d }) : null;
   }
-  if (soort === "verwijder") return m ? vrAcMaak("afs-weg", m) : t ? vrAcMaak("taak-weg", t) : null;
+  if (soort === "verwijder") return m ? vrAcMaak("afs-weg", m) : t ? vrAcMaak("taak-weg", t) : x ? vrAcMaak("exp-weg", x) : null;
+  if (soort === "notitie") {
+    const n = String(j.tekst || j.notitie || j.text || "").trim().slice(0, 2000);
+    return m && n ? vrAcMaak("afs-notitie", m, { tekst: n }) : null;
+  }
+  if ((soort === "nieuw_idee" || soort === "nieuwe_idee") && viewOn("ideas")) {
+    const titel = tekst(j.titel || j.title);
+    return titel ? { soort: "idee-nieuw", staat: "open", p: { title: titel, body: String(j.toelichting || j.body || "").trim().slice(0, 2000) } } : null;
+  }
+  if ((soort === "nieuwe_tip" || soort === "nieuw_tip") && viewOn("tips")) {
+    const titel = tekst(j.titel || j.title);
+    return titel ? { soort: "tip-nieuw", staat: "open", p: { title: titel, body: String(j.tekst || j.body || "").trim().slice(0, 2000) } } : null;
+  }
   if (soort === "afvinken" || soort === "klaar") return t && t.status !== "done" ? vrAcMaak("taak-klaar", t) : null;
   if (soort === "wijzig" && t) {
     const p = {}, st = VR_STATUS_WOORD[String(j.status || "").toLowerCase()];
@@ -27558,7 +27816,7 @@ function vrWijzigVoorstel(tekst, a) {
   const nu = new Date().toISOString();
   VR_NIEUW = uid();
   vrVoegToe({ id: VR_NIEUW, q: tekst, at: nu, answeredAt: nu, status: "done", direct: true, gezien: true, acties: [a],
-    a: `${lbl(VR_AC[a.soort][0])}: ${a.was ? a.was.t : a.p.description || ""}` });
+    a: `${lbl(VR_AC[a.soort][0])}: ${a.was ? a.was.t : a.p.description || a.p.title || ""}` });
   VR_ONDER = true;
   olBewaar();
   render();
@@ -27600,6 +27858,10 @@ function vrKnRij(kt, d) {
 /* De rij van het ding zelf, zoals elders in het gesprek. */
 function vrAcRij(a, d) {
   if (!d) return "";
+  if (a.soort === "pp-notitie") return vrRij({ t: d.name, s: vrDeel(d.org, d.email), act: "pp-open-id", id: d.id }, {});
+  if (a.soort === "idee-nieuw") return vrRij({ t: d.title, s: d.body ? truncate(d.body, 90) : "" }, { nav: "ideas" });
+  if (a.soort.startsWith("tip")) return vrRij({ t: d.title, s: vrDeel(d.plannedFor && fmtDate(d.plannedFor),
+    d.status === "draft" ? vrL("Draft", "Concept") : ""), act: "edit-tip", id: d.id }, {});
   if (a.soort.startsWith("afs")) return `<ul class="vr-ag">${vrMtgRij(d, true)}</ul>`;
   if (a.soort.startsWith("taak")) return taskRow(d);
   if (a.soort.startsWith("exp")) return vrRij({ t: d.description, s: vrDeel(d.date && fmtDate(d.date),
@@ -27613,14 +27875,14 @@ function vrAcAltNaam(a, id) {
   if (a.soort.startsWith("afs")) return `${truncate(d.title, 40)} · ${vrDagNaam(String(d.startsAt).slice(0, 10))}${isAllDay(d) ? "" : ` ${fmtTime(d.startsAt)}`}`;
   if (a.soort.startsWith("taak")) return `${truncate(d.title, 44)}${d.dueDate ? ` · ${fmtDate(d.dueDate)}` : ""}`;
   if (a.soort.startsWith("exp")) return `${truncate(d.description, 40)} · ${eur(d.amountCents || 0)}`;
-  return truncate(d.title, 50);
+  return truncate(d.title || d.name, 50);
 }
 
 function vrActieHtml(a, key) {
   if (a.soort === "taak" || a.soort === "afspraak") return vrVoorstelHtml(a, key);
   const kop = VR_AC[a.soort];
   if (!kop) return "";
-  const d = a.soort === "exp-nieuw" ? null : vrAcDing(a);
+  const d = VR_AC_NIEUW.has(a.soort) ? null : vrAcDing(a);
   if (a.staat === "weg") return `<p class="vr-niets mut"><span>${esc(`${tr("vr_ac_niet")}: ${a.was ? a.was.t : a.p.description || ""}`)}</span></p>`;
   if (a.staat === "gedaan") {
     const nu = vrAcDing(a);
@@ -27638,7 +27900,7 @@ function vrActieHtml(a, key) {
       ${d ? vrAcRij(a, d) : `<p class="vr-ac-was">${esc(a.was ? a.was.t : "")}</p>`}
       <p class="vr-ac-noot" style="padding:0 16px 12px">${ico(st.klaar ? (st.goed ? "check" : "alert") : "clock", "", 13)}<span>${esc(st.tekst)}</span></p></section>`;
   }
-  if (a.soort !== "exp-nieuw" && !d) {
+  if (!VR_AC_NIEUW.has(a.soort) && !d) {
     return `<section class="vr-blok" style="--pil:var(--border)"><header class="vr-blok-h"><span class="vr-pil"></span><b>${esc(lbl(kop[0]))}</b></header>
       <p class="vr-ac-was">${esc(a.was ? a.was.t : "")}</p><p class="xs mut" style="padding:0 16px 12px">${esc(tr("vr_weg"))}</p></section>`;
   }
@@ -27648,7 +27910,7 @@ function vrActieHtml(a, key) {
   const chips = [], noten = [];
   let controle = "", kan = true, viaOutlook = "";
   const p = a.p || {};
-  if (a.soort.startsWith("afs")) {
+  if (a.soort.startsWith("afs") && a.soort !== "afs-notitie") {
     /* Uit Outlook: verzetten en afzeggen gaan via Outlook, met een zin over
        wie er bericht krijgt. Een titel verander je daar zelf, en een hele dag
        verzet je daar; weghalen kan wel van hieruit. */
@@ -27698,10 +27960,17 @@ function vrActieHtml(a, key) {
     if (p.description) chips.push(chip(tr("vr_k_desc"), pijl(d.description, p.description)));
     if (p.date) chips.push(chip(tr("vr_k_date"), pijl(d.date && fmtDate(d.date), fmtDate(p.date))));
   }
+  if (a.soort === "afs-notitie" || a.soort === "pp-notitie") chips.push(chip(tr("vr_k_notitie"), truncate(p.tekst || "", 400), "qa-t"));
+  else if (a.soort === "idee-nieuw" || a.soort === "tip-nieuw") {
+    chips.push(chip(tr("qa_k_title"), p.title || "", "qa-t"));
+    if (p.body) chips.push(chip(tr("vr_k_uitleg"), truncate(p.body, 160)));
+  } else if (a.soort === "tip-plan") chips.push(chip(tr("vr_k_gepland"), pijl(d.plannedFor && fmtDate(d.plannedFor), p.plannedFor && fmtDate(p.plannedFor)), "qa-t"));
   const alt = (a.alt || []).map((id) => ({ id, naam: vrAcAltNaam(a, id) })).filter((o) => o.naam);
   const open = a.soort.startsWith("afs") ? `<button class="btn sm outline" data-act="peek-meeting" data-id="${d.id}">${esc(tr("vr_ac_open"))}</button>`
     : a.soort.startsWith("taak") ? `<button class="btn sm outline" data-act="edit-task" data-id="${d.id}">${esc(tr("vr_ac_open"))}</button>`
-    : a.soort === "exp-zet" ? `<button class="btn sm outline" data-act="edit-expense" data-id="${d.id}">${esc(tr("vr_ac_open"))}</button>`
+    : a.soort === "exp-zet" || a.soort === "exp-weg" ? `<button class="btn sm outline" data-act="edit-expense" data-id="${d.id}">${esc(tr("vr_ac_open"))}</button>`
+    : a.soort === "pp-notitie" ? `<button class="btn sm outline" data-act="pp-open-id" data-id="${esc(d.id)}">${esc(tr("vr_ac_open"))}</button>`
+    : a.soort === "tip-plan" ? `<button class="btn sm outline" data-act="edit-tip" data-id="${d.id}">${esc(tr("vr_ac_open"))}</button>`
     : a.soort === "exp-nieuw" ? `<button class="btn sm outline" data-act="vr-ac-meer" data-id="${key}">${esc(tr("qa_more"))}</button>` : "";
   const rood = a.soort.endsWith("weg");
   return `<section class="vr-blok" style="--pil:${rood ? VR_TOON.rood : a.soort.startsWith("afs") ? VR_TOON.petrol : VR_TOON.turquoise}">
@@ -27725,9 +27994,9 @@ function vrAcDoe(key) {
   const a = vrVsZoek(key);
   if (!a || a.staat !== "open" || !VR_AC[a.soort]) return;
   const s = a.soort, p = a.p || {};
-  const d = s === "exp-nieuw" ? null : vrAcDing(a);
-  if (s !== "exp-nieuw" && !d) { toast(tr("vr_weg")); return; }
-  if (s.startsWith("afs") && vrUitOutlook(d)) {
+  const d = VR_AC_NIEUW.has(s) ? null : vrAcDing(a);
+  if (!VR_AC_NIEUW.has(s) && !d) { toast(tr("vr_weg")); return; }
+  if (s.startsWith("afs") && s !== "afs-notitie" && vrUitOutlook(d)) {
     // Via Outlook. De kaart was de vraag: daarop stond al wie wat krijgt.
     const actie = s === "afs-zet" ? "move" : "cancel";
     if (!olUitOutlook(d, actie) || (actie === "move" && !p.dag)) return;
@@ -27741,7 +28010,7 @@ function vrAcDoe(key) {
   }
   if (s === "exp-nieuw" && !(p.amountCents > 0 && p.description)) return;
   checkpoint(lbl(VR_AC[s][0]));
-  let naarOutlook = false, herhaal = "", naam = a.was ? a.was.t : p.description;
+  let naarOutlook = false, herhaal = "", naam = a.was ? a.was.t : p.description || p.title;
   if (s === "afs-zet") {
     if (p.title) d.title = p.title;
     if (p.dag) tpZet(d, p.dag, p.s, p.e);
@@ -27776,6 +28045,27 @@ function vrAcDoe(key) {
       if (p.status === "paid") d.paidAt = TODAY();
       if (p.status === "todo") { d.submittedAt = null; d.paidAt = null; }
     }
+  } else if (s === "exp-weg") {
+    DB.expenses = (DB.expenses || []).filter((x) => x.id !== d.id);
+  } else if (s === "afs-notitie") {
+    // Erbij, onder wat er al stond; de import uit Outlook raakt notities niet aan.
+    d.notes = [String(d.notes || "").trim(), p.tekst].filter(Boolean).join("\n\n");
+  } else if (s === "pp-notitie") {
+    const n = peopleDB().notes;
+    n[d.id] = [String(n[d.id] || "").trim(), p.tekst].filter(Boolean).join("\n\n");
+  } else if (s === "idee-nieuw") {
+    const i = { id: uid(), title: p.title, body: p.body || "", source: tr("vr_bron"), cls: null, impact: null, effort: null,
+      rationale: null, projectId: null, createdAt: TODAY() };
+    DB.ideas.unshift(i);
+    a.newId = i.id;
+  } else if (s === "tip-nieuw") {
+    const t = { id: uid(), createdAt: new Date().toISOString(), sentAt: "", title: p.title, tool: "Copilot", kind: "tip",
+      channel: "teams", why: "", body: p.body || "", notes: "", audience: "", plannedFor: "", status: "draft" };
+    DB.tips.push(t);
+    a.newId = t.id;
+  } else if (s === "tip-plan") {
+    d.plannedFor = p.plannedFor;
+    if (d.status !== "sent") d.status = p.plannedFor ? "planned" : "draft";
   } else if (s === "kn-af") {
     d.status = a.kt === "news" ? "ignored" : "read";
   }
@@ -27841,6 +28131,18 @@ function vrVraag(tekst) {
     render();
     return;
   }
+  // Zoeken in alles: meteen, in dezelfde index als het zoekvenster.
+  const za = vrAllesVraag(tekst);
+  if (za) {
+    schoon();
+    let r;
+    try { r = vrAllesZoek(za) || { a: tr("vr_za_leeg", za), blokken: [] }; } catch (e) { r = { a: tr("vr_direct_fout"), blokken: [] }; }
+    vrDirect(tekst, r);
+    return;
+  }
+  // De acties uit één verslag, om af te vinken of op je lijst te zetten.
+  const ta = viewOn("transcripts") && vrTrActiesVraag(tekst);
+  if (ta) { schoon(); vrDirect(tekst, vrTrActies(ta)); return; }
   // Een briefing tonen: meteen, uit het geheugen.
   const bv = viewOn("meetings") && vrBriefVraag(tekst);
   if (bv) {
@@ -27855,6 +28157,10 @@ function vrVraag(tekst) {
     render();
     return;
   }
+  // Een notitie, een idee of een tip: een voorstel, net als de andere opdrachten.
+  const ex = vrExtraOpdracht(tekst);
+  if (ex && ex.geen) { schoon(); vrDirect(tekst, { a: ex.geen, blokken: [] }); return; }
+  if (ex) { schoon(); vrWijzigVoorstel(tekst, ex); return; }
   const o = vrOpdracht(tekst);
   if (o && o.rest && viewOn(o.soort === "taak" ? "tasks" : "meetings")) { schoon(); vrVoorstel(tekst, o); return; }
   // Iets veranderen: lukt het de app niet om te vinden waarover, dan probeert het taalmodel het.
@@ -28484,6 +28790,11 @@ document.addEventListener("click", (e) => {
       if (a.doneAt) { delete a.doneAt; save(); render(); break; }
       a.doneAt = new Date().toISOString();
       save(); render(); toast(tr("tr_ticked"));
+      break;
+    }
+    case "vr-za-open": {
+      const it = vrZaIndex().find((x) => x.type === el.dataset.v && String(x.id) === id);
+      if (it && it.open) it.open(); else toast(tr("vr_weg"));
       break;
     }
     case "tr-to-task": {

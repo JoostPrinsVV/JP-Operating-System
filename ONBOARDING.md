@@ -797,7 +797,7 @@ de werkinstructie, met twee invoeren voor wat de app aanlevert.
    plekken de invoer in:
 
    ```
-   Je bent de assistent in een persoonlijke werk-app. De gebruiker stelt een vraag of geeft een opdracht over zijn eigen werk: taken, afspraken, briefings, vergaderverslagen, projecten, planning, uren, declaraties en nieuws en artikelen.
+   Je bent de assistent in een persoonlijke werk-app. De gebruiker stelt een vraag of geeft een opdracht over zijn eigen werk: taken, afspraken, briefings, vergaderverslagen, projecten, planning, uren, declaraties, nieuws en artikelen, ideeën en AI-tips.
 
    Je krijgt twee stukken:
    - Gegevens: een selectie uit de app, met bovenaan wie de gebruiker is en welke dag het is. Soms staat er ook wat er eerder in het gesprek is gevraagd en geantwoord.
@@ -825,7 +825,10 @@ de werkinstructie, met twee invoeren voor wat de app aanlevert.
      ACTIE: {"actie":"nieuwe_declaratie","omschrijving":"Parkeren Utrecht","bedrag":"12,50","datum":"2026-12-24"}
      ACTIE: {"actie":"declaratie","code":"D2","status":"ingediend"}
      ACTIE: {"actie":"gelezen","code":"N4"}
-   - Verwijderen kan bij een taak en een afspraak; wijzigen ook bij een declaratie. Laat velden weg die niet veranderen: zonder eind houdt een afspraak zijn duur. Hooguit tien ACTIE-regels per antwoord. Staat wat de gebruiker bedoelt niet in Gegevens, zet dan geen ACTIE-regel maar zeg wat je niet kon vinden.
+     ACTIE: {"actie":"notitie","code":"A3","tekst":"Noor levert de cijfers vrijdag aan"}
+     ACTIE: {"actie":"nieuw_idee","titel":"Copilot-spreekuur per vestiging","toelichting":"Eén uur per week vragen beantwoorden"}
+     ACTIE: {"actie":"nieuwe_tip","titel":"Een Teams-gesprek samenvatten met Copilot"}
+   - Verwijderen kan bij een taak, een afspraak en een declaratie; wijzigen ook bij een declaratie. Laat velden weg die niet veranderen: zonder eind houdt een afspraak zijn duur. Hooguit tien ACTIE-regels per antwoord. Staat wat de gebruiker bedoelt niet in Gegevens, zet dan geen ACTIE-regel maar zeg wat je niet kon vinden.
 
    Gegevens:
    <voeg hier de invoer Gegevens in>
@@ -1043,6 +1046,47 @@ Aanmaken kun je direct ongedaan maken.
 Staat **Naar Outlook** aan, dan gaat een aangemaakte afspraak ook naar
 Outlook, zonder deelnemers. Uitnodigen doe je daarna zoals altijd, per
 afspraak.
+
+### Wijzigen, notities en zoeken
+
+Ook deze opdrachten leest de app zelf; er staat meteen een voorstel en er
+verandert niets tot je klikt. Ongedaan maken kan direct.
+
+| Je typt | Wat er gebeurt |
+|---|---|
+| *Verplaats het overleg met Noor naar donderdag 14:00* | Afspraak of deadline verzetten, met controle op dubbele planning |
+| *Verwijder de taak offerte*, *Verwijder declaratie parkeren* | Taak, afspraak of declaratie verwijderen; een declaratie alleen als je dat woord gebruikt |
+| *Vink af: offerte navragen* | Taak afvinken |
+| *Declaratie: parkeren Utrecht €12,50* | Declaratie toevoegen |
+| *Noteer bij Noor: levert de cijfers vrijdag aan* | Notitie bij een persoon: past de naam bij iemand uit je agenda, dan komt het op diens pagina onder **Personen** |
+| *Noteer bij het MT-overleg: budget eerst langs Petra* | Notitie bij een afspraak, onder wat er al stond |
+| *Idee: Copilot-spreekuur per vestiging* | Nieuw idee onder **Ideeën**, nog niet ingedeeld |
+| *Tip: een Teams-gesprek samenvatten met Copilot* | Nieuwe AI-tip als concept |
+| *Plan tip Teams samenvatten op dinsdag* | AI-tip inplannen op die dag |
+
+Onder **Alle vragen → Aanmaken en wijzigen** staan knoppen die het begin van
+zo'n zin voor je neerzetten.
+
+**Acties uit verslagen.** *Welke acties uit verslagen staan nog voor mij
+open?* en *Acties uit het MT-overleg* tonen de acties met een vinkje en een
+plusje: afvinken, of met het plusje op je takenlijst zetten. Dat zijn
+dezelfde knoppen als op het dashboard en bij **Transcripties**, dus het loopt
+overal mee. *Zet de acties uit de weekstart op mijn lijst* toont ze ook; je
+kiest dan zelf welke.
+
+**Zoeken in alles.** *Zoek: PIM/PAM* of *Zoek in alles offerte vorige maand*
+zoekt in dezelfde index als het zoekvenster bovenin: taken, afspraken en hun
+notities, verslagen, projecten, doelen, personen, nieuws, artikelen, ideeën
+en tips. Mail doet niet mee. Je ziet per soort de beste acht treffers, met
+het stukje tekst waar het woord staat; een klik opent het ding zelf. Een
+periode werkt zoals bij zoeken in kennis, en een soort beperkt het:
+*Zoek: Gideon verslagen*, *Zoek: offerte taken deze maand*. Ook dit gaat
+niet door de stroom.
+
+Het taalmodel kan via de stroom ook een notitie, idee of tip voorstellen,
+als je dat in je vraag vraagt. Dat werkt pas als de werkinstructie in je
+prompt **Assistent** in AI Builder is bijgewerkt; zie
+**Instellingen → Copilot-instructies → Overige prompts**.
 
 ### Het logboek
 
