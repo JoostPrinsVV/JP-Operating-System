@@ -782,6 +782,16 @@ ol.vr-ul{list-style:decimal}
 .vr-brf+.vr-brf{border-top:1px solid var(--border);padding-top:8px}
 .vr-brf .brief-ai{margin:0 16px 12px}
 .vr-brf-weg{padding:0 16px 12px}
+.vr-brf-bij{display:grid;gap:8px;margin-top:10px}
+.vr-brf-d{border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.vr-brf-d summary{display:flex;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;list-style:none;
+  font-size:13px;font-weight:600;color:var(--ink)}
+.vr-brf-d summary::-webkit-details-marker{display:none}
+.vr-brf-d summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid var(--ink-2);
+  border-bottom:1.5px solid var(--ink-2);transform:rotate(45deg);transition:transform .15s}
+.vr-brf-d[open] summary::after{transform:rotate(-135deg)}
+.vr-brf-d summary:hover{background:var(--surface-2);border-radius:14px}
+.vr-brf-d .brief-ai{margin:0 12px 12px}
 /* In een antwoord van het taalmodel: de kop is een zin en mag doorlopen, en
    wat het model bij een taak schreef staat eronder, onder de titel. */
 .vr-antw-t .vr-blok{line-height:1.5}
@@ -5341,6 +5351,7 @@ const STR = {
   vr_br_leeg:["No briefings for {0}.","Geen briefings voor {0}."],
   vr_br_weg:["This briefing is no longer in memory. Briefings last about a week and are never stored in your workspace.",
              "Deze briefing staat niet meer in het geheugen. Briefings blijven ongeveer een week en worden nooit in je werkruimte bewaard."],
+  vr_br_bij:["Read the briefing for {0}","Lees de briefing van {0}"],
   vr_br_wis:["with briefing text, removed after a day","met briefingtekst, gaat na een dag weg"],
   vr_kn_ok:["Marked as read: {0}","Gemarkeerd als gelezen: {0}"], vr_kn_terug_ok:["Back on your list: {0}","Weer op je lijst: {0}"],
 
@@ -25395,7 +25406,8 @@ const VR_TRAAG_MIN = 10;      // daarna zegt het statusblok dat er iets hapert
 const VR_STOP_UUR = 6;        // daarna houdt de app op met kijken
 const VR_BRIEF_UUR = 24;      // een antwoord met briefingtekst blijft zo lang bewaard
 const VR_BRIEF_MAX = 12000;   // tekens aan briefings per vraag aan het model
-const VR_BRIEF_STUK = 2500;   // en per afspraak
+const VR_BRIEF_STUK = 2500;   // en per afspraak, als er veel zijn; bij een of twee mag het tot
+const VR_BRIEF_STUK_MAX = 6000;  // zoveel, zodat een lange briefing heel meegaat
 const vrDB = () => (DB.chat = DB.chat && Array.isArray(DB.chat.items) ? DB.chat : { items: [] });
 const vrOpen = (x) => x.status === "sent" || x.status === "picked";
 const vrLopend = () => vrDB().items.find(vrOpen) || null;
@@ -25713,6 +25725,7 @@ function vrVondsten(vraag, vorige, periode, ruimte, al, soorten = [], code = () 
 
    Het antwoord daarop kan uit de briefing citeren, en een antwoord wordt
    bewaard. Daarom krijgt het een vlag en gaat het na VR_BRIEF_UUR weg. */
+const VR_BRIEF_ASK = "In Gegevens staan briefings bij deze afspraken. Neem daaruit alle punten mee die bij de vraag horen: wat ik moet voorbereiden of meenemen, de open vragen, de voorgestelde taken en de ontwikkelingen die ertoe doen. Liever volledig dan kort; groepeer per afspraak als het er meer zijn.";
 function vrBriefings(vraag, periode, code, opt = {}) {
   const leeg = { tekst: "", n: 0 };
   const alle = vrMetBrief();
@@ -25736,17 +25749,19 @@ function vrBriefings(vraag, periode, code, opt = {}) {
     (periode || Date.parse(m.endsAt || m.startsAt) >= nu)) : [];
   const lijst = [...new Set([...genoemd, ...inPeriode])].sort(byStart);
   if (!lijst.length) return leeg;
+  // Weinig briefings: elk krijgt meer ruimte. Veel: elk een stuk, zodat er meer passen.
+  const perStuk = Math.max(VR_BRIEF_STUK, Math.min(VR_BRIEF_STUK_MAX, Math.floor(VR_BRIEF_MAX / lijst.length) - 120));
   const stuk = (m) => {
     const cop = briefFor(m), s = cop.secties || {};
     const delen = BRIEF_SECTIES.filter(([k]) => s[k]).map(([k, label]) => `${label[1]}:\n${s[k]}`);
     const d = dagVan(m);
     const tijd = isAllDay(m) ? "hele dag" : String(m.startsAt).slice(11, 16);
     return `${code("A", m.id)}${d} ${WEEKDAYS[(parseD(d).getDay() + 6) % 7]} ${tijd} ${m.title}\n${
-      truncate(delen.length ? delen.join("\n") : cop.text, VR_BRIEF_STUK)}\n`;
+      truncate(delen.length ? delen.join("\n") : cop.text, perStuk)}\n`;
   };
   const b = vrBlok("BRIEFINGS (voorbereiding die Copilot per afspraak schreef)", lijst.map(stuk), VR_BRIEF_MAX,
     lijst.map((m) => (genoemd.has(m) ? 0 : 1) + vrBriefAfstand(m, nu) / 1e14));
-  return { tekst: b.tekst, n: b.n };
+  return { tekst: b.tekst, n: b.n, ids: lijst.filter((_, i) => b.houd.has(i)).map((m) => m.id) };
 }
 
 const VR_INSTRUCTIE = [
@@ -25815,8 +25830,11 @@ function vrPrompt(vraag, opt = {}) {
   const gesprek = eerder.length ? `== EERDER IN DIT GESPREK ==\n${eerder.map((x) =>
     `Vraag: ${x.q}\nAntwoord: ${truncate(vrZonderMerk(x.a), 1200)}`).join("\n\n")}\n` : "";
   const data = `${wie}\n\n${ov.tekst}${vd.tekst}${gesprek}`.trim();
-  const ask = opt.prompt || vraag;
-  return { mee: { ...ov.mee, ...vd.mee }, data, ask, refs, brief: br.n > 0,
+  /* Met briefings erbij vraagt de app om ze ruim te gebruiken. Dat staat in
+     de vraag zelf en niet in de werkinstructie: die zegt "kort", en wat in
+     Vraag staat volgt het model wel. */
+  const ask = `${opt.prompt || vraag}${br.n ? `\n\n${VR_BRIEF_ASK}` : ""}`;
+  return { mee: { ...ov.mee, ...vd.mee }, data, ask, refs, brief: br.n > 0, briefIds: br.ids || [],
     prompt: `${VR_INSTRUCTIE}\n\nGegevens:\n${data}\n\nVraag:\n${ask}` };
 }
 
@@ -25854,7 +25872,7 @@ async function vrStel(vraag, opt = {}) {
   try {
     const p = vrPrompt(tekst, opt);
     item.mee = p.mee; item.tekens = p.data.length + p.ask.length; item.refs = p.refs;
-    if (p.brief) item.brief = true;
+    if (p.brief) { item.brief = true; item.briefIds = p.briefIds; }
     const fh = await map.getFileHandle(item.file, { create: true });
     const uit = await fh.createWritable();
     await uit.write(JSON.stringify({ version: 2, id, receipt: item.receipt, askedAt: item.at,
@@ -26346,14 +26364,38 @@ function vrAntwoord(x) {
   if (acties && x.direct) return acties;
   if (acties) {
     const r = vrRijk(x.a);
-    return `${x.a ? `<div class="vr-antw-t">${r.html}</div>` : ""}${vrLinks(x, r.getoond)}${acties}`;
+    return `${x.a ? `<div class="vr-antw-t">${r.html}</div>` : ""}${vrLinks(x, r.getoond)}${vrBriefBijlage(x)}${acties}`;
   }
   if (x.blokken && x.blokken.length) return x.blokken.map(vrBlokHtml).join("");
   // Een direct antwoord zonder blokken is "er is niets": dat mag een vinkje hebben.
   if (x.direct && !/\n/.test(x.a || "")) return `<p class="vr-niets">${ico("check", "", 15)}<span>${esc(x.a)}</span></p>`;
   if (x.direct) return `<div class="vr-antw-t">${vrOpmaak(x.a)}</div>`;
   const r = vrRijk(x.a);
-  return `<div class="vr-antw-t">${r.html}</div>${vrLinks(x, r.getoond)}`;
+  return `<div class="vr-antw-t">${r.html}</div>${vrLinks(x, r.getoond)}${vrBriefBijlage(x)}`;
+}
+
+/* Onder een antwoord waarvoor briefings meegingen: de briefing zelf, om uit
+   te klappen. Het model vat samen; hier lees je na wat er werkelijk staat,
+   en vink je voorgestelde taken af. Eerst de afspraken die het antwoord
+   noemt, anders alle die meegingen, hooguit drie. De tekst komt uit het
+   geheugen, net als bij een direct getoonde briefing. Open blijft open, ook
+   als de pagina opnieuw tekent. */
+const VR_BRF_OPEN = new Set();
+document.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (!d || !d.classList || !d.classList.contains("vr-brf-d")) return;
+  if (d.open) VR_BRF_OPEN.add(d.dataset.k); else VR_BRF_OPEN.delete(d.dataset.k);
+}, true);
+function vrBriefBijlage(x) {
+  if (!(x.briefIds || []).length || !BRIEF) return "";
+  const genoemd = new Set([...String(x.a || "").matchAll(VR_MERK)].filter((m) => m[1] === "A").map((m) => m[2]));
+  const ids = x.briefIds.some((id) => genoemd.has(id)) ? x.briefIds.filter((id) => genoemd.has(id)) : x.briefIds;
+  const ms = ids.map((id) => DB.meetings.find((m) => m.id === id)).filter((m) => m && briefFor(m)).slice(0, 3);
+  if (!ms.length) return "";
+  return `<div class="vr-brf-bij">${ms.map((m) => { const k = `${x.id}:${m.id}`;
+    return `<details class="vr-brf-d" data-k="${esc(k)}"${VR_BRF_OPEN.has(k) ? " open" : ""}>
+      <summary>${ico("sparkle", "", 13)}<span>${esc(tr("vr_br_bij", m.title))}</span></summary>
+      ${briefCopHtml(m, briefFor(m))}</details>`; }).join("")}</div>`;
 }
 
 /* Drie stappen, zodat je ziet waar het wacht: bij OneDrive en de stroom, of

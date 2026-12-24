@@ -728,8 +728,8 @@ Wat er meegaat:
 - **Bij een vraag over afspraken of voorbereiding:** de briefings die Copilot
   per afspraak schreef. Die van de afspraken in de periode van je vraag (zonder
   periode: wat vandaag nog komt en de volgende werkdag), en die van een
-  afspraak die je bij naam of deelnemer noemt. Hooguit 12.000 tekens, en
-  2.500 per afspraak. Zo'n antwoord kan tekst uit de briefing bevatten;
+  afspraak die je bij naam of deelnemer noemt. Hooguit 12.000 tekens; per afspraak
+  2.500, en tot 6.000 als het er maar een of twee zijn. Zo'n antwoord kan tekst uit de briefing bevatten;
   daarom gaat het na een dag uit het logboek, en staat dat onder het antwoord.
 - **Nooit:** mail. Een antwoord wordt in de app bewaard en komt dus in je
   back-up, en mailinhoud hoort daar niet in.
@@ -984,6 +984,12 @@ briefing die Copilot per afspraak schrijft:
   met de briefings van die dag erbij. Dat geldt ook voor je eigen vragen over
   afspraken of voorbereiding, zoals *Welke open vragen liggen er voor het
   MT-overleg?*.
+
+  De app vraagt het model dan om alle punten uit de briefing mee te nemen
+  die bij je vraag horen. Bij een of twee afspraken gaat de briefing tot
+  6.000 tekens mee, zodat ook een lange heel blijft. Onder het antwoord
+  staat **Lees de briefing van …**: klap hem uit om na te lezen wat er
+  werkelijk staat, en vink daar voorgestelde taken af.
 
 **Klikbare antwoorden van de stroom.** Het model zet een code achter wat het
 noemt. De app maakt daar een knop van naar de taak, afspraak, declaratie of
