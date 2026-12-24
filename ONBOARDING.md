@@ -554,8 +554,9 @@ Zijn er anderen bij, dan vraagt de app het eerst en zegt hij wie wat krijgt.
 Een bericht aan anderen haal je niet terug. Een afspraak zonder anderen
 schuift in de app meteen mee, en gaat terug als Outlook hem niet vond.
 
-De titel van zo'n afspraak, en een afspraak van een hele dag, verander je in
-Outlook zelf.
+De titel van zo'n afspraak verander je in Outlook zelf. Een afspraak van een
+hele dag verzet je ook daar; verwijderen kan wel vanuit de app. Is het er een
+uit een reeks, dan gaat alleen die ene keer weg.
 
 **Het bestand.** Het staat in dezelfde map `Naar Outlook`, met `version` 3 en
 de actie `move` of `cancel`:

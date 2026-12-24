@@ -19497,7 +19497,8 @@ async function olCheck(dir) {
 ------------------------------------------------------------------------- */
 const olUit = () => (DB.olUit = DB.olUit && typeof DB.olUit === "object" ? DB.olUit : {});
 const OLU_WACHT_UUR = 2;              // zo lang houdt een verzoek zonder antwoord het inlezen tegen
-const olUitOutlook = (m) => Boolean(m && m.outlookUid) && !m.ol && !isAllDay(m);
+/* Een hele dag verzet je in Outlook zelf; weghalen kan ook van hieruit. */
+const olUitOutlook = (m, actie = "move") => Boolean(m && m.outlookUid) && !m.ol && (actie === "cancel" || !isAllDay(m));
 const olIkAdres = () => String((MAIL && MAIL.me) || "").toLowerCase();
 const olIsIk = (s) => Boolean(s) && (isMij(s) || (olIkAdres() && String(s).toLowerCase() === olIkAdres()));
 /* Wie er naast jou bij is. */
@@ -19535,7 +19536,7 @@ const olUitMelding = (m, actie, nieuw) => actie === "move" && nieuw
 /* Het verzoek wegschrijven. Bij een afspraak zonder anderen erbij schuift
    hij hier meteen; anders pas als Outlook zegt wat er gebeurde. */
 async function olUitStuur(m, actie, nieuw) {
-  if (!olUitOutlook(m)) return "failed";
+  if (!olUitOutlook(m, actie)) return "failed";
   /* Nog een verzoek voor deze afspraak onderweg: niet nog een sturen. Anders
      wacht de app op het antwoord op het laatste verzoek, en dat vindt de
      afspraak niet meer als het eerste hem al verzette of weghaalde. */
@@ -19545,10 +19546,15 @@ async function olUitStuur(m, actie, nieuw) {
   if (typeof map === "string") return map;
   const utc = (iso) => new Date(Date.parse(iso)).toISOString().slice(0, 19);
   const eind = m.endsAt || localIso(new Date(Date.parse(m.startsAt) + meetingMinutes(m) * 60000));
+  /* Een hele dag loopt in Outlook van middernacht tot middernacht, in UTC of in
+     jouw tijd. Midden op de dag zoeken raakt hem altijd, en de dag ernaast nooit. */
+  const dag = String(m.startsAt).slice(0, 10);
+  const venster = isAllDay(m) ? { start: `${dag}T08:00:00Z`, end: `${dag}T16:00:00Z` }
+    : { start: `${utc(m.startsAt)}Z`, end: `${utc(eind)}Z` };
   const stempel = Date.now().toString(36);
   const naam = `${actie}-${m.id}-${stempel}.json`, receipt = `bevestiging-${m.id}-${stempel}.json`;
   const verzoek = { version: 3, action: actie, appId: m.id, eventId: "", iCalUId: m.outlookUid, subject: m.title, receipt,
-    window: { start: `${utc(m.startsAt)}Z`, end: `${utc(eind)}Z` },
+    window: venster,
     event: actie === "move" ? { start: { dateTime: utc(nieuw.startsAt), timeZone: "UTC" },
       end: { dateTime: utc(nieuw.endsAt), timeZone: "UTC" } } : null,
     comment: actie === "move" ? tr("olu_comment") : "" };
@@ -22002,14 +22008,14 @@ function meetingDialog(meeting, defaults) {
     desc: tr("dl_meet_d"),
     submit: meeting ? tr("dl_save_changes") : tr("m_new"),
     // Staat de uitnodiging al in Outlook, dan zegt verwijderen hem ook af.
-    delLabel: meeting ? (olUitOutlook(meeting) ? tr("olu_t_c")
+    delLabel: meeting ? (olUitOutlook(meeting, "cancel") ? tr("olu_t_c")
       : tr(meeting.inv && (olSync()[meeting.id] || {}).hash ? "ol_inv_del" : "conf_del_meet")) : "",
     /* Een afspraak uit Outlook gaat via Outlook weg: afzeggen als je hem
        organiseert, afslaan als een ander dat doet. De vraag zegt wie wat krijgt. */
-    delVraag: meeting && olUitOutlook(meeting) ? { desc: olUitUitleg(meeting, "cancel"), submit: olUitKnop(meeting, "cancel"),
+    delVraag: meeting && olUitOutlook(meeting, "cancel") ? { desc: olUitUitleg(meeting, "cancel"), submit: olUitKnop(meeting, "cancel"),
       note: olRol(meeting) === "eigen" ? tr("olu_note_eigen") : tr("olu_note") } : null,
     del: meeting ? () => {
-      if (olUitOutlook(meeting)) {
+      if (olUitOutlook(meeting, "cancel")) {
         void olUitStuur(meeting, "cancel", null).then((r) => {
           if (r !== "ok") { toast(tr(`olu_err_${r}`)); return; }
           render(); toast(tr("olu_sent_c", truncate(meeting.title, 40)));
@@ -27258,9 +27264,10 @@ function vrActieHtml(a, key) {
   const p = a.p || {};
   if (a.soort.startsWith("afs")) {
     /* Uit Outlook: verzetten en afzeggen gaan via Outlook, met een zin over
-       wie er bericht krijgt. Een titel of een hele dag verander je daar zelf. */
+       wie er bericht krijgt. Een titel verander je daar zelf, en een hele dag
+       verzet je daar; weghalen kan wel van hieruit. */
     if (vrUitOutlook(d)) {
-      if (!olUitOutlook(d) || (a.soort === "afs-zet" && !p.dag)) { kan = false; noten.push(noot(tr("vr_ac_outlook"))); }
+      if (!olUitOutlook(d, a.soort === "afs-weg" ? "cancel" : "move") || (a.soort === "afs-zet" && !p.dag)) { kan = false; noten.push(noot(tr("vr_ac_outlook"))); }
       else {
         viaOutlook = a.soort === "afs-zet" ? "move" : "cancel";
         noten.push(noot(olUitUitleg(d, viaOutlook, viaOutlook === "move" ? vrNieuwIso(p) : null)));
@@ -27337,7 +27344,7 @@ function vrAcDoe(key) {
   if (s.startsWith("afs") && vrUitOutlook(d)) {
     // Via Outlook. De kaart was de vraag: daarop stond al wie wat krijgt.
     const actie = s === "afs-zet" ? "move" : "cancel";
-    if (!olUitOutlook(d) || (actie === "move" && !p.dag)) return;
+    if (!olUitOutlook(d, actie) || (actie === "move" && !p.dag)) return;
     void olUitStuur(d, actie, actie === "move" ? vrNieuwIso(p) : null).then((r) => {
       if (r !== "ok") { toast(tr(`olu_err_${r}`)); return; }
       a.staat = "outlook";
