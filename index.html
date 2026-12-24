@@ -1661,6 +1661,29 @@ a.btn{text-decoration:none}
 .cw-dn{display:block;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2)}
 .cw-dd{display:block;font-size:17px;font-weight:600;letter-spacing:-.035em;line-height:1.15}
 .cw-dh.today .cw-dd,.cw-dh.today .cw-dn{color:var(--primary)}
+/* De kop van een dag is een knop: hij opent het dagvenster (verlof, werkplek).
+   Wat je daar invult staat in een smalle strook direct onder de kop. */
+button.cw-dh{display:block;width:100%;border:0;font:inherit;color:inherit;cursor:pointer;transition:filter .14s}
+button.cw-dh:hover{filter:brightness(.95)}
+button.cw-dh:focus-visible,.cw-wp:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+.cw-wps{display:grid;gap:1px;margin-top:1px;background:var(--border)}
+.cw-wpc{min-width:0;background:var(--surface)}
+.cw-wp{display:block;width:100%;border:0;padding:2px 6px;font:inherit;font-size:10.5px;line-height:1.4;text-align:center;
+  color:var(--ink-2);background:var(--surface-2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cw-wp:hover{color:var(--ink)}
+.cw-wp.verlof{font-weight:600;color:var(--ink);background:var(--surface-3)}
+/* De schakelaar in het dagvenster; het veld voor de reden staat er alleen als hij aan is. */
+.tgl{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:40px;height:22px;margin:0;border:0;
+  border-radius:999px;background:var(--ink-3);cursor:pointer;transition:background .14s}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;
+  background:var(--surface);transition:transform .14s}
+.tgl:checked{background:var(--success)}
+.tgl:checked::after{transform:translateX(18px)}
+.tgl:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.dlg-b:not(:has(.tgl:checked)) .vl-reden{display:none}
+.cw-col.verlof::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink-3) 20%,transparent) 0 6px,
+    color-mix(in srgb,var(--ink-3) 7%,transparent) 6px 12px)}
 .cw-allday{margin-top:1px;background:var(--border)}
 .cw-adl{display:flex;align-items:center;justify-content:flex-end;padding-right:7px;
   font-size:9.5px;color:var(--ink-2);background:var(--surface-2)}
@@ -3493,6 +3516,10 @@ const STR = {
   m_week:["Week","Week"],
   m_n_meetings:["{0} appointments","{0} afspraken"], m_n_meeting:["1 appointment","1 afspraak"],
   m_v_list:["List","Lijst"], m_v_week:["Week","Week"],
+  vl_on:["Leave","Verlof"], vl_d:["Blocks the day in your planning. Nothing goes to Outlook.","Blokt de dag in je planning. Er gaat niets naar Outlook."],
+  vl_why:["Reason (optional)","Reden (optioneel)"], vl_why_ph:["Holiday, day off, appointment…","Vakantie, vrije dag, afspraak…"],
+  wp_open:["{0}: set leave or workplace","{0}: verlof of werkplek instellen"], wp_lbl:["Where do you work?","Waar werk je?"],
+  wp_ph:["Office, home, client…","Kantoor, thuis, klant…"], wp_home:["Home","Thuis"], wp_saved:["{0} updated","{0} bijgewerkt"],
   m_wk_prev:["Previous week","Vorige week"], m_wk_next:["Next week","Volgende week"],
   m_wk_now:["This week","Deze week"],
   m_wk_empty:["Nothing in your calendar this week","Niets in je agenda deze week"],
@@ -6663,6 +6690,8 @@ function migrate() {
   DB.meetings.forEach((m) => { if (normaliseAllDay(m)) changed = true; });
   if (!Array.isArray(DB.transcripts)) { DB.transcripts = []; changed = true; }
   if (!Array.isArray(DB.suggestions)) { DB.suggestions = []; changed = true; }
+  if (!DB.werkplek || typeof DB.werkplek !== "object") { DB.werkplek = {}; changed = true; }
+  if (!DB.verlofReden || typeof DB.verlofReden !== "object") { DB.verlofReden = {}; changed = true; }
   if (!Array.isArray(DB.radar)) { DB.radar = []; changed = true; }
   /* Voorstellen die met <Person>-labels zijn binnengekomen, en de taken en
      agendapunten die je er al van maakte, worden alsnog schoongemaakt. */
@@ -9409,6 +9438,7 @@ function meetingGroups(ms, ahead) {
 
     html += `<div class="dayhead">
         <span class="dayhead-t">${esc(dayHeading(g.day))}</span>
+        ${verlofOp(g.day) ? `<span class="tchip">${esc(tr("vl_on"))}</span>` : ""}
         <span class="xs mut">${g.items.length}</span>
       </div>
       <ul class="grid" style="gap:2px">${g.items.map((m) => {
@@ -9597,7 +9627,109 @@ function tpWerk() {
     .filter((i) => i !== p.freeDay);
   return tot > van ? { van, tot, dagen } : { van: 9 * 60, tot: 17 * 60 + 30, dagen };
 }
-const tpWerkdag = (d) => tpWerk().dagen.includes((parseD(d).getDay() + 6) % 7);
+const dagIdx = (d) => (parseD(d).getDay() + 6) % 7;
+const tpWerkdag = (d) => tpWerk().dagen.includes(dagIdx(d)) && !verlofOp(d);
+
+/* ---- verlof ----
+   Een verlofdag staat op één plek: als dag van het type "leave" in Mijn
+   planning. Het dagvenster in de week van Agenda zet precies dat veld, dus wat
+   je hier aanzet zie je daar ook, en andersom. Het is geen afspraak en gaat
+   dus nooit naar Outlook: daar komt verlof al binnen via AFAS. */
+const verlofRij = (d) => DB.planning.find((p) => p.week === mondayOf(parseD(d)));
+function verlofOp(d) {
+  const p = verlofRij(d);
+  return Boolean(p) && weekComposition(p)[dagIdx(d)].type === "leave";
+}
+// De verlofdagen van een planningsweek, als datums.
+const verlofDagen = (p) => weekComposition(p).map((x, i) => (x.type === "leave" ? addDays(i, parseD(p.week)) : "")).filter(Boolean);
+/* Alleen het veld zetten; opslaan en ongedaan maken doet het dagvenster. */
+function verlofZet(d, aan) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d)) || verlofOp(d) === aan) return;
+  let p = verlofRij(d);
+  if (!p) {
+    // Een week buiten de planning, van lang geleden of juist ver vooruit.
+    p = { id: uid(), week: mondayOf(parseD(d)), clientId: null, engagement: "", hours: 0, status: "concept", notes: "" };
+    DB.planning.push(p);
+  }
+  const i = dagIdx(d);
+  const rij = Array.from({ length: 7 }, (_, k) => (p.days && p.days[k]) || null);
+  const eerder = rij[i];
+  const zet = (v) => { rij[i] = v; p.days = rij.some(Boolean) ? [...rij] : null; };
+  if (aan) {
+    /* Eerst terug naar de standaardweek: is de hele week al vrij, dan is dat
+       genoeg. Wat er op de dag stond gaat mee, zodat uitzetten het terugbrengt. */
+    zet(null);
+    if (!verlofOp(d)) zet({ type: "leave", ...(eerder ? { was: eerder } : {}) });
+    if (TP_VOORSTEL) {
+      TP_VOORSTEL.items = TP_VOORSTEL.items.filter((v) => v.day !== d);
+      if (!TP_VOORSTEL.items.length) TP_VOORSTEL = null;
+    }
+  } else {
+    const was = eerder && eerder.was;
+    zet(was && (was.type !== "client" || clientOf(was.clientId)) ? was : null);
+    // Een werkdag in een week die als geheel vrij is.
+    if (verlofOp(d)) zet({ type: "intern" });
+  }
+}
+const dagNaamVol = (d) => `${dayName(dagIdx(d), true)} ${parseD(d).getDate()} ${MONTHS[parseD(d).getMonth()].toLowerCase()}`;
+
+/* ---- het dagvenster ----
+   Een klik op de kop van een dag in de week: verlof aanzetten en invullen waar
+   je die dag werkt. De werkplek staat per datum in DB.werkplek. */
+// De reden van verlof, ook per datum; alleen van belang zolang de dag verlof is.
+const verlofReden = (d) => (verlofOp(d) && (DB.verlofReden || {})[d]) || "";
+const werkplekOp = (d) => (DB.werkplek || {})[d] || "";
+/* De plekken die je eerder invulde, de laatst gebruikte dag eerst, en Thuis. */
+function werkplekken() {
+  const w = DB.werkplek || {}, uit = [];
+  [...Object.keys(w).sort().reverse().map((d) => w[d]), tr("wp_home")].forEach((x) => {
+    if (x && !uit.some((y) => catNorm(y) === catNorm(x))) uit.push(x);
+  });
+  return uit.slice(0, 6);
+}
+function dagDialog(d) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d))) return;
+  const vl = verlofOp(d), wp = werkplekOp(d), reden = verlofReden(d);
+  // Op een dag waarop je toch al niet werkt valt er geen verlof te blokken.
+  const kanVl = vl || tpWerk().dagen.includes(dagIdx(d));
+  openDialog({
+    title: dagNaamVol(d), submit: tr("save"),
+    body: `${kanVl ? `<label class="row spread" style="gap:14px;cursor:pointer">
+        <span><span class="sm2" style="display:block;font-weight:600">${esc(tr("vl_on"))}</span>
+          <span class="xs mut">${esc(tr("vl_d"))}</span></span>
+        <input type="checkbox" role="switch" class="tgl" name="verlof" ${vl ? "checked" : ""}>
+      </label>
+      <div class="vl-reden">${field(tr("vl_why"), `<input class="inp" name="reden" maxlength="60" autocomplete="off"
+        value="${esc(reden)}" placeholder="${esc(tr("vl_why_ph"))}">`)}</div>` : ""}
+      ${field(tr("wp_lbl"), `<input class="inp" id="wp-in" name="werkplek" maxlength="60" autocomplete="off"
+        value="${esc(wp)}" placeholder="${esc(tr("wp_ph"))}">`)}
+      <div class="chips">${werkplekken().map((x) => `<button type="button" class="cat-chip" data-act="wp-kies"
+        data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>`,
+    onSubmit: (f) => {
+      const nVl = kanVl && Boolean(f.verlof), nWp = String(f.werkplek || "").trim();
+      const nReden = nVl ? String(f.reden || "").trim() : "";
+      if (nVl === vl && nWp === wp && nReden === reden) return;
+      checkpoint(dagNaamVol(d));
+      verlofZet(d, nVl);
+      if (!DB.werkplek) DB.werkplek = {};
+      if (nWp) DB.werkplek[d] = nWp; else delete DB.werkplek[d];
+      if (!DB.verlofReden) DB.verlofReden = {};
+      if (nReden) DB.verlofReden[d] = nReden; else delete DB.verlofReden[d];
+      save(); render();
+      toast(tr("wp_saved", dagNaamVol(d)), true);
+    },
+  });
+}
+/* De strook onder de koppen; hij staat er alleen als er die week iets is
+   ingevuld. Op een verlofdag telt het verlof, niet de plek. */
+function dagStrook(dagen, cols) {
+  if (!dagen.some((d) => verlofOp(d) || werkplekOp(d))) return "";
+  return `<div class="cw-wps" style="${cols}"><span class="cw-wpc"></span>${dagen.map((d) => {
+    const vl = verlofOp(d), t = vl ? [tr("vl_on"), verlofReden(d)].filter(Boolean).join(" · ") : werkplekOp(d);
+    return `<div class="cw-wpc">${t ? `<button type="button" class="cw-wp${vl ? " verlof" : ""}" data-act="dag-open" data-v="${d}"
+      title="${esc(t)}">${esc(t)}</button>` : ""}</div>`;
+  }).join("")}</div>`;
+}
 
 /* Wat er op een dag al vastligt, in minuten na middernacht. Hele-dag-afspraken
    tellen niet mee: die staan in Outlook meestal op vrij. */
@@ -10345,7 +10477,7 @@ function weekGrid(monday, taken = []) {
   /* Bij de werkdag-weergaven doen zaterdag en zondag alleen mee als er iets
      staat; anders houden de vijf werkdagen de breedte. */
   const [, , vasteDagen, vanaf, tot] = agendaView();
-  const shown = week.filter((d, i) => i < vasteDagen || byDay[d].all.length || byDay[d].timed.length || byDay[d].tasks.length);
+  const shown = week.filter((d, i) => i < vasteDagen || byDay[d].all.length || byDay[d].timed.length || byDay[d].tasks.length || verlofOp(d) || werkplekOp(d));
   const cols = `grid-template-columns:46px repeat(${shown.length},minmax(0,1fr))`;
   const today = TODAY();
 
@@ -10380,11 +10512,12 @@ function weekGrid(monday, taken = []) {
 
   const head = `<div class="cw-head" style="${cols}"><span></span>${shown.map((d) => {
     const dt = parseD(d), wknd = dt.getDay() === 0 || dt.getDay() === 6;
-    return `<div class="cw-dh${d === today ? " today" : ""}${wknd ? " wknd" : ""}">
+    return `<button type="button" class="cw-dh${d === today ? " today" : ""}${wknd ? " wknd" : ""}" data-act="dag-open" data-v="${d}"
+      title="${esc(tr("wp_open", dagNaamVol(d)))}">
       <span class="cw-dn">${esc(dayName((dt.getDay() + 6) % 7, false))}</span>
       <span class="cw-dd">${dt.getDate()}</span>
-    </div>`;
-  }).join("")}</div>`;
+    </button>`;
+  }).join("")}</div>${dagStrook(shown, cols)}`;
 
   /* De strook bovenaan draagt twee dingen: hele-dag-afspraken en wat buiten de
      gekozen uren valt. Staat er iets van het tweede soort bij, dan zegt het
@@ -10411,7 +10544,7 @@ function weekGrid(monday, taken = []) {
       const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
       const nowLine = d === today && nowMin >= lo && nowMin <= hi
         ? `<div class="cw-now" style="top:${y(nowMin)}px"></div>` : "";
-      return `<div class="cw-col${wknd ? " wknd" : ""}" data-day="${d}"
+      return `<div class="cw-col${wknd ? " wknd" : ""}${verlofOp(d) ? " verlof" : ""}" data-day="${d}"
         style="height:${H}px;background-position:0 ${lijnOffset}px">${nowLine}${
         layoutDay(byDay[d].timed).map(({ m, s, e, lane, lanes }) => {
           const top = Math.max(0, y(Math.max(s, lo)));
@@ -14486,7 +14619,8 @@ function wcVooruit(wk) {
     let bezet = 0, eind = van;
     blokken.forEach(([s, e]) => { const s2 = Math.max(s, eind); if (e > s2) bezet += e - s2; eind = Math.max(eind, e); });
     const deadlines = DB.tasks.filter((t) => t.status !== "done" && t.dueDate === dag);
-    return { i, dag, overleg, vrij: Math.max(0, tot - van - bezet), deadlines, heel };
+    const verlof = verlofOp(dag);
+    return { i, dag, overleg, vrij: verlof ? 0 : Math.max(0, tot - van - bezet), deadlines, heel, verlof };
   });
   return { ma, van, tot, dagen };
 }
@@ -14501,7 +14635,8 @@ function wcWeekDagen(dagen, van, tot) {
         <span class="wc-dag-k">${esc(dayName(d.i))} ${parseD(d.dag).getDate()} ${esc(MONTHS[parseD(d.dag).getMonth()])}</span>
         <span class="wc-bar" title="${esc(tr("wc_wk_meet", uren(d.overleg)))}"><i style="width:${pct}%"></i></span>
         <span class="xs">${esc(tr("wc_wk_meet", uren(d.overleg)))}</span>
-        <span class="xs mut">${esc(tr("wc_wk_free", uren(d.vrij)))}</span>
+        ${d.verlof ? `<span class="tchip">${esc(tr("vl_on"))}</span>`
+          : `<span class="xs mut">${esc(tr("wc_wk_free", uren(d.vrij)))}</span>`}
         ${d.heel.map((m) => `<span class="tchip info trunc" style="max-width:100%">${esc(m.title)}</span>`).join("")}
         ${d.deadlines.map((t) => `<button class="tsk-t xs trunc" data-act="edit-task" data-id="${t.id}"
           style="color:var(--primary)" title="${esc(t.title)}">${ico("clock", "", 11)} ${esc(t.title)}</button>`).join("")}
@@ -16832,12 +16967,12 @@ const dbChip = (l) => `<span class="tchip ${l.k}">${l.i ? `${ico(l.i, "", 10)}&n
 
 // De eerstvolgende werkdag na vandaag: op vrijdag is dat maandag.
 function dbVolgendeWerkdag(dag = TODAY()) {
-  for (let i = 1; i <= 7; i++) { const d = addDays(i, parseD(dag)); if (tpWerkdag(d)) return d; }
+  for (let i = 1; i <= 60; i++) { const d = addDays(i, parseD(dag)); if (tpWerkdag(d)) return d; }
   return addDays(1, parseD(dag));
 }
 // En de laatste werkdag ervoor: op maandag is dat vrijdag.
 function dbVorigeWerkdag(dag = TODAY()) {
-  for (let i = 1; i <= 7; i++) { const d = addDays(-i, parseD(dag)); if (tpWerkdag(d)) return d; }
+  for (let i = 1; i <= 60; i++) { const d = addDays(-i, parseD(dag)); if (tpWerkdag(d)) return d; }
   return addDays(-1, parseD(dag));
 }
 
@@ -25372,11 +25507,12 @@ function vrOverzicht(periode, code = () => "") {
 
   blok("vr_m_plan", "PLANNING PER WEEK", (DB.planning || [])
     // Een week waar nog niets in staat, is een lege regel en zegt het model niets.
-    .filter((p) => (p.clientId || p.engagement || p.hours || p.notes) &&
+    .filter((p) => (p.clientId || p.engagement || p.hours || p.notes || verlofDagen(p).length) &&
       p.week >= addDays(-14, parseD(dezeMa)) && p.week <= addDays(70, parseD(dezeMa)))
     .sort((a, b) => a.week.localeCompare(b.week))
     .map((p) => `- week ${isoWeekNo(p.week)} (ma ${p.week}): ${rij(klant.get(p.clientId), engLabel(p.engagement),
-      p.hours ? `${num(p.hours, 1)} uur` : "", lbl(meta(PSTATUS, p.status)[1]).toLowerCase(), kort(p.notes, 100))}`), 3000);
+      p.hours ? `${num(p.hours, 1)} uur` : "", lbl(meta(PSTATUS, p.status)[1]).toLowerCase(),
+      verlofDagen(p).length && `verlof op ${verlofDagen(p).join(", ")}`, kort(p.notes, 100))}`), 3000);
 
   /* Uren zijn al opgeteld per week: een model dat losse boekingen moet
      optellen, verrekent zich. */
@@ -26360,9 +26496,9 @@ function vrKennisZoek(q) {
 /* De eerstvolgende dag waarop je werkt, volgens je werkpatroon. */
 function vrVolgendeWerkdag() {
   const wd = Array.isArray(DB.profile.workDays) ? DB.profile.workDays : [0, 1, 2, 3, 4];
-  for (let i = 1; i <= 7; i++) {
+  for (let i = 1; i <= 60; i++) {
     const d = addDays(i);
-    if (wd.includes((parseD(d).getDay() + 6) % 7)) return d;
+    if (wd.includes(dagIdx(d)) && !verlofOp(d)) return d;
   }
   return addDays(1);
 }
@@ -28425,6 +28561,8 @@ document.addEventListener("click", (e) => {
       if (TP_VOORSTEL) tpVoorstelHou(TP_VOORSTEL.items.filter((v) => v.day >= ma && v.day <= zo).map((v) => v.key));
       break;
     }
+    case "dag-open": dagDialog(el.dataset.v); break;
+    case "wp-kies": { const inv = $("#wp-in"); if (inv) { inv.value = el.dataset.v; inv.focus(); } break; }
     case "tp-cancel": TP_VOORSTEL = null; render(); break;
     case "tp-timer": tpTimer(DB.meetings.find((x) => x.id === id), el.dataset.task || ""); break;
     case "meet-timer": meetTimer(DB.meetings.find((x) => x.id === id)); break;
