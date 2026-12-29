@@ -1701,6 +1701,12 @@ button.cw-dh:focus-visible,.cw-wp:focus-visible{outline:2px solid var(--primary)
 .cw-wp{display:block;width:100%;border:0;padding:2px 6px;font:inherit;font-size:10.5px;line-height:1.4;text-align:center;
   color:var(--ink-2);background:var(--surface-2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cw-wp:hover{color:var(--ink)}
+/* Een werkplek, in dezelfde vorm als een hele-dag-afspraak en in zijn eigen kleur. */
+.cw-wpc.kl{padding:2px}
+.cw-wpc.kl .cw-wp{padding:1px 6px;border-left:3px solid var(--cw-c);border-radius:6px;color:var(--ink);font-weight:500;
+  background:color-mix(in srgb,var(--cw-c) 15%,var(--surface));transition:filter .14s}
+.cw-wpc.kl .cw-wp:hover{filter:brightness(.95)}
+.dlg-b:has(#wp-in:placeholder-shown) .wp-kleur{display:none}
 .cw-wp.verlof{font-weight:600;color:var(--ink);background:var(--surface-3)}
 /* De schakelaar in het dagvenster; het veld voor de reden staat er alleen als hij aan is. */
 .tgl{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:40px;height:22px;margin:0;border:0;
@@ -3550,6 +3556,7 @@ const STR = {
   vl_fd:["Day off","Vrij"], vl_fd_d:["Public holiday, so off by default. Working anyway? Switch it off.","Feestdag, dus standaard vrij. Werk je toch? Zet hem dan uit."],
   vl_why:["Reason (optional)","Reden (optioneel)"], vl_why_ph:["Holiday, day off, appointment…","Vakantie, vrije dag, afspraak…"],
   wp_open:["{0}: set leave or workplace","{0}: verlof of werkplek instellen"], wp_lbl:["Where do you work?","Waar werk je?"],
+  wp_kl:["Colour of this place","Kleur van deze plek"],
   wp_ph:["Office, home, client…","Kantoor, thuis, klant…"], wp_home:["Home","Thuis"], wp_saved:["{0} updated","{0} bijgewerkt"],
   m_wk_prev:["Previous week","Vorige week"], m_wk_next:["Next week","Volgende week"],
   m_wk_now:["This week","Deze week"],
@@ -6772,6 +6779,7 @@ function migrate() {
   if (!Array.isArray(DB.transcripts)) { DB.transcripts = []; changed = true; }
   if (!Array.isArray(DB.suggestions)) { DB.suggestions = []; changed = true; }
   if (!DB.werkplek || typeof DB.werkplek !== "object") { DB.werkplek = {}; changed = true; }
+  if (!DB.werkplekKleur || typeof DB.werkplekKleur !== "object") { DB.werkplekKleur = {}; changed = true; }
   if (!DB.verlofReden || typeof DB.verlofReden !== "object") { DB.verlofReden = {}; changed = true; }
   if (!Array.isArray(DB.radar)) { DB.radar = []; changed = true; }
   /* Voorstellen die met <Person>-labels zijn binnengekomen, en de taken en
@@ -9801,6 +9809,14 @@ const dagNaamVol = (d) => `${dayName(dagIdx(d), true)} ${parseD(d).getDate()} ${
 // De reden van verlof, ook per datum; alleen van belang zolang de dag verlof is.
 const verlofReden = (d) => (verlofOp(d) && (DB.verlofReden || {})[d]) || "";
 const werkplekOp = (d) => (DB.werkplek || {})[d] || "";
+/* De kleur hoort bij de plek, niet bij de dag: Kantoor Dordt ziet er elke dag
+   hetzelfde uit. Zonder eigen keuze is een plek blauw. */
+const WP_KLEUREN = ["blauw", "groen", "oranje", "paars", "rood"].map((k) => CAT_COLORS.find((c) => c[0] === k)).filter(Boolean);
+const wpEigenKleur = (naam) => {
+  const w = DB.werkplekKleur || {}, k = catNorm(naam);
+  return Object.hasOwn(w, k) && WP_KLEUREN.some((c) => c[0] === w[k]) ? w[k] : "";
+};
+const wpKleur = (naam) => wpEigenKleur(naam) || "blauw";
 /* De plekken die je eerder invulde, de laatst gebruikte dag eerst, en Thuis. */
 function werkplekken() {
   const w = DB.werkplek || {}, uit = [];
@@ -9826,20 +9842,32 @@ function dagDialog(d) {
       ${field(tr("wp_lbl"), `<input class="inp" id="wp-in" name="werkplek" maxlength="60" autocomplete="off"
         value="${esc(wp)}" placeholder="${esc(tr("wp_ph"))}">`)}
       <div class="chips">${werkplekken().map((x) => `<button type="button" class="cat-chip" data-act="wp-kies"
-        data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>`,
+        data-v="${esc(x)}"><span class="cat-dot" style="background:${catHex(wpKleur(x))}"></span>${esc(x)}</button>`).join("")}</div>
+      <div class="wp-kleur">${field(tr("wp_kl"), colorSwatches(wpKleur(wp), WP_KLEUREN))}</div>`,
     onSubmit: (f) => {
       const nVl = kanVl && Boolean(f.verlof), nWp = String(f.werkplek || "").trim();
       const nReden = nVl ? String(f.reden || "").trim() : "";
-      if (nVl === vl && nWp === wp && nReden === reden) return;
+      const nKl = nWp && f.color ? String(f.color) : "", klAnders = Boolean(nKl) && nKl !== wpKleur(nWp);
+      if (nVl === vl && nWp === wp && nReden === reden && !klAnders) return;
       checkpoint(dagNaamVol(d));
       verlofZet(d, nVl);
       if (!DB.werkplek) DB.werkplek = {};
       if (nWp) DB.werkplek[d] = nWp; else delete DB.werkplek[d];
+      if (!DB.werkplekKleur) DB.werkplekKleur = {};
+      if (klAnders) DB.werkplekKleur[catNorm(nWp)] = nKl;
       if (!DB.verlofReden) DB.verlofReden = {};
       if (nReden) DB.verlofReden[d] = nReden; else delete DB.verlofReden[d];
       save(); render();
       toast(tr("wp_saved", dagNaamVol(d)), true);
     },
+  });
+  // Een plek die je al kent brengt zijn eigen kleur mee.
+  const inv = $("#wp-in");
+  inv.addEventListener("input", () => {
+    const bekend = werkplekken().some((x) => catNorm(x) === catNorm(inv.value));
+    const k = wpEigenKleur(inv.value) || (bekend ? "blauw" : "");
+    const vak = k && inv.form.querySelector(`[name="color"][value="${k}"]`);
+    if (vak) vak.checked = true;
   });
 }
 /* De strook onder de koppen; hij staat er alleen als er die week iets is
@@ -9848,7 +9876,8 @@ function dagStrook(dagen, cols) {
   if (!dagen.some((d) => verlofOp(d) || werkplekOp(d) || feestOp(d))) return "";
   return `<div class="cw-wps" style="${cols}"><span class="cw-wpc"></span>${dagen.map((d) => {
     const vl = verlofOp(d), t = vl ? vrijTekst(d) : [feestNaam(d), werkplekOp(d)].filter(Boolean).join(" · ");
-    return `<div class="cw-wpc">${t ? `<button type="button" class="cw-wp${vl ? " verlof" : ""}" data-act="dag-open" data-v="${d}"
+    const kl = !vl && werkplekOp(d) ? catHex(wpKleur(werkplekOp(d))) : "";
+    return `<div class="cw-wpc${kl ? " kl" : ""}"${kl ? ` style="--cw-c:${kl}"` : ""}>${t ? `<button type="button" class="cw-wp${vl ? " verlof" : ""}" data-act="dag-open" data-v="${d}"
       title="${esc(t)}">${esc(t)}</button>` : ""}</div>`;
   }).join("")}</div>`;
 }
@@ -30019,7 +30048,7 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "dag-open": dagDialog(el.dataset.v); break;
-    case "wp-kies": { const inv = $("#wp-in"); if (inv) { inv.value = el.dataset.v; inv.focus(); } break; }
+    case "wp-kies": { const inv = $("#wp-in"); if (inv) { inv.value = el.dataset.v; inv.dispatchEvent(new Event("input", { bubbles: true })); inv.focus(); } break; }
     case "tp-cancel": TP_VOORSTEL = null; render(); break;
     case "tp-timer": tpTimer(DB.meetings.find((x) => x.id === id), el.dataset.task || ""); break;
     case "meet-timer": meetTimer(DB.meetings.find((x) => x.id === id)); break;
