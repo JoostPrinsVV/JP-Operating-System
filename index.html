@@ -594,6 +594,17 @@ button.tile[aria-pressed="true"] .tile-hint{color:var(--tile-accent,var(--ink-2)
 .dn-opt .dn-m{font-size:11.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .dn-opt .dn-s{margin-left:auto;font-size:11px;color:var(--ink-2);white-space:nowrap}
 
+/* Eén persoon kiezen (wieVeld). De lijst ligt als popover boven het venster,
+   anders knipt een klein venster hem af. */
+.wie{position:relative}
+.wie .inp{width:100%;padding-right:36px}
+.wie-open{position:absolute;right:4px;top:0;bottom:0;margin:auto;width:28px;height:28px;border:0;background:none;
+  color:var(--ink-2);display:grid;place-items:center;cursor:pointer;border-radius:8px}
+.wie-open:hover{background:var(--surface-3);color:var(--ink)}
+.dn-lijst.wie-lijst{position:fixed;inset:auto;color:var(--ink);box-shadow:0 8px 24px rgba(16,29,79,.16)}
+.wie-lijst .dn-n{overflow:hidden;text-overflow:ellipsis;min-width:0;flex-shrink:0;max-width:100%}
+.wie-lijst .dn-s{overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:45%}
+
 .seg{display:inline-flex;padding:3px;background:var(--surface-2);border-radius:var(--r-pill);gap:2px;
   border:1px solid var(--border)}
 .seg button{border:0;background:none;padding:5px 13px;border-radius:var(--r-pill);font-size:12px;
@@ -3633,6 +3644,13 @@ const STR = {
   dn_edit:["Click to change","Klik om te wijzigen"],
   dn_gezien:["{0} meetings","{0} afspraken"],
   dn_gezien1:["1 meeting","1 afspraak"],
+  wie_open:["Show everyone","Iedereen tonen"],
+  wie_hier:["In this meeting","Bij dit overleg"],
+  wie_anders:["Use “{0}”","“{0}” gebruiken"],
+  wie_anders_s:["not in the list","staat niet in de lijst"],
+  wie_hint:["Search by name, or type a name that is not in the list.","Zoek op naam, of typ een naam die niet in de lijst staat."],
+  wie_hint_n:["Search {0} colleagues by name, or type a name that is not in the list.",
+              "Zoek in {0} collega's op naam, of typ een naam die niet in de lijst staat."],
   sy_col:["{0} colleagues","{0} collega's"],
   /* relevante mail bij een vergadering */
   ml_title:["Relevante mail","Relevante mail"],
@@ -12696,18 +12714,14 @@ function trLinkDialog(t) {
    laten betekent: voor mij. */
 function trWhoDialog(t, a) {
   const m = trMeeting(t);
-  const namen = [...new Set([
-    ...(m ? (m.attendees || []).map(attName) : []),
-    ...(DB.transcripts || []).flatMap((x) => (x.acties || []).map((y) => y.person)),
-  ].map((s) => String(s || "").trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y, "nl"));
+  const hier = m ? (m.attendees || []).map((x) => ({ name: attName(x), email: attEmail(x) })) : [];
+  const eerder = (DB.transcripts || []).flatMap((x) => (x.acties || []).map((y) => y.person));
 
   openDialog({
     title: tr("tr_who"), desc: tr("tr_who_d"), submit: tr("save"),
     body: `<p class="sm2" style="line-height:1.6;padding:9px 11px;border-radius:9px;
         background:var(--surface-2)">${esc(a.text)}</p>` +
-      field(tr("tr_who_name"), `<input class="inp" name="person" maxlength="60"
-          list="tr-namen" value="${esc(a.person || "")}" placeholder="${esc(tr("tr_who_ph"))}">
-        <datalist id="tr-namen">${namen.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>`),
+      wieVeld({ label: tr("tr_who_name"), name: "person", value: a.person, max: 60, placeholder: tr("tr_who_ph") }),
     onSubmit: (f) => {
       const wie = String(f.person || "").trim();
       if (briefNorm(wie) === briefNorm(a.person || "")) return;
@@ -12716,6 +12730,7 @@ function trWhoDialog(t, a) {
       toast(wie ? tr("tr_who_set", wie) : tr("tr_who_me"));
     },
   });
+  wieKoppel(dlg, "person", { hier, eerder, eersteKlaar: true });
 }
 
 /* ---- een verslag zelf toevoegen -------------------------------------------
@@ -14657,7 +14672,7 @@ function wcWachtDialog(t) {
   if (!t) return;
   openDialog({
     title: tr("wc_wait_t"), desc: t.title, submit: tr("save"),
-    body: field(tr("dl_whowhat"), `<input class="inp" name="wie" required maxlength="120" value="${esc(t.waitingOn || "")}">`),
+    body: wieVeld({ label: tr("dl_whowhat"), name: "wie", value: t.waitingOn, max: 120, required: true }),
     onSubmit: (f) => {
       const wie = String(f.wie || "").trim();
       if (!wie) return false;
@@ -14665,6 +14680,7 @@ function wcWachtDialog(t) {
       save(); render(); toast(tr("wc_wait_set", wie));
     },
   });
+  wieKoppel(dlg, "wie", { hier: wieBijTaak(t) });
 }
 
 /* ---- stap 3: wachten op anderen ---- */
@@ -21828,7 +21844,7 @@ function taskDialog(task, defaults = {}) {
         ${field(tr("sp_one"), `<select class="inp" name="subId">${subOptions(t.subId, t.projectId)}</select>`)}
         ${field(tr("th_goal"), `<select class="inp" name="goalId">${goalOptions(t.goalId)}</select>`)}
         ${field(tr("dl_energy"), `<select class="inp" name="energy">${opts([["deep", "Deep work"], ["shallow", "Shallow"]], t.energy)}</select>`)}
-        ${field(tr("dl_waiting"), `<input class="inp" name="waitingOn" value="${esc(t.waitingOn || "")}" placeholder="Who or what">`)}
+        ${wieVeld({ label: tr("dl_waiting"), name: "waitingOn", value: t.waitingOn, placeholder: tr("dl_whowhat"), hint: false })}
         ${field(tr("ap_task_field"), `<select class="inp" name="meetingId" ${apKeuze.n ? "" : "disabled"}>
           <option value="">${esc(tr("ap_task_none"))}</option>${apKeuze.html}</select>`)}
         ${field(tr("rp_field"), `<select class="inp" name="repeat">${opts(REPEATS, t.repeat || "")}</select>`)}
@@ -21894,6 +21910,7 @@ function taskDialog(task, defaults = {}) {
   subVeldenKoppel(dlg);
   if (!task) doelVolgtProject(dlg);
   taakPaneelKoppel(dlg, task);
+  wieKoppel(dlg, "waitingOn", { hier: task ? wieBijTaak(task) : [] });
 }
 
 function projectDialog(project, defaults) {
@@ -22029,7 +22046,7 @@ function dnBron() {
 }
 /* Elk getypt woord moet het begin zijn van een woord in de naam, of het
    geheel het begin van het adres. "sa vr" vindt Sam de Vries. */
-function dnZoek(bron, tekst, al) {
+function dnZoek(bron, tekst, al, max = 8) {
   const q = ppNorm(tekst);
   if (!q) return [];
   const woorden = q.split(/\s+/).filter(Boolean);
@@ -22040,11 +22057,11 @@ function dnZoek(bron, tekst, al) {
     const naam = woorden.every((w) => delen.some((d) => d.startsWith(w)));
     const adres = x.email.startsWith(ruw);
     if (!naam && !adres) return null;
-    const score = (x.norm.startsWith(q) ? 40 : 0) + (naam ? 20 : 0) + Math.min(x.keer, 30);
+    const score = (x.norm.startsWith(q) ? 40 : 0) + (naam ? 20 : 0) + Math.min(x.keer, 30) + (x.hier ? 35 : 0);
     return { x, score };
   }).filter(Boolean)
     .sort((a, b) => b.score - a.score || a.x.name.localeCompare(b.x.name))
-    .slice(0, 8).map((r) => r.x);
+    .slice(0, max).map((r) => r.x);
 }
 
 /* Het veld in het afsprakenvenster. Geen <label> eromheen: een klik op een
@@ -22186,6 +22203,125 @@ function dnKoppel(vorm) {
     if (inv.value) toon();
   });
   teken();
+}
+
+/* ---- één persoon kiezen --------------------------------------------------
+   Voor een actie of taak die bij een ander ligt: hetzelfde zoeken als bij
+   deelnemers, maar met één naam als uitkomst. Het blijft een gewoon tekstveld:
+   wat je typt wordt bewaard, ook als het niet in de lijst staat ("de
+   leverancier"). Geen <label> eromheen, om dezelfde reden als bij dnVeld. */
+function wieVeld({ label, name, value, placeholder = "", max = 0, required = false, hint = true }) {
+  const n = colLijst().length, id = `wie-${name}`;
+  return `<div class="field"><span class="lbl" id="${id}-lbl">${esc(label)}</span>
+    <div class="wie" data-wie="${name}">
+      <input class="inp" name="${name}" value="${esc(value || "")}" placeholder="${esc(placeholder)}"
+        ${max ? `maxlength="${max}"` : ""} ${required ? "required" : ""} autocomplete="off" spellcheck="false"
+        role="combobox" aria-labelledby="${id}-lbl" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-lijst">
+      <button type="button" class="wie-open" tabindex="-1" aria-label="${esc(tr("wie_open"))}">${ico("chevdown", "", 14)}</button>
+      <ul class="dn-lijst wie-lijst" id="${id}-lijst" role="listbox" aria-labelledby="${id}-lbl" popover="manual" hidden></ul>
+    </div>
+    ${hint ? `<span class="xs mut">${esc(n ? tr("wie_hint_n", n) : tr("wie_hint"))}</span>` : ""}</div>`;
+}
+/* De mensen van het overleg waar een taak uit kwam. */
+function wieBijTaak(t) {
+  const m = wcTaakOverleg(t);
+  return m ? (m.attendees || []).map((x) => ({ name: attName(x), email: attEmail(x) })) : [];
+}
+/* Agenda en collegalijst, plus namen zonder adres: uit dit overleg en uit
+   eerdere verslagen. Wie bij dit overleg zat, staat bovenaan. */
+function wieBron(hier, eerder) {
+  const bron = dnBron().map((x) => { const name = ppMooi(x.name); return { ...x, name, norm: ppNorm(name) }; });
+  const opMail = new Map(bron.map((x) => [x.email, x])), opNaam = new Map(bron.map((x) => [x.norm, x]));
+  const erbij = (naam, mail, isHier) => {
+    const name = ppMooi(naam), norm = ppNorm(name), email = String(mail || "").toLowerCase();
+    if (!norm) return;
+    let x = (email && opMail.get(email)) || opNaam.get(norm);
+    if (!x) {
+      x = { name, email, sub: "", keer: 0, norm };
+      bron.push(x); opNaam.set(norm, x);
+      if (email) opMail.set(email, x);
+    }
+    if (isHier) x.hier = true;
+  };
+  hier.forEach((a) => erbij(a.name, a.email, true));
+  eerder.forEach((n) => erbij(n, "", false));
+  return bron.sort((a, b) => Boolean(b.hier) - Boolean(a.hier) || a.name.localeCompare(b.name, "nl"));
+}
+/* `eersteKlaar`: Enter neemt meteen de eerste treffer. Uit bij velden waar ook
+   iets anders dan een naam in mag, anders wordt "akkoord" een collega. */
+function wieKoppel(vorm, name, { hier = [], eerder = [], eersteKlaar = false } = {}) {
+  const wrap = vorm.querySelector(`[data-wie="${name}"]`);
+  if (!wrap) return;
+  const inv = wrap.querySelector("input"), ul = wrap.querySelector("ul"), knop = wrap.querySelector("button");
+  let bron = null, rij = [], actief = -1;
+
+  const dicht = () => {
+    if (ul.hidden) return;
+    if (ul.hidePopover && ul.matches(":popover-open")) ul.hidePopover();
+    ul.hidden = true; ul.innerHTML = ""; rij = []; actief = -1;
+    inv.setAttribute("aria-expanded", "false"); inv.removeAttribute("aria-activedescendant");
+  };
+  const plaats = () => {
+    const r = inv.getBoundingClientRect(), rand = 8;
+    const onder = window.innerHeight - r.bottom - rand - 4, boven = r.top - rand - 4;
+    const op = onder < 200 && boven > onder;
+    const w = Math.min(Math.max(r.width, 340), window.innerWidth - 2 * rand);
+    ul.style.width = `${w}px`;
+    ul.style.left = `${Math.max(rand, Math.min(r.left, window.innerWidth - rand - w))}px`;
+    ul.style.maxHeight = `${Math.min(280, op ? boven : onder)}px`;
+    ul.style.top = op ? "auto" : `${r.bottom + 4}px`;
+    ul.style.bottom = op ? `${window.innerHeight - r.top + 4}px` : "auto";
+  };
+  const wijs = (i) => {
+    actief = i < 0 ? -1 : i % rij.length;
+    [...ul.children].forEach((li, k) => li.setAttribute("aria-selected", String(k === actief)));
+    if (actief < 0) { inv.removeAttribute("aria-activedescendant"); return; }
+    inv.setAttribute("aria-activedescendant", ul.children[actief].id);
+    ul.children[actief].scrollIntoView({ block: "nearest" });
+  };
+  const toon = (alles) => {
+    bron = bron || wieBron(hier, eerder);
+    const tekst = inv.value.trim();
+    const zoek = !alles && Boolean(tekst);
+    rij = zoek ? dnZoek(bron, tekst, new Set(), 50) : bron.slice();
+    if (zoek && !rij.some((x) => x.norm === ppNorm(tekst))) rij.push({ name: tekst, vrij: true });
+    if (!rij.length) { dicht(); return; }
+    ul.innerHTML = rij.map((x, i) => `<li class="dn-opt" role="option" id="wie-${name}-o${i}" data-i="${i}" aria-selected="false">
+      <span class="dn-n">${esc(x.vrij ? tr("wie_anders", x.name) : x.name)}</span>${
+        x.email ? `<span class="dn-m">${esc(x.email)}</span>` : ""}<span class="dn-s">${
+        esc(x.vrij ? tr("wie_anders_s") : x.hier ? tr("wie_hier") : x.sub || "")}</span></li>`).join("");
+    ul.hidden = false;
+    if (ul.showPopover && !ul.matches(":popover-open")) ul.showPopover();
+    plaats();
+    ul.scrollTop = 0;
+    inv.setAttribute("aria-expanded", "true");
+    wijs(zoek && eersteKlaar ? 0 : -1);
+  };
+  const kies = (x) => { inv.value = x.name; dicht(); inv.focus(); };
+  const allesOpen = () => { inv.focus(); inv.select(); toon(true); };
+
+  inv.addEventListener("input", () => toon(false));
+  // Een klik toont iedereen, met wat er stond geselecteerd: typen vervangt het.
+  inv.addEventListener("click", () => { if (ul.hidden) allesOpen(); });
+  knop.addEventListener("mousedown", (e) => e.preventDefault());
+  knop.addEventListener("click", () => { if (ul.hidden) allesOpen(); else dicht(); });
+  inv.addEventListener("keydown", (e) => {
+    const open = !ul.hidden;
+    if (e.key === "ArrowDown") { e.preventDefault(); if (open) wijs(actief + 1); else toon(true); }
+    else if (e.key === "ArrowUp" && open) { e.preventDefault(); wijs(actief > 0 ? actief - 1 : rij.length - 1); }
+    else if (e.key === "Enter" && open && actief >= 0) { e.preventDefault(); kies(rij[actief]); }
+    else if (e.key === "Escape" && open) { e.preventDefault(); e.stopPropagation(); dicht(); }
+  });
+  inv.addEventListener("blur", dicht);
+  // mousedown, zodat het veld de focus houdt en de lijst niet eerst dichtklapt.
+  ul.addEventListener("mousedown", (e) => e.preventDefault());
+  ul.addEventListener("click", (e) => {
+    const li = e.target.closest(".dn-opt");
+    if (li) kies(rij[Number(li.dataset.i)]);
+  });
+  // De lijst staat los van het venster en schuift dus niet mee.
+  const lijf = wrap.closest(".dlg-b");
+  if (lijf) lijf.addEventListener("scroll", dicht, { passive: true });
 }
 
 function meetingRepeat(m, rep, tot) {
