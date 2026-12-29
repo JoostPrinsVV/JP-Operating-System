@@ -2814,7 +2814,7 @@ dialog.paneel::backdrop{background:rgba(16,29,79,.3);backdrop-filter:none}
 <script>
 /* ============================================================================
    My Intelligent Workspace - standalone build
-   No server, no build step, no network. State lives in localStorage; the
+   No server, no build step, no network. State lives in this browser; the
    priority scorer and goal-progress maths are ports of the ones in
    src/lib/priority.ts and supabase/migrations/0003_functions.sql.
    ========================================================================== */
@@ -4842,8 +4842,8 @@ const STR = {
   b_contains:["A backup holds everything: all tabs, your settings, the layout of your dashboard, your language and theme. Restoring it puts the workspace back exactly as it was.",
               "Een back-up bevat alles: alle tabbladen, je instellingen, de indeling van je dashboard, je taal en je thema. Terugzetten herstelt de werkruimte precies zoals hij was."],
   bk_title:["Automatic backup to a folder","Automatische back-up naar een map"],
-  bk_none_d:["Point at a folder in OneDrive and the app writes a copy of your workspace there at the end of every working day. From then on it is part of Microsoft's backup, instead of living only in this browser.",
-             "Wijs een map in OneDrive aan, dan zet de app daar aan het eind van elke werkdag een kopie van je werkruimte neer. Vanaf dat moment valt hij onder de back-up van Microsoft, in plaats van alleen in deze browser te staan."],
+  bk_none_d:["Point at a folder in OneDrive and the app writes a copy of your workspace there after every change, and a daily copy at the end of the working day. From then on it is part of Microsoft's backup, instead of living only in this browser.",
+             "Wijs een map in OneDrive aan, dan zet de app daar na elke wijziging een kopie van je werkruimte neer, en aan het eind van de werkdag een dagkopie. Vanaf dat moment valt hij onder de back-up van Microsoft, in plaats van alleen in deze browser te staan."],
   bk_link:["Choose a folder","Map kiezen"],
   bk_forget:["Forget","Vergeten"],
   bk_forgotten:["The backup folder has been released","De back-upmap is losgelaten"],
@@ -4858,10 +4858,10 @@ const STR = {
   bk_off:["Automatic backup is off","Automatische back-up staat uit"],
   bk_on_date:["Last written on {0}","Laatst weggeschreven op {0}"],
   bk_never_auto:["Not written automatically yet","Nog niet automatisch weggeschreven"],
-  bk_auto:["Write a copy at {0}:00, at the end of the working day",
-           "Elke dag om {0}:00 een kopie wegschrijven, aan het eind van de werkdag"],
-  bk_auto_d:["One copy a day, the last {0} are kept. Was the laptop already closed at that time? Then it happens the next time you open the app.",
-             "Eén kopie per dag, de laatste {0} blijven bewaard. Was de laptop op dat moment al dicht, dan gebeurt het bij het eerstvolgende openen."],
+  bk_auto:["Write copies automatically: after each change, and a daily copy at {0}:00",
+           "Automatisch kopieën wegschrijven: na elke wijziging, en om {0}:00 een dagkopie"],
+  bk_auto_d:["The current copy follows within a minute of a change. In addition one copy a day, the last {0} are kept. Was the laptop already closed at that time? Then it happens the next time you open the app.",
+             "De actuele kopie volgt binnen een minuut na een wijziging. Daarnaast één kopie per dag, waarvan de laatste {0} bewaard blijven. Was de laptop op dat moment al dicht, dan gebeurt het bij het eerstvolgende openen."],
 
   /* AI tips */
   nav_tips:["AI tips","AI-tips"],
@@ -5153,6 +5153,62 @@ const STR = {
             "Andere apps op dit adres gebruiken {0} van de ongeveer 5 miljoen tekens."],
   nb_backup:["Download backup","Back-up downloaden"], nb_opnieuw:["Try again","Opnieuw proberen"],
   nb_ok:["Saved","Opgeslagen"],
+  /* mail met een vlag */
+  sy_mv:["{0} flagged emails on your task list","{0} mails met een vlag op je takenlijst"], sy_mv_1:["1 flagged email on your task list","1 mail met een vlag op je takenlijst"],
+  mv_nosubject:["Email without a subject","Mail zonder onderwerp"], mv_mail:["Email","Mail"], mv_open:["Open the email in Outlook","De mail openen in Outlook"],
+  mv_van:["Open email from {0}","Mail van {0} openen"], mv_u:["Flagged emails","Mails met een vlag"],
+  mv_oud:["{0} older emails already had a flag in Outlook. Put them on your task list too?","{0} oudere mails hadden al een vlag in Outlook. Ook op je takenlijst zetten?"],
+  mv_oud_1:["1 older email already had a flag in Outlook. Put it on your task list too?","1 oudere mail had al een vlag in Outlook. Ook op je takenlijst zetten?"],
+  mv_oud_ja:["Add to list","Op de lijst"], mv_oud_nee:["No","Niet nodig"], mv_oud_weg:["Older flags stay off your list","Oudere vlaggen blijven van je lijst"],
+  /* mail na een overleg */
+  nm_btn:["Generate email","Genereer mail"], nm_btn_bezig:["Writing email…","Mail wordt geschreven…"], nm_btn_klaar:["View email","Mail bekijken"],
+  nm_t:["Email after the meeting","Mail na het overleg"], nm_klaar_t:["Your email is ready","Je mail staat klaar"], nm_maak:["Generate email","Genereer mail"],
+  nm_aan:["Recipients","Ontvangers"], nm_aan_n:["To: {0}","Aan: {0}"], nm_aan_0:["No recipients chosen yet; you add them in Outlook.","Nog geen ontvangers gekozen; die vul je in Outlook in."],
+  nm_geen:["The app knows no attendees with an address for this report.","De app kent bij dit verslag geen deelnemers met een adres."],
+  nm_extern:["External","Extern"], nm_los:["Other addresses","Andere adressen"],
+  nm_extra:["Anything to add? (optional)","Nog iets meegeven? (mag leeg)"],
+  nm_extra_ph:["e.g. keep it short, and ask for a reply before Friday","bijv. houd het kort, en vraag om een reactie vóór vrijdag"],
+  nm_stijl_ja:["Written in your writing style","Wordt geschreven in jouw schrijfstijl"],
+  nm_stijl_nee:["No writing style set yet: the email will be neutral","Nog geen schrijfstijl ingesteld: de mail wordt neutraal"],
+  nm_stijl_btn:["Writing style","Schrijfstijl"], nm_prompt:["Copy as prompt","Kopieer als prompt"],
+  nm_mee:["The report, the names of the recipients and your writing style go to the language model through your “Assistent” flow. Nothing is sent to the recipients.",
+          "Het verslag, de namen van de ontvangers en je schrijfstijl gaan via je stroom “Assistent” naar het taalmodel. Er wordt niets naar de ontvangers gestuurd."],
+  nm_bezig:["Your email is being written. This usually takes a minute or two. You can close this window; the app tells you when it is ready.",
+            "Je mail wordt geschreven. Dat duurt meestal een paar minuten. Je kunt dit venster sluiten; de app meldt het als hij klaar is."],
+  nm_traag:["This takes longer than usual. Check in Power Automate whether the flow “Assistent” is on and ran without errors, and whether OneDrive is running. You can also cancel and use Copy as prompt.",
+            "Dit duurt langer dan normaal. Kijk in Power Automate of de stroom “Assistent” aan staat en zonder fout liep, en of OneDrive draait. Je kunt ook annuleren en Kopieer als prompt gebruiken."],
+  nm_stop:["Cancel request","Verzoek annuleren"], nm_mislukt:["No email came back. Try again, or use Copy as prompt.","Er kwam geen mail terug. Probeer het opnieuw, of gebruik Kopieer als prompt."],
+  nm_binnen:["The email about {0} is ready","De mail over {0} staat klaar"],
+  nm_onderwerp:["Subject","Onderwerp"], nm_onderwerp_std:["Follow-up: {0}","Terugkoppeling {0}"], nm_tekst:["Email","Mail"],
+  nm_outlook:["Open in Outlook","Openen in Outlook"], nm_kopieer:["Copy text","Tekst kopiëren"], nm_opnieuw:["Generate again","Opnieuw genereren"],
+  nm_voorbeeld:["Keep as style example","Bewaar als stijlvoorbeeld"], nm_voorbeeld_ok:["Kept as example","Bewaard als voorbeeld"],
+  nm_check:["Written by a language model from a summary: check names, agreements and dates before you send it.",
+            "Geschreven door een taalmodel op basis van een samenvatting: controleer namen, afspraken en datums voor je verstuurt."],
+  nm_lang:["The email is on your clipboard: paste it in Outlook with Ctrl+V","De mail staat op je klembord: plak hem in Outlook met Ctrl+V"],
+  nm_lang_fout:["The email is too long to pass on and copying did not work. Select the text and copy it yourself.","De mail is te lang om door te geven en kopiëren lukte niet. Selecteer de tekst en kopieer hem zelf."],
+  nm_stijl_t:["Writing style for email","Schrijfstijl voor mail"], nm_stijl_d:["Used when you generate an email after a meeting","Wordt gebruikt als je na een overleg een mail genereert"],
+  nm_stijl_f:["This is how I write","Zo schrijf ik"],
+  nm_stijl_ph:["e.g. Start with “Hi” and the first name. Get to the point straight away. Short sentences.","bijv. Begin met “Hoi” en de voornaam. Meteen de kern. Korte zinnen. Sluit af met “Groet,”."],
+  nm_stijl_hulp:["Let Copilot describe your style","Laat Copilot je stijl beschrijven"],
+  nm_stijl_hulp_d:["Paste this into Microsoft 365 Copilot. It looks at your own sent mail; the app does not read it. Check the answer and paste it into the field above.",
+                   "Plak dit in Microsoft 365 Copilot. Die kijkt in je eigen verzonden mail; de app leest die hiervoor niet. Controleer het antwoord en plak het in het veld hierboven."],
+  nm_stijl_v:["Example emails of yours (optional)","Voorbeelden van je eigen mails (mag leeg)"],
+  nm_stijl_v_ph:["Paste an email you are happy with. Put --- on its own line between two examples.","Plak een mail waar je tevreden over bent. Zet --- op een eigen regel tussen twee voorbeelden."],
+  nm_stijl_v_d:["At most {0}. They are stored in the app and its backups and go to the language model each time, so take out names and client details.",
+                "Hooguit {0}. Ze staan in de app en de back-ups en gaan elke keer mee naar het taalmodel, dus haal namen en klantgegevens eruit."],
+  nm_stijl_ok:["Writing style saved","Schrijfstijl opgeslagen"], nm_stijl_met:["Description filled in","Beschrijving ingevuld"], nm_stijl_zonder:["No description","Geen beschrijving"],
+  nm_stijl_stand:["{0}, {1} example(s).","{0}, {1} voorbeeld(en)."],
+  nm_stijl_leeg:["Nothing set yet. Describe how you write, or let Copilot do it, and add an example or two.","Nog niets ingesteld. Beschrijf hoe je schrijft, of laat Copilot dat doen, en voeg een of twee voorbeelden toe."],
+  op_hersteld:["Your data was recovered from the spare copy in this browser","Je gegevens zijn hersteld uit de reservekopie in deze browser"],
+  op_dicht:["Your data cannot be read right now","Je gegevens zijn nu niet te lezen"],
+  op_dicht_d:["The browser does not give access to its storage. Nothing has been changed or cleared. Close other windows of this app and try again. If it keeps happening, restart the browser. A recent copy is in your backup folder, if you set one.",
+              "De browser geeft geen toegang tot de opslag. Er is niets gewijzigd of gewist. Sluit andere vensters van deze app en probeer het opnieuw. Blijft het zo, start de browser dan opnieuw. In je back-upmap staat een recente kopie, als je die hebt ingesteld."],
+  op_dicht_go:["Try again","Opnieuw proberen"],
+  op_gewoon:["Storage: {0} million characters in this browser, with a spare copy. If it no longer fits, the app moves to larger storage by itself.",
+             "Opslag: {0} miljoen tekens in deze browser, met een reservekopie. Past het niet meer, dan stapt de app vanzelf over op ruimere opslag."],
+  op_ruim:["Storage: {0} million characters, in this browser's large storage.","Opslag: {0} miljoen tekens, in de ruime opslag van deze browser."],
+  bk_live:["Current copy: {0}","Actuele kopie: {0}"], bk_live_0:["Current copy: follows after your next change","Actuele kopie: volgt na je volgende wijziging"],
+  bk_live_fout:["The current copy could not be written. The app keeps trying after each change.","De actuele kopie kon niet worden geschreven. De app probeert het na elke wijziging opnieuw."],
   save_failed:["Could not save — browser storage is full or unavailable.",
                "Kon niet opslaan — de opslag van de browser is vol of niet beschikbaar."],
 
@@ -6516,6 +6572,9 @@ function dbBijwerken(raw, vanaf = DB_BASIS) {
 }
 /* De enige plek die de werkruimte wegschrijft. Geeft een fout door. */
 function dbSchrijf() {
+  liveStraks();
+  if (!RUIM && ruimVlag()) RUIM = true;
+  if (RUIM) { RUIM_VUIL = true; void ruimRonde(); return; }
   try {
     dbBijwerken(localStorage.getItem(DB_KEY));
     const json = JSON.stringify(DB);
@@ -6523,9 +6582,135 @@ function dbSchrijf() {
     // Teruglezen: "bewaard" betekent dat het er staat, niet dat er geen fout kwam.
     if (localStorage.getItem(DB_KEY) !== json) throw new Error("niet teruggelezen");
     DB_BASIS = json;
-  } catch (e) { bewaarMelding(true); throw e; }
+  } catch (e) {
+    // Past het hier niet meer, dan verhuist de werkruimte naar de ruime opslag.
+    if (RUIM_KAN) { RUIM = true; RUIM_LS_BASIS = DB_BASIS; RUIM_VUIL = true; void ruimRonde(); return; }
+    bewaarMelding(true); throw e;
+  }
   bewaarMelding(false);
+  spiegelStraks();
 }
+
+/* ---- de ruime opslag -------------------------------------------------------
+   localStorage is direct en eenvoudig, maar klein: ruim 5 miljoen tekens, samen
+   met de andere apps op dit adres. IndexedDB is honderden keren ruimer. Daarom
+   staat de werkruimte op twee plekken:
+
+   - Zolang het past, is localStorage de waarheid. Een paar tellen na elke
+     wijziging gaat er een kopie naar IndexedDB (de spiegel). Raakt de eerste
+     leeg of beschadigd, dan opent de app met die kopie.
+   - Past het niet meer, dan wordt IndexedDB de waarheid (RUIM) en gaat de kopie
+     in localStorage weg. Dat merk je niet, en het gaat niet meer terug.
+
+   `ruim` in het record zegt welke van de twee geldt; de vlag in localStorage
+   zegt hetzelfde tegen andere vensters. Een spiegel mag nooit als wijziging van
+   een ander venster worden gelezen: die kan ouder zijn dan wat hier staat.
+
+   Lezen, samenvoegen en schrijven gebeurt in één transactie. Twee vensters
+   kunnen daardoor niet tussen elkaars lezen en schrijven komen. */
+const RUIM_DB = "joost-os-data", RUIM_STORE = "werkruimte", RUIM_NU = "nu";
+const RUIM_VLAG = KEY + ":ruim", RUIM_KAN = typeof indexedDB !== "undefined";
+const RUIM_BC = typeof BroadcastChannel === "function" ? new BroadcastChannel(RUIM_DB) : null;
+let RUIM = false, RUIM_VUIL = false, RUIM_LEES = false, RUIM_BEZIG = false, RUIM_LS_BASIS = "";
+let RUIM_OPNIEUW = 0, SPIEGEL_T = 0;
+const ruimVlag = () => { try { return localStorage.getItem(RUIM_VLAG) === "1"; } catch (e) { return false; } };
+
+function ruimOpen() {
+  return new Promise((res, rej) => {
+    // Blijft openen hangen, dan is een fout beter dan een leeg scherm.
+    const t = setTimeout(() => rej(new Error("opslag reageert niet")), 8000);
+    const r = indexedDB.open(RUIM_DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(RUIM_STORE);
+    r.onsuccess = () => { clearTimeout(t); res(r.result); };
+    r.onerror = () => { clearTimeout(t); rej(r.error); };
+  });
+}
+/* Eén transactie: `doe` krijgt wat er staat en geeft terug wat er moet komen
+   te staan, of niets. Klaar is pas klaar als de hele transactie is afgerond. */
+async function ruimWissel(schrijven, doe) {
+  const db = await ruimOpen();
+  try {
+    return await new Promise((res, rej) => {
+      const t = db.transaction(RUIM_STORE, schrijven ? "readwrite" : "readonly");
+      const st = t.objectStore(RUIM_STORE), q = st.get(RUIM_NU);
+      let rec = null;
+      q.onsuccess = () => {
+        rec = q.result || null;
+        try { const nieuw = doe(rec); if (schrijven && nieuw) st.put(nieuw, RUIM_NU); }
+        catch (e) { rej(e); t.abort(); }
+      };
+      t.oncomplete = () => res(rec);
+      t.onerror = t.onabort = () => rej(t.error || new Error("opslaan afgebroken"));
+    });
+  } finally { db.close(); }
+}
+
+/* Schrijven en bijlezen gaan om de beurt. Komt er tijdens een ronde iets bij,
+   dan volgt er meteen nog een. */
+async function ruimRonde() {
+  if (RUIM_BEZIG || !DB) return;
+  RUIM_BEZIG = true;
+  clearTimeout(RUIM_OPNIEUW);
+  let anders = false;
+  try {
+    while (RUIM_VUIL || RUIM_LEES) {
+      const schrijven = RUIM_VUIL;
+      RUIM_VUIL = false; RUIM_LEES = false;
+      let json = "";
+      try {
+        await ruimWissel(schrijven, (rec) => {
+          if (rec && rec.ruim && rec.json !== DB_BASIS && dbBijwerken(rec.json)) anders = true;
+          if (!schrijven) return null;
+          json = JSON.stringify(DB);
+          return { json, ruim: true, at: new Date().toISOString() };
+        });
+      } catch (e) { if (schrijven) RUIM_VUIL = true; else RUIM_LEES = true; throw e; }
+      if (!schrijven) continue;
+      DB_BASIS = json;
+      if (ruimOver()) anders = true;
+      if (RUIM_BC) RUIM_BC.postMessage(1);
+      bewaarMelding(false);
+    }
+  } catch (e) {
+    bewaarMelding(true);
+    RUIM_OPNIEUW = setTimeout(() => void ruimRonde(), 15000);
+  } finally { RUIM_BEZIG = false; }
+  if (anders) try { if (!agendaNietStoren()) render(); } catch (e) { /* bij de volgende keer tekenen */ }
+}
+/* Na de eerste geslaagde ronde: de kopie in localStorage opruimen. Schreef een
+   ander venster daar nog iets in, dan gaat dat eerst mee. Pas als de kopie weg
+   is, is er zeker ruimte voor de vlag. */
+function ruimOver() {
+  let mee = false;
+  try {
+    if (ruimVlag()) return false;
+    const ls = localStorage.getItem(DB_KEY), basis = DB_BASIS;
+    if (ls && RUIM_LS_BASIS && ls !== RUIM_LS_BASIS && dbBijwerken(ls, RUIM_LS_BASIS)) { mee = true; RUIM_VUIL = true; }
+    DB_BASIS = basis;
+    localStorage.removeItem(DB_KEY);
+    localStorage.setItem(RUIM_VLAG, "1");
+    localStorage.setItem(KEY + ":ids", JSON.stringify([...dbMerken(DB)]));
+  } catch (e) { /* de ruime opslag klopt al; de vlag is alleen voor andere vensters */ }
+  return mee;
+}
+function spiegelStraks() {
+  if (!RUIM_KAN || SPIEGEL_T) return;
+  SPIEGEL_T = setTimeout(() => { SPIEGEL_T = 0; void spiegel(); }, 2000);
+}
+async function spiegel() {
+  if (RUIM) return;
+  try {
+    await ruimWissel(true, (rec) => {
+      const json = localStorage.getItem(DB_KEY);
+      if (!json || (rec && (rec.ruim || rec.json === json))) return null;
+      return { json, ruim: false, at: new Date().toISOString() };
+    });
+  } catch (e) { /* een reservekopie; de volgende wijziging probeert het opnieuw */ }
+}
+if (RUIM_BC) RUIM_BC.onmessage = () => { if (!DB) return; RUIM = true; RUIM_LEES = true; void ruimRonde(); };
+/* Sluiten terwijl er nog iets onderweg is, of terwijl opslaan mislukt: dan
+   vraagt de browser het eerst. */
+window.addEventListener("beforeunload", (e) => { if (RUIM && (RUIM_VUIL || RUIM_BEZIG)) e.preventDefault(); });
 
 /* Lukt opslaan niet, dan blijft dat in beeld staan tot het weer lukt. Een
    melding van een paar tellen mis je, en dan werk je door in een app die bij
@@ -6592,7 +6777,7 @@ function dbErbij(ons, hun, bekend) {
   });
 }
 /* Leest wat er onder de oude naam staat en ruimt dat op. */
-function dbOudVenster(raw) {
+function dbOudVenster(raw, sleutel = KEY) {
   if (!raw || !DB) return false;
   let hun, bekend;
   try { hun = JSON.parse(raw); bekend = new Set(JSON.parse(localStorage.getItem(KEY + ":ids") || "null") || dbMerken(hun)); }
@@ -6600,7 +6785,7 @@ function dbOudVenster(raw) {
   if (!dbVak(hun) || !Array.isArray(hun.tasks)) return false;
   dbErbij(DB, hun, bekend);
   try {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(sleutel);
     dbSchrijf();
     localStorage.setItem(KEY + ":ids", JSON.stringify([...dbMerken(hun, bekend)]));
   } catch (e) { /* de balk staat er; de volgende keer opnieuw */ }
@@ -6626,6 +6811,9 @@ window.addEventListener("storage", (e) => {
   if (!DB || !e.newValue) return;
   let anders = false;
   if (e.key === KEY) anders = dbOudVenster(e.newValue);
+  else if (e.key === RUIM_VLAG) { RUIM = true; RUIM_LEES = true; void ruimRonde(); return; }
+  // Een venster van vóór de ruime opslag schrijft nog onder de gewone naam.
+  else if (e.key === DB_KEY && RUIM) anders = ruimVlag() && dbOudVenster(e.newValue, DB_KEY);
   else if (e.key === DB_KEY) {
     /* Sloegen twee vensters op hetzelfde moment op, dan kende het andere onze
        laatste wijziging nog niet (oldValue is dan niet wat wij als laatste
@@ -6654,27 +6842,62 @@ function versieTik() {
   const getypt = [...document.querySelectorAll("textarea, input:not([type=checkbox]):not([type=radio])")]
     .some((x) => x.value !== x.defaultValue);
   if (getypt || agendaNietStoren() || AG_LEEST || document.getElementById("niet-bewaard")) return;
-  try { if (localStorage.getItem(DB_KEY) !== JSON.stringify(DB)) return; } catch (e) { return; }
+  if (RUIM_VUIL || RUIM_BEZIG) return;
+  try { if ((RUIM ? DB_BASIS : localStorage.getItem(DB_KEY)) !== JSON.stringify(DB)) return; } catch (e) { return; }
   location.reload();
 }
 
-function load() {
+/* Geeft false terug als er gegevens zijn die nu niet te lezen zijn. Dan mag de
+   app niet verder: leeg beginnen zou ze overschrijven. */
+async function load() {
+  let rec = null;
+  if (RUIM_KAN) {
+    try { rec = await ruimWissel(false, () => null); }
+    catch (e) { if (ruimVlag()) return false; }
+  }
+  const lees = (raw) => {
+    try { const x = JSON.parse(raw); return dbVak(x) && Array.isArray(x.tasks) ? x : null; } catch (e) { return null; }
+  };
+  /* Gaat het bijwerken van een oude werkruimte mis, dan blijft staan wat er
+     staat. Vroeger begon de app dan leeg. */
+  const bijwerken = () => { try { migrate(); } catch (e) { console.error(e); } };
+
+  if (ruimVlag() || (rec && rec.ruim)) {
+    const db = rec && lees(rec.json);
+    if (!db) return false;
+    DB = db; DB_BASIS = rec.json; RUIM = true;
+    try {
+      const los = [KEY, DB_KEY].map((k) => [k, localStorage.getItem(k)]);
+      if (ruimVlag()) los.forEach(([k, raw]) => { if (raw) dbOudVenster(raw, k); });
+      else { localStorage.removeItem(DB_KEY); localStorage.setItem(RUIM_VLAG, "1"); }
+    } catch (e) { /* geblokkeerd: de ruime opslag is genoeg */ }
+    bijwerken(); return true;
+  }
   try {
     const oud = localStorage.getItem(KEY);
     if (!localStorage.getItem(DB_KEY) && oud) dbVerhuis(oud);
-    const raw = localStorage.getItem(DB_KEY) || oud;
-    if (raw) {
-      DB = JSON.parse(raw); DB_BASIS = raw;
+    const raw = localStorage.getItem(DB_KEY) || oud, db = raw && lees(raw);
+    if (db) {
+      DB = db; DB_BASIS = raw;
       if (oud && oud !== raw) dbOudVenster(oud);
-      migrate(); return;
+      bijwerken(); spiegelStraks(); return true;
     }
-  } catch (e) { /* private mode or blocked storage - fall through to seed */ }
+  } catch (e) { /* private mode or blocked storage */ }
+  // Leeg of beschadigd, maar er is een spiegel: daarmee verder.
+  const spiegelbeeld = rec && lees(rec.json);
+  if (spiegelbeeld) {
+    DB = spiegelbeeld; DB_BASIS = rec.json;
+    bijwerken(); save();
+    setTimeout(() => toast(tr("op_hersteld")), 400);
+    return true;
+  }
   DB = seed();
   /* A new workspace runs the same backfills as a saved one. Without this,
      anything added to migrate() but forgotten in seed() is missing on a fresh
      install only - which is the one case that is easiest not to notice. */
   migrate();
   save();
+  return true;
 }
 /* Backfills anything a workspace saved by an earlier build is missing, so an
    existing browser picks up new modules without losing its data. */
@@ -8613,7 +8836,7 @@ function viewTasks() {
        looking at when you decide the examples have served their purpose. */
     `${cleanupOptions().some((o) => !o.mine) ? `<button class="btn sm ghost" data-act="cleanup">${ico("trash")} ${esc(tr("w_open"))}</button>` : ""}
      <button class="btn sm" data-act="new-task">${ico("plus")} ${esc(tr("new_task"))}</button>`) +
-  taskSummary() +
+  vlagOudKaart() + taskSummary() +
   `<div class="row wrap" style="gap:8px;margin-bottom:14px">
     <div class="seg">${seg("list", esc(tr("v_list")))}${seg("board", esc(tr("v_board")))}${seg("table", esc(tr("v_table")))}${seg("calendar", esc(tr("v_calendar")))}</div>
     <input class="inp" id="f-q" placeholder="${esc(tr("t_search"))}" value="${esc(f.q)}"
@@ -8792,6 +9015,7 @@ function taskRow(t, opts = {}) {
       return `<span>${esc(tr("wd_title"))} ${komend.slice(0, 4).map(dag).join(", ")}${
         komend.length > 4 ? ` +${komend.length - 4}` : ""}</span>`;
     })(),
+    taakMailKnop(t, "tl-blok", t.mail ? t.mail.van || tr("mv_mail") : ""),
     t.energy === "deep" ? esc(tr("deep")) : "",
     apm ? `<span title="${esc(tr("ap_task_on", mtgKort(apm)))}">${ico("meetings", "", 11)} ${esc(fmtDate(String(apm.startsAt).slice(0, 10)))}</span>` : "",
     repeatTag(t, true),
@@ -12389,6 +12613,7 @@ function transcriptCard(m) {
      <div class="row wrap" style="gap:8px;margin-top:${kort ? "11px" : "0"}">
        <button class="btn sm outline" data-act="tr-open" data-id="${t.id}">
          ${ico("mic", "", 13)} ${esc(tr("tr_card_open"))}</button>
+       ${nmKnop(t, "btn sm outline")}
        ${url ? `<a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
          ${ico("video", "", 13)} ${esc(t.link ? tr("tr_open_transcript") : tr("tr_open_chat"))}</a>` : ""}
      </div>`,
@@ -12561,7 +12786,7 @@ function trKnoppen(t, cls, clsGhost) {
   /* Het origineel staat in Teams: opname, samenvatting en de volledige
      transcriptie zitten bij elkaar in de vergaderchat. Levert Copilot zelf een
      link mee, dan wint die - die wijst preciezer. */
-  return `${url ? `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
+  return `${nmKnop(t, cls)}${url ? `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
       ${ico("video", "", 13)} ${esc(t.link ? tr("tr_open_transcript") : tr("tr_open_chat"))}</a>` : ""}
     ${kiesbaar ? `<button class="${clsGhost}" data-act="tr-link" data-id="${t.id}">
       ${ico("meetings", "", 13)} ${esc(m ? tr("tr_relink") : tr("tr_link"))}</button>` : ""}`;
@@ -12598,6 +12823,305 @@ function trActiesBlok(t) {
       `${t.acties.length === 1 ? tr("tr_card_1") : tr("tr_card_n", t.acties.length)}${
         nogOpen ? ` · ${tr("tr_card_open_n", nogOpen)}` : ""}`)
     : `<p class="xs mut">${esc(tr("tr_no_actions"))}</p>`;
+}
+
+/* ---- mail na een overleg --------------------------------------------------
+   Van een verslag een mail aan de deelnemers, in jouw schrijfstijl. Alleen als
+   je erop klikt, en er wordt niets verstuurd: de app opent een concept in
+   Outlook.
+
+   Het schrijven doet het taalmodel, via de stroom van de assistent. Die geeft
+   door wat er in het verzoek staat (`data` en `ask`) en zet het antwoord onder
+   de naam in `receipt`; er hoeft dus niets aan de stroom te veranderen. Mee
+   gaan het verslag, de ontvangers en je schrijfstijl. Geen mail uit je postbus:
+   de stijl beschrijf je zelf, of laat je door Copilot beschrijven.
+------------------------------------------------------------------------- */
+const NM_STIJL_MAX = 5, NM_TRAAG = 10 * 60000, NM_STOP = 6 * 36e5;
+const nmStijl = () => { const s = DB.profile.mailStijl || {}; return { tekst: s.tekst || "", voorbeelden: s.voorbeelden || [] }; };
+const nmHeeftStijl = () => { const s = nmStijl(); return Boolean(s.tekst || s.voorbeelden.length); };
+const NM_STIJL_PROMPT = [
+  "Bekijk de laatste 50 e-mails die ik zelf heb geschreven (Verzonden items). Sla automatische antwoorden, reacties op uitnodigingen en doorgestuurde mails zonder eigen tekst over.",
+  "",
+  "Beschrijf mijn schrijfstijl zo precies dat iemand anders een mail kan schrijven die klinkt alsof ik hem schreef. Behandel:",
+  "- aanhef en afsluiting, letterlijk, met het verschil tussen collega's en externen",
+  "- je of u, en hoe formeel of los de toon is",
+  "- lengte van zinnen, alinea's en de hele mail",
+  "- hoe ik begin: meteen met de kern, of eerst iets persoonlijks",
+  "- hoe ik acties, vragen en deadlines opschrijf",
+  "- wanneer ik opsommingen, vet of emoji gebruik",
+  "- woorden en wendingen die ik vaak gebruik, en wat ik juist nooit schrijf",
+  "",
+  "Schrijf het als korte instructies in de gebiedende wijs, hooguit 300 woorden. Noem geen namen, klanten of inhoud uit mijn mails.",
+].join("\n");
+const nmVraag = (extra) => [
+  "Schrijf namens de gebruiker één e-mail als opvolging van het overleg onder VERSLAG, aan de mensen onder ONTVANGERS. Dit is een schrijfopdracht: anders dan in je gewone regels hoort er een aanhef en een afsluiting bij. Zet geen codes en geen ACTIE-regels in je antwoord.",
+  "",
+  "- Volg MIJN SCHRIJFSTIJL in toon, aanhef, lengte, opbouw en afsluiting. Dat gaat voor op je eigen gewoonten. Gebruik de voorbeelden alleen voor de stijl en neem er geen inhoud uit over. Staat er geen schrijfstijl, schrijf dan vriendelijk, direct en kort.",
+  "- Noem kort waar het over ging, daarna de besluiten, daarna wie wat doet en wanneer. Laat een onderdeel weg als er niets over in het verslag staat.",
+  "- Verzin niets: geen datums, toezeggingen of namen die er niet staan. Is iets onduidelijk, laat het weg.",
+  "- Schrijf over de gebruiker in de ik-vorm, en noem anderen bij hun naam.",
+  "- Laat weg wat niet voor alle ontvangers bedoeld kan zijn: persoonlijke opmerkingen, oordelen over mensen en interne afwegingen.",
+  "- Schrijf in de taal van het verslag, als gewone tekst zonder opmaaktekens. Opsommingen met een streepje mogen.",
+  ...(extra ? ["", `Extra aanwijzing van de gebruiker, die gaat voor: ${extra}`] : []),
+  "",
+  "Antwoord precies zo, zonder iets ervoor of erna:",
+  "ONDERWERP: <onderwerp van de mail>",
+  "",
+  "<de mail>",
+].join("\n");
+
+/* Wie erbij waren, zonder jezelf en zonder zalen. */
+function nmMensen(t) {
+  const m = trMeeting(t), gezien = new Set();
+  return ((m && m.attendees) || []).map((a) => ({ naam: attName(a), adres: attEmail(a) }))
+    .filter((p) => p.adres && !PP_ZAAL.test(p.naam) && !ppIsMe(p.naam, p.adres) &&
+      !gezien.has(p.adres.toLowerCase()) && gezien.add(p.adres.toLowerCase()));
+}
+function nmGegevens(t, aan) {
+  const p = DB.profile, s = nmStijl(), ik = p.name || "de gebruiker", mensen = nmMensen(t);
+  const naam = (adres) => (mensen.find((x) => x.adres === adres) || {}).naam || adres;
+  const acties = t.acties.map((a) => `- ${isMij(a.person) ? `${ik} (de gebruiker)` : a.person}: ${a.text}${a.doneAt ? " (al gedaan)" : ""}`);
+  return [
+    `Gebruiker: ${ik}${p.role ? ` (${[p.role, p.org].filter(Boolean).join(", ")})` : ""}`,
+    `Vandaag is het ${TODAY()}.`, "",
+    "== MIJN SCHRIJFSTIJL ==", s.tekst || "(niet beschreven)",
+    ...s.voorbeelden.map((v, i) => `\nVoorbeeld ${i + 1}:\n${truncate(v, 2500)}`), "",
+    "== ONTVANGERS ==", ...(aan.length ? aan.map((x) => `- ${naam(x)}`) : ["(nog niet gekozen)"]), "",
+    "== VERSLAG ==", `${t.title} op ${t.day} om ${t.time}`,
+    ...(t.secties.samenvatting ? ["", "Samenvatting:", truncate(t.secties.samenvatting, 14000)] : []),
+    ...(t.secties.besluiten ? ["", "Besluiten:", truncate(t.secties.besluiten, 6000)] : []),
+    ...(acties.length ? ["", "Acties:", ...acties] : []),
+  ].join("\n");
+}
+function nmLees(tekst, t) {
+  let r = String(tekst || "").replace(/\r/g, "").replace(/^\s*```\w*\n?|\n?```\s*$/g, "")
+    .replace(/[ \t]*\[[ATDNLPMK]\d+\]/g, "").replace(/^\s*ACTIE:.*$/gm, "").replace(/\*\*([^*\n]+)\*\*/g, "$1").trim();
+  let onderwerp = "";
+  const k = /^(?:onderwerp|subject)\s*:\s*(.*)$/im.exec(r);
+  // Alleen bovenaan: verderop in de mail is het gewone tekst.
+  if (k && r.slice(0, k.index).split("\n").filter((x) => x.trim()).length <= 1) {
+    onderwerp = k[1].trim(); r = r.slice(k.index + k[0].length);
+  }
+  return { onderwerp: onderwerp || tr("nm_onderwerp_std", t.title), tekst: r.replace(/\n{3,}/g, "\n\n").trim() };
+}
+
+const nmVind = (id) => (DB.transcripts || []).find((t) => t.id === id);
+const nmKan = (t) => t.acties.length > 0 || Object.keys(t.secties || {}).length > 0;
+const nmKnop = (t, cls) => (nmKan(t) ? `<button type="button" class="${cls}" data-act="nm-open" data-id="${t.id}">${ico("send", "", 13)}
+  <span>${esc(tr({ sent: "nm_btn_bezig", done: "nm_btn_klaar" }[(t.mail || {}).status] || "nm_btn"))}</span></button>` : "");
+
+function nmDialog(id) {
+  const t = nmVind(id);
+  if (!t) return;
+  const x = t.mail, desc = `${t.title || tr("tr_untitled")} · ${fmtDate(t.day)}`;
+  if (x && x.status === "done") nmKlaar(t, desc);
+  else if (x && x.status === "sent") nmWacht(t, desc);
+  else nmForm(t, desc);
+  dlg.dataset.nm = id;
+}
+function nmForm(t, desc) {
+  const mensen = nmMensen(t), was = t.mail || {};
+  const los = (was.aan || []).filter((a) => !mensen.some((p) => p.adres === a));
+  openDialog({
+    title: tr("nm_t"), desc, wide: "ruim", submit: tr("nm_maak"),
+    body: `${was.status === "failed" ? `<p class="sm2" style="color:var(--warning);margin-bottom:10px">${esc(tr("nm_mislukt"))}</p>` : ""}
+      <div class="field"><span class="lbl">${esc(tr("nm_aan"))}</span>
+        ${mensen.length ? `<div class="grid" style="gap:3px;max-height:190px;overflow:auto">${mensen.map((p, i) => `<label class="row sm2" style="gap:8px;padding:3px 0">
+          <input type="checkbox" name="p${i}" value="${esc(p.adres)}" ${!was.aan || was.aan.includes(p.adres) ? "checked" : ""}>
+          <span>${esc(p.naam)}</span>${vanBuiten(p.naam) ? `<span class="tchip warn">${esc(tr("nm_extern"))}</span>` : ""}</label>`).join("")}</div>`
+          : `<p class="xs mut">${esc(tr("nm_geen"))}</p>`}</div>
+      ${field(tr("nm_los"), `<input class="inp" name="los" value="${esc(los.join("; "))}" placeholder="naam@bedrijf.nl">`)}
+      ${field(tr("nm_extra"), `<textarea class="inp" name="extra" rows="2" placeholder="${esc(tr("nm_extra_ph"))}">${esc(was.extra || "")}</textarea>`)}
+      <div class="row wrap" style="gap:6px 10px;margin-top:4px">
+        <span class="xs" style="flex:1;min-width:190px;color:${nmHeeftStijl() ? "var(--success)" : "var(--warning)"}">${esc(tr(nmHeeftStijl() ? "nm_stijl_ja" : "nm_stijl_nee"))}</span>
+        <button type="button" class="btn sm ghost" data-act="nm-stijl" data-id="${t.id}">${ico("pencil", "", 12)} ${esc(tr("nm_stijl_btn"))}</button>
+        <button type="button" class="btn sm ghost" data-act="nm-prompt" data-id="${t.id}">${ico("copy", "", 12)} ${esc(tr("nm_prompt"))}</button></div>
+      <p class="xs mut" style="margin-top:8px;line-height:1.5">${esc(tr("nm_mee"))}</p>`,
+    onSubmit: (f) => { void nmStel(t, nmUitForm(f)); return false; },
+  });
+}
+function nmUitForm(f) {
+  const aan = Object.keys(f).filter((k) => /^p\d+$/.test(k)).map((k) => f[k]);
+  String(f.los || "").split(/[;,\s]+/).filter((a) => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(a))
+    .forEach((a) => { if (!aan.includes(a)) aan.push(a); });
+  return { aan, extra: String(f.extra || "").trim() };
+}
+let NM_STUURT = false;
+async function nmStel(t, { aan, extra }) {
+  if (NM_STUURT) return;
+  NM_STUURT = true;
+  try {
+    const map = await agendaSubmap(VR_MAP, true);
+    if (typeof map === "string") { toast(tr(`vr_err_${map}`)); return; }
+    const mid = uid();
+    const x = { status: "sent", at: new Date().toISOString(), file: `vraag-mail-${mid}.json`,
+      receipt: `assistent-mail-${mid}.txt`, aan, extra };
+    const w = await (await map.getFileHandle(x.file, { create: true })).createWritable();
+    await w.write(JSON.stringify({ version: 2, id: mid, receipt: x.receipt, askedAt: x.at,
+      question: "Mail na een overleg", ask: nmVraag(extra), data: nmGegevens(t, aan) }, null, 2));
+    await w.close();
+    t.mail = x;
+    save(); render(); nmDialog(t.id); nmStart();
+  } catch (e) { toast(tr("vr_err_failed")); }
+  finally { NM_STUURT = false; }
+}
+function nmWacht(t, desc) {
+  const traag = Date.now() - Date.parse(t.mail.at) > NM_TRAAG;
+  openDialog({
+    title: tr("nm_t"), desc, submit: tr("close"), cancelLabel: tr("nm_stop"), onSubmit: () => {},
+    body: `<p class="sm2" role="status" style="line-height:1.6">${esc(tr(traag ? "nm_traag" : "nm_bezig"))}</p>`,
+  });
+  $("#dlg-cancel").onclick = () => { nmWeg(t.mail); t.mail = { ...t.mail, status: "new" }; save(); render(); nmDialog(t.id); };
+}
+function nmKlaar(t, desc) {
+  const x = t.mail, namen = nmMensen(t);
+  const naam = (a) => (namen.find((p) => p.adres === a) || {}).naam || a;
+  openDialog({
+    title: tr("nm_klaar_t"), desc, wide: "ruim", submit: tr("nm_outlook"), cancelLabel: tr("close"),
+    body: `<p class="xs mut" style="margin-bottom:8px">${esc(x.aan.length ? tr("nm_aan_n", x.aan.map(naam).join(", ")) : tr("nm_aan_0"))}</p>
+      ${field(tr("nm_onderwerp"), `<input class="inp" name="onderwerp" maxlength="250" value="${esc(x.onderwerp)}">`)}
+      ${field(tr("nm_tekst"), `<textarea class="inp" name="tekst" rows="15" style="line-height:1.55;height:auto">${esc(x.tekst)}</textarea>`)}
+      <div class="row wrap" style="gap:6px">
+        <button type="button" class="btn sm outline" data-act="nm-kopieer" data-id="${t.id}">${ico("copy", "", 12)} ${esc(tr("nm_kopieer"))}</button>
+        <button type="button" class="btn sm ghost" data-act="nm-opnieuw" data-id="${t.id}">${ico("refresh", "", 12)} ${esc(tr("nm_opnieuw"))}</button>
+        <button type="button" class="btn sm ghost" data-act="nm-voorbeeld" data-id="${t.id}">${ico("check", "", 12)} <span>${esc(tr("nm_voorbeeld"))}</span></button></div>
+      <p class="xs mut" style="margin-top:8px;line-height:1.5">${esc(tr("nm_check"))}</p>`,
+    onSubmit: () => { void nmOutlook(t); return false; },
+  });
+  /* Wat je aanpast blijft bewaard, ook als je het venster gewoon sluit. */
+  let straks = 0;
+  $("#dlg-form").addEventListener("input", () => { clearTimeout(straks); straks = setTimeout(() => nmBewaar(t), 500); });
+  $("#dlg-form").addEventListener("change", () => nmBewaar(t));
+}
+function nmBewaar(t) {
+  const f = leesDlg();
+  if (!t.mail || dlg.dataset.nm !== t.id || f.tekst === undefined) return;
+  const tekst = String(f.tekst).replace(/\r/g, ""), onderwerp = String(f.onderwerp || "").trim();
+  if (tekst === t.mail.tekst && onderwerp === t.mail.onderwerp) return;
+  Object.assign(t.mail, { onderwerp, tekst }); save();
+}
+/* Een lange mail past niet in een mailto-link. Dan staat de tekst op het
+   klembord en opent Outlook met alleen de ontvangers en het onderwerp. */
+async function nmOutlook(t) {
+  nmBewaar(t);
+  const x = t.mail, basis = `mailto:${x.aan.map(encodeURIComponent).join(";")}?subject=${encodeURIComponent(x.onderwerp)}`;
+  const vol = `${basis}&body=${encodeURIComponent(x.tekst.replace(/\n/g, "\r\n"))}`;
+  const past = vol.length <= WC_MAILTO_MAX;
+  if (!past) {
+    try { await navigator.clipboard.writeText(x.tekst); }
+    catch (e) { toast(tr("nm_lang_fout")); return; }
+  }
+  const a = document.createElement("a");
+  a.href = past ? vol : basis; a.click();
+  dlg.close(); render();
+  if (!past) toast(tr("nm_lang"));
+}
+async function nmKopieer(id) {
+  const t = nmVind(id);
+  if (!t) return;
+  nmBewaar(t);
+  try { await navigator.clipboard.writeText(t.mail.tekst); toast(tr("cp_copied")); } catch (e) { toast(tr("vr_copy_fail")); }
+}
+async function nmKopieerPrompt(id) {
+  const t = nmVind(id);
+  if (!t) return;
+  const { aan, extra } = nmUitForm(leesDlg());
+  try { await navigator.clipboard.writeText(`${nmVraag(extra)}\n\n${nmGegevens(t, aan)}`); toast(tr("vr_copy_ok")); }
+  catch (e) { toast(tr("vr_copy_fail")); }
+}
+function nmOpnieuw(id) {
+  const t = nmVind(id);
+  if (!t) return;
+  nmForm(t, `${t.title || tr("tr_untitled")} · ${fmtDate(t.day)}`);
+  dlg.dataset.nm = id;
+}
+/* Een mail die je hebt bijgeschaafd tot hij klopt, is het beste voorbeeld. */
+function nmVoorbeeld(id, el) {
+  const t = nmVind(id);
+  if (!t) return;
+  nmBewaar(t);
+  const s = nmStijl();
+  if (!s.voorbeelden.includes(t.mail.tekst)) {
+    DB.profile.mailStijl = { tekst: s.tekst, voorbeelden: [t.mail.tekst, ...s.voorbeelden].slice(0, NM_STIJL_MAX) };
+    save();
+  }
+  const sp = el.querySelector("span");
+  if (sp) sp.textContent = tr("nm_voorbeeld_ok");
+  el.disabled = true;
+}
+function nmStijlDialog(terug) {
+  const s = nmStijl();
+  // Wat je in het formulier al had gekozen, staat er straks weer.
+  const t = terug && nmVind(terug);
+  if (t && (!t.mail || t.mail.status !== "done")) t.mail = { ...(t.mail || {}), status: (t.mail || {}).status || "new", ...nmUitForm(leesDlg()) };
+  openDialog({
+    title: tr("nm_stijl_t"), desc: tr("nm_stijl_d"), wide: true, submit: tr("save"),
+    body: `${field(tr("nm_stijl_f"), `<textarea class="inp" name="stijl" rows="9" style="line-height:1.55;height:auto" placeholder="${esc(tr("nm_stijl_ph"))}">${esc(s.tekst)}</textarea>`)}
+      <details style="margin:2px 0 12px"><summary class="sm2" style="cursor:pointer">${esc(tr("nm_stijl_hulp"))}</summary>
+        <p class="xs mut" style="margin:6px 0">${esc(tr("nm_stijl_hulp_d"))}</p>
+        <pre class="cp-pre" id="nm-stijl-tekst">${esc(NM_STIJL_PROMPT)}</pre>
+        <button type="button" class="btn sm" data-act="nm-stijl-prompt" style="margin-top:8px">${ico("copy", "", 12)} ${esc(tr("cp_copy"))}</button></details>
+      ${field(tr("nm_stijl_v"), `<textarea class="inp" name="voorbeelden" rows="8" style="line-height:1.55;height:auto" placeholder="${esc(tr("nm_stijl_v_ph"))}">${esc(s.voorbeelden.join("\n\n---\n\n"))}</textarea>`)}
+      <p class="xs mut" style="line-height:1.5">${esc(tr("nm_stijl_v_d", NM_STIJL_MAX))}</p>`,
+    onSubmit: (f) => {
+      DB.profile.mailStijl = { tekst: String(f.stijl || "").replace(/\r/g, "").trim(),
+        voorbeelden: String(f.voorbeelden || "").replace(/\r/g, "").split(/^\s*-{3,}\s*$/m).map((v) => v.trim()).filter(Boolean).slice(0, NM_STIJL_MAX) };
+      save(); render(); toast(tr("nm_stijl_ok"));
+      if (t) setTimeout(() => nmOpnieuw(t.id), 0);
+    },
+  });
+}
+const nmStijlKaart = () => { const s = nmStijl();
+  return card(tr("nm_stijl_t"), `<p class="sm2 mut" style="line-height:1.6">${esc(nmHeeftStijl()
+      ? tr("nm_stijl_stand", s.tekst ? tr("nm_stijl_met") : tr("nm_stijl_zonder"), s.voorbeelden.length) : tr("nm_stijl_leeg"))}</p>
+    <button type="button" class="btn sm outline" data-act="nm-stijl" style="margin-top:10px">${ico("pencil", "", 12)} ${esc(tr("nm_stijl_btn"))}</button>`, tr("nm_stijl_d")); };
+
+/* Wachten op het antwoord, ook als het venster dicht is of de app opnieuw
+   opent. Er kan er meer dan één tegelijk lopen. */
+let NM_TIMER = 0, NM_KIJKT = false;
+const nmLopend = () => (DB.transcripts || []).filter((t) => t.mail && t.mail.status === "sent");
+function nmStart() {
+  if (NM_TIMER || !nmLopend().length) return;
+  NM_TIMER = setInterval(() => { void nmKijk(); }, 4000);
+  void nmKijk();
+}
+// De bestanden van een verzoek opruimen, voor zover ze er nog zijn.
+async function nmWeg(x) {
+  try {
+    if (!AGENDA_DIR || (await AGENDA_DIR.queryPermission({ mode: "readwrite" })) !== "granted") return;
+    await AGENDA_DIR.removeEntry(x.receipt).catch(() => {});
+    await (await AGENDA_DIR.getDirectoryHandle(VR_MAP)).removeEntry(x.file).catch(() => {});
+  } catch (e) { /* volgende keer */ }
+}
+async function nmKijk() {
+  const lopend = nmLopend();
+  if (!lopend.length) { clearInterval(NM_TIMER); NM_TIMER = 0; return; }
+  if (NM_KIJKT || !AGENDA_DIR || AGENDA_PERM !== "granted") return;
+  NM_KIJKT = true;
+  try {
+    for (const t of lopend) {
+      const x = t.mail;
+      let tekst = "";
+      try { tekst = vrLees(await (await (await AGENDA_DIR.getFileHandle(x.receipt)).getFile()).text()); }
+      catch (e) { /* nog niet klaar */ }
+      // Intussen geannuleerd of opnieuw gevraagd: dan hoort dit antwoord nergens meer bij.
+      if (t.mail !== x || x.status !== "sent") continue;
+      const oud = Date.now() - Date.parse(x.at);
+      if (!tekst && oud <= NM_STOP) {
+        if (oud > NM_TRAAG && dlg.open && dlg.dataset.nm === t.id && !x.traag) { x.traag = true; nmDialog(t.id); }
+        continue;
+      }
+      if (tekst) Object.assign(x, nmLees(tekst, t), { status: "done" });
+      else x.status = "failed";
+      void nmWeg(x);
+      delete x.traag;
+      save();
+      const kijkt = dlg.open && dlg.dataset.nm === t.id;
+      if (!agendaNietStoren() || kijkt) render();
+      if (kijkt) nmDialog(t.id);
+      else toast(tr(tekst ? "nm_binnen" : "nm_mislukt", t.title));
+    }
+  } finally { NM_KIJKT = false; }
 }
 
 /* ---- verslagen naast elkaar ---------------------------------------------
@@ -15941,7 +16465,8 @@ function setCopilot() {
       .map((k) => `<li class="xs" style="line-height:1.55">${mdLite(tr(k))}</li>`).join("")}</ul>
     ${AGENDA_DIR ? "" : `<p class="xs mut" style="margin-top:12px">${esc(tr("cp_map_0"))}</p>`}`, tr("cp_how_d")) +
   card(tr("cp_sched"), `<ul class="cp-lijst">${CP_PROMPTS.map(cpKaart).join("")}</ul>`, tr("cp_sched_d")) +
-  card(tr("cp_los"), `<ul class="cp-lijst">${CP_LOS.map(cpKaart).join("")}</ul>`, tr("cp_los_d"));
+  card(tr("cp_los"), `<ul class="cp-lijst">${CP_LOS.map(cpKaart).join("")}</ul>`, tr("cp_los_d")) +
+  nmStijlKaart();
 }
 
 function cpBewerk(id) {
@@ -16194,6 +16719,7 @@ function viewSettings() {
         <button class="btn sm danger" data-act="reset">${esc(tr("s_reset"))}</button>
       </div>
       ${backupFolderCard()}
+      <p class="xs mut" style="margin-top:12px">${esc(tr(RUIM ? "op_ruim" : "op_gewoon", num(DB_BASIS.length / 1e6, 1)))}</p>
       <p class="xs mut">${esc(tr("s_totals", DB.tasks.length, DB.projects.length, DB.ideas.length,
         DB.meetings.length, DB.sessions.length))}</p>`, tr("s_data_d"))}
     `;
@@ -20765,7 +21291,7 @@ function viewExpenses() {
     </div></details>` : "") +
 
   (bytes ? `<p class="xs mut" style="margin-top:12px">${esc(tr("x_storage", fmtBytes(bytes)))}
-    ${bytes > 3 * 1048576 ? `<span style="color:var(--warning)">${esc(tr("x_storage_warn"))}</span>` : ""}</p>` : "");
+    ${bytes > 3 * 1048576 && !RUIM_KAN ? `<span style="color:var(--warning)">${esc(tr("x_storage_warn"))}</span>` : ""}</p>` : "");
 }
 
 function receiptDialog(id) {
@@ -21191,6 +21717,7 @@ function openDialog({ title, desc = "", body, submit = "Save", del = null, onSub
   if (dlg.open) dlg.close();
   // Welke afspraak er in het venster staat, zet meetingPeek zelf weer neer.
   delete dlg.dataset.peek;
+  delete dlg.dataset.nm;
   // Een venster dat een hele pagina samenvat heeft meer breedte nodig.
   // "ruim" zit tussen een gewoon en een breed venster in.
   dlg.classList.toggle("wide", Boolean(wide) && wide !== "ruim");
@@ -21684,6 +22211,7 @@ function taakSamenvatting(t) {
       ${t.status === "waiting" && String(t.waitingOn || "").trim()
         ? feit(tr("dl_waiting"), t.waitingOn, " breed") : ""}
     </div>
+    ${taakMailKnop(t, "btn sm outline", t.mail ? tr("mv_van", t.mail.van || "?") : "")}
     ${open ? `<div class="tk-blok">
       <div class="tk-blok-h"><span class="eyebrow-mono">${esc(tr("tk_score"))}</span>
         <span class="row" style="gap:8px"><span class="badge ${b[1]}">${esc(lbl(b[0]))}</span>
@@ -24058,6 +24586,118 @@ async function waRead(dir) {
   } catch (e) { WA = null; return null; }
 }
 
+/* ---- mail met een vlag ----------------------------------------------------
+   Een vlag in Outlook is een taak in de app. Een stroom zet na elke vlag de
+   lijst van alle gevlagde mail weg als vlaggen-*.json; de app vergelijkt die
+   met wat hij al kent.
+
+   In de werkruimte komt alleen wat de taak nodig heeft: onderwerp, afzender en
+   de link. De tekst van de mail niet, want die hoort niet in je back-up.
+
+   Het kenmerk is internetMessageId: het gewone id verandert als je de mail naar
+   een andere map sleept. Haal je de vlag weg, dan vergeet de app de mail en
+   blijft de taak staan; zet je er later weer een, dan komt er een nieuwe taak
+   als de oude klaar is. Andersom kan niet: de app wijzigt niets in Outlook. */
+let VLAG_OUD = [];                   // al gevlagd vóór de eerste keer, en nog geen taak
+const VLAG_VERS = 14, VLAG_MAX = 200;
+const vlagDB = () => {
+  const v = (DB.mailVlag = DB.mailVlag || {});
+  v.items = v.items || {};
+  return v;
+};
+const veiligeLink = (u) => (/^https:\/\//i.test(String(u || "")) ? String(u) : "");
+function vlagDatum(f) {
+  const d = f && (f.dueDateTime || f.dueDate), t = String((d && d.dateTime) || "");
+  if (!/^\d{4}-\d{2}-\d{2}/.test(t)) return null;
+  // Middernacht hier komt als UTC binnen, dus een dag te vroeg.
+  if (/^utc$/i.test(d.timeZone || "") && t.includes("T")) return iso(new Date(`${t.slice(0, 19)}Z`));
+  return t.slice(0, 10);
+}
+function vlagLees(raw) {
+  const lijst = Array.isArray(raw) ? raw : raw && (raw.value || raw.messages);
+  if (!Array.isArray(lijst)) return null;                    // een foutmelding is geen lege lijst
+  return lijst.map((x) => {
+    let titel = String(x.subject || "").trim();
+    for (let i = 0; i < 6; i++) { const m = WA_VOORVOEGSEL.exec(titel); if (!m) break; titel = titel.slice(m[0].length); }
+    return { key: String(x.internetMessageId || x.id || ""), titel: titel.trim(), van: addrOf(x.from),
+      link: veiligeLink(x.webLink) || (x.id ? owaLink(x.id) : ""), op: String(x.receivedDateTime || ""),
+      due: vlagDatum(x.flag), hoog: /^high$/i.test(x.importance || ""),
+      status: String((x.flag && x.flag.flagStatus) || "flagged") };
+  }).filter((x) => x.key && x.status === "flagged");
+}
+/* Het id volgt uit de mail zelf. Lezen twee vensters hetzelfde bestand, dan
+   maken ze dezelfde taak en geen twee. */
+function vlagId(key) {
+  let h = 5381, g = 52711;
+  for (const c of key) { const n = c.codePointAt(0); h = (Math.imul(h, 33) ^ n) >>> 0; g = (Math.imul(g, 31) + n) >>> 0; }
+  let id = `mv-${h.toString(36)}${g.toString(36)}`;
+  while (DB.tasks.some((t) => t.id === id)) id += "x";
+  return id;
+}
+function vlagTaak(x) {
+  const t = { id: vlagId(x.key), createdAt: TODAY(), completedAt: null, title: truncate(x.titel || tr("mv_nosubject"), 290),
+    notes: "", status: x.due ? "planned" : "inbox", priority: x.hoog ? "high" : "medium", energy: "shallow",
+    dueDate: x.due, estimate: null, projectId: null, goalId: null, subId: null, waitingOn: "", repeat: "",
+    repeatDom: null, steps: [], workDays: [],
+    mail: { key: x.key, link: x.link, van: x.van.name || x.van.email, adres: x.van.email, op: x.op } };
+  DB.tasks.unshift(t);
+  return t;
+}
+function vlagVerwerk(lijst, eerste) {
+  const v = vlagDB(), nu = new Set(lijst.map((x) => x.key));
+  let nieuw = 0, anders = false;
+  // Een volle lijst kan zijn afgekapt; dan zegt ontbreken niets.
+  if (lijst.length < VLAG_MAX) Object.keys(v.items).forEach((k) => { if (!nu.has(k)) { delete v.items[k]; anders = true; } });
+  lijst.forEach((x) => {
+    const open = DB.tasks.find((t) => t.mail && t.mail.key === x.key && t.status !== "done");
+    // Is de mail verplaatst, dan is de link veranderd.
+    if (open && x.link && open.mail.link !== x.link) { open.mail.link = x.link; anders = true; }
+    if (v.items[x.key]) return;
+    anders = true;
+    if (open) { v.items[x.key] = "taak"; return; }
+    if (eerste && Date.now() - Date.parse(x.op) > VLAG_VERS * 864e5) { v.items[x.key] = "oud"; return; }
+    v.items[x.key] = "taak"; vlagTaak(x); nieuw++;
+  });
+  return { nieuw, anders };
+}
+async function vlagRead(dir) {
+  try {
+    const f = await agendaNewestFile(dir, /^vlaggen-.*\.json$/i);
+    if (!f) { VLAG_OUD = []; return null; }
+    const lijst = vlagLees(JSON.parse(String(await f.text()).replace(/^\uFEFF/, "")));
+    if (!lijst) return null;
+    const v = vlagDB();
+    let r = { nieuw: 0 };
+    if (!v.ms || f.lastModified > v.ms) {
+      r = vlagVerwerk(lijst, !v.ms);
+      v.ms = f.lastModified;
+      save();
+    }
+    VLAG_OUD = lijst.filter((x) => v.items[x.key] === "oud");
+    return r;
+  } catch (e) { return null; }
+}
+/* Wie begint, heeft vaak nog oude vlaggen staan. Die komen niet ongevraagd op
+   de lijst: de app zegt dat ze er zijn, en jij kiest. */
+function vlagOudKaart() {
+  const n = VLAG_OUD.length;
+  if (!n) return "";
+  return `<div class="card" style="margin-bottom:14px"><div class="card-b row wrap spread" style="gap:10px;padding:12px 16px">
+    <span class="sm2" style="flex:1;min-width:200px">${esc(tr(n === 1 ? "mv_oud_1" : "mv_oud", n))}</span>
+    <span class="row" style="gap:6px"><button type="button" class="btn sm" data-act="mv-oud" data-v="ja">${esc(tr("mv_oud_ja"))}</button>
+      <button type="button" class="btn sm ghost" data-act="mv-oud" data-v="nee">${esc(tr("mv_oud_nee"))}</button></span></div></div>`;
+}
+function vlagOud(ja) {
+  const v = vlagDB(), n = VLAG_OUD.length;
+  checkpoint(tr("mv_u"));
+  VLAG_OUD.forEach((x) => { v.items[x.key] = ja ? "taak" : "nee"; if (ja) vlagTaak(x); });
+  VLAG_OUD = [];
+  save(); render();
+  toast(ja ? tr(n === 1 ? "sy_mv_1" : "sy_mv", n) : tr("mv_oud_weg"), true);
+}
+const taakMailKnop = (t, cls, tekst) => (t.mail && veiligeLink(t.mail.link)
+  ? `<button type="button" class="${cls}" data-act="mv-open" data-id="${esc(t.id)}" title="${esc(tr("mv_open"))}">${ico("send", "", cls === "tl-blok" ? 10 : 13)} ${esc(tekst)}</button>` : "");
+
 /* Werkdagen tussen twee momenten: een mail van vrijdagmiddag is maandag nog
    niet "drie dagen oud". */
 function waWerkdagen(vanMs, totMs) {
@@ -24486,6 +25126,7 @@ async function agendaLees(loud) {
     // Mail en briefing eerst: dan staan ze klaar zodra de pagina opnieuw tekent.
     await mailRead(AGENDA_DIR);
     await waRead(AGENDA_DIR);
+    const vlR = await vlagRead(AGENDA_DIR);
     await briefRead(AGENDA_DIR);
     const brN = briefNieuw();
     const trR = await trRead(AGENDA_DIR);
@@ -24500,6 +25141,7 @@ async function agendaLees(loud) {
        dezelfde melding te staan, anders lijkt een ronde zonder nieuwe
        afspraken alsof er niets is gebeurd. */
     const erbij = [
+      vlR && vlR.nieuw ? tr(vlR.nieuw === 1 ? "sy_mv_1" : "sy_mv", vlR.nieuw) : "",
       trR && trR.nieuw ? tr(trR.nieuw === 1 ? "sy_tr_1" : "sy_tr", trR.nieuw) : "",
       trR && trR.bij ? tr(trR.bij === 1 ? "sy_trbij_1" : "sy_trbij", trR.bij) : "",
       sgR && sgR.nieuw ? tr(sgR.nieuw === 1 ? "sy_sug_1" : "sy_sug", sgR.nieuw) : "",
@@ -24590,6 +25232,7 @@ async function agendaAutoSync() {
   if (!FS_OK) return;
   await agendaLoadHandle();
   vrHervat();
+  nmStart();
   if (AGENDA_DIR && agendaSync().auto && AGENDA_PERM === "granted") {
     await agendaRead(false);
     // Wat er nu ligt is gelezen; pas wat daarna bijkomt is nieuw.
@@ -24849,6 +25492,45 @@ async function backupPrune() {
   } catch (e) { /* opruimen is bijzaak */ }
 }
 
+/* ---- de actuele kopie -----------------------------------------------------
+   Naast de dagkopieën staat er één bestand dat de werkruimte volgt: hooguit een
+   minuut na een wijziging, en meteen als je het venster wegklikt. Het
+   overschrijft zichzelf; een oudere stand haal je uit een dagkopie. De app
+   leest het nooit zelf, en terugzetten gaat zoals bij elke back-up. */
+const LIVE_NAAM = "mijn-werkplek-actueel.json", LIVE_WACHT = 60000, LIVE_KEY = KEY + ":live";
+let LIVE_T = 0, LIVE_JSON = "", LIVE_BEZIG = false, LIVE_FOUT = false;
+const liveMag = () => Boolean(BACKUP_DIR) && BACKUP_PERM === "granted" && backupAuto().auto;
+const liveAt = () => { try { return localStorage.getItem(LIVE_KEY) || ""; } catch (e) { return ""; } };
+function liveStraks() {
+  if (LIVE_T || !DB || !liveMag()) return;
+  LIVE_T = setTimeout(() => { LIVE_T = 0; void liveSchrijf(); }, LIVE_WACHT);
+}
+async function liveSchrijf() {
+  if (LIVE_BEZIG || !liveMag()) return;
+  const json = JSON.stringify(DB);
+  if (json === LIVE_JSON) return;
+  LIVE_BEZIG = true;
+  const was = LIVE_FOUT;
+  try {
+    BACKUP_PERM = await BACKUP_DIR.queryPermission({ mode: "readwrite" });
+    if (BACKUP_PERM !== "granted") throw new Error("geen toestemming");
+    const w = await (await BACKUP_DIR.getFileHandle(LIVE_NAAM, { create: true })).createWritable();
+    await w.write(backupPayload());
+    await w.close();
+    LIVE_JSON = json; LIVE_FOUT = false;
+    try { localStorage.setItem(LIVE_KEY, new Date().toISOString()); } catch (e) { /* alleen voor de weergave */ }
+  } catch (e) { LIVE_FOUT = true; }
+  finally { LIVE_BEZIG = false; }
+  // Wat er tijdens het schrijven veranderde of mislukte, gaat met de volgende mee.
+  if (JSON.stringify(DB) !== LIVE_JSON) liveStraks();
+  if ((was !== LIVE_FOUT || UI.view === "settings") && !UI.detail && !agendaNietStoren()) render();
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden || !LIVE_T) return;
+  clearTimeout(LIVE_T); LIVE_T = 0;
+  void liveSchrijf();
+});
+
 async function backupWrite(loud) {
   if (!BACKUP_DIR) return false;
   try {
@@ -24870,6 +25552,7 @@ async function backupWrite(loud) {
     s.folder = BACKUP_DIR.name;
     save(); render();
     if (loud) toast(tr("bk_done", BACKUP_DIR.name));
+    void liveSchrijf();
     return true;
   } catch (e) {
     if (loud) toast(tr("bk_failed"));
@@ -24897,6 +25580,7 @@ async function backupBoot() {
   await backupLoadHandle();
   if (BACKUP_DIR) render();
   await backupTick();
+  liveStraks();
   // Staat de app open als het vijf uur wordt, dan merkt hij dat vanzelf.
   setInterval(() => { void backupTick(); }, 5 * 60 * 1000);
 }
@@ -24912,6 +25596,7 @@ function backupFolderCard() {
         ${ico("folder", "", 13)} ${esc(tr("bk_link"))}</button></div>`;
   }
   const wacht = BACKUP_PERM !== "granted";
+  const live = liveAt();
   const laatst = s.lastAuto === TODAY() ? tr("bk_today")
     : s.lastAuto ? tr("bk_on_date", s.lastAuto) : tr("bk_never_auto");
   return `<div style="margin-top:13px;padding-top:13px;border-top:1px solid var(--border)">
@@ -24920,6 +25605,8 @@ function backupFolderCard() {
       <div style="min-width:0">
         <p class="sm2 row" style="gap:6px">${ico("folder", "", 13)}${esc(s.folder || "—")}</p>
         <p class="xs mut" style="margin-top:3px">${esc(wacht ? tr("bk_needs_ok") : laatst)}</p>
+        ${wacht || !s.auto ? "" : LIVE_FOUT ? `<p class="xs" style="margin-top:3px;color:var(--warning)">${esc(tr("bk_live_fout"))}</p>`
+          : `<p class="xs mut" style="margin-top:3px">${esc(live ? tr("bk_live", vrWanneer(live)) : tr("bk_live_0"))}</p>`}
       </div>
       <div class="row wrap" style="gap:7px">
         ${wacht ? `<button class="btn sm" data-act="backup-grant">${esc(tr("bk_grant"))}</button>`
@@ -26152,11 +26839,13 @@ async function vrOpruimen(map) {
     const lopend = vrLopend();
     for (const f of await agendaFiles(AGENDA_DIR, /^assistent-.*\.(txt|json)$/i, 200)) {
       if (lopend && f.name === lopend.receipt) continue;
+      if (nmLopend().some((t) => t.mail.receipt === f.name)) continue;
       try { await AGENDA_DIR.removeEntry(f.name); } catch (e) { /* volgende keer */ }
     }
     const oud = [];
     for await (const [naam, entry] of map.entries()) {
-      if (entry.kind === "file" && /^vraag-.*\.json$/i.test(naam) && !(lopend && naam === lopend.file)) oud.push(naam);
+      if (entry.kind === "file" && /^vraag-.*\.json$/i.test(naam) && !(lopend && naam === lopend.file) &&
+        !nmLopend().some((t) => t.mail.file === naam)) oud.push(naam);
     }
     for (const naam of oud) { try { await map.removeEntry(naam); } catch (e) { /* volgende keer */ } }
   } catch (e) { /* opruimen mag mislukken */ }
@@ -30236,6 +30925,21 @@ document.addEventListener("click", (e) => {
       if (x && x.webLink) window.open(x.webLink, "_blank", "noopener");
       break;
     }
+    case "mv-open": {
+      const t = DB.tasks.find((x) => x.id === id), link = t && t.mail && veiligeLink(t.mail.link);
+      if (link) window.open(link, "_blank", "noopener");
+      break;
+    }
+    case "mv-oud": vlagOud(el.dataset.v === "ja"); break;
+    case "nm-open": nmDialog(id); break;
+    case "nm-prompt": void nmKopieerPrompt(id); break;
+    case "nm-kopieer": void nmKopieer(id); break;
+    case "nm-opnieuw": nmOpnieuw(id); break;
+    case "nm-voorbeeld": nmVoorbeeld(id, el); break;
+    case "nm-stijl": nmStijlDialog(id || ""); break;
+    case "nm-stijl-prompt":
+      navigator.clipboard.writeText(NM_STIJL_PROMPT).then(() => toast(tr("cp_copied")), () => selectNode($("#nm-stijl-tekst")));
+      break;
     case "tp-done": tpAfronden(DB.meetings.find((x) => x.id === id)); break;
     case "tp-move": tpVerplaats(DB.meetings.find((x) => x.id === id)); break;
     case "agenda-auto":
@@ -30756,7 +31460,12 @@ document.addEventListener("click", (e) => {
     case "export": exportDialog(); break;
     case "import": importDialog(); break;
     case "backup": void downloadBackup(); break;
-    case "nb-opnieuw": if (save()) toast(tr("nb_ok")); break;
+    case "nb-opnieuw":
+      if (!save()) break;
+      // In de ruime opslag is het pas zeker als de ronde klaar is.
+      if (RUIM) void ruimRonde().then(() => { if (!RUIM_VUIL && !RUIM_BEZIG) toast(tr("nb_ok")); });
+      else toast(tr("nb_ok"));
+      break;
     case "backup-every": break;   // handled by its own change listener
     case "backup-pick": void backupPick(); break;
     case "backup-grant": void backupGrant(); break;
@@ -30986,7 +31695,13 @@ try {
 applyLang(startLang);
 document.documentElement.classList.toggle("rail-wide", UI.railWide);
 $("#scrim").hidden = !UI.railWide;
-load();
+async function start() {
+if (!(await load())) {
+  $("#view").innerHTML = `<section class="card" role="alert"><div class="card-b">
+    <h1 class="dlg-t">${esc(tr("op_dicht"))}</h1><p class="sm2" style="margin:8px 0 14px;line-height:1.6">${esc(tr("op_dicht_d"))}</p>
+    <button type="button" class="btn" onclick="location.reload()">${esc(tr("op_dicht_go"))}</button></div></section>`;
+  return;
+}
 /* Het eerste punt in de geschiedenis is de pagina waar je opent. Vervangen,
    niet toevoegen: anders kost je eerste druk op terug niets. */
 navMark(true);
@@ -30998,6 +31713,10 @@ void agendaAutoSync();
 setInterval(versieTik, 10 * 60 * 1000);
 /* En zet aan het eind van de werkdag een kopie van je werkruimte weg. */
 void backupBoot();
+/* Vraagt de browser deze opslag niet op te ruimen als de schijf vol raakt. */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+void start();
 
 /* Installable, and openable without a network. Registered after boot so a
    browser that refuses it (file://, private mode) costs the app nothing. */

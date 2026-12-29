@@ -74,9 +74,16 @@ ene laptop. Zet dit meteen goed; het is de enige echte zwakte in de opzet.
 OneDrive een map `/AI operating system/Back-ups` en wijs die aan. De browser
 vraagt eenmalig toestemming om erin te schrijven.
 
-Vanaf dat moment zet de app daar elke werkdag om 17:00 een kopie van je hele
-werkruimte neer, en bewaart hij de laatste veertien. Omdat die map in OneDrive
-staat, valt je werkruimte daarmee onder de back-up van Microsoft.
+Vanaf dat moment zet de app daar twee soorten kopieën neer:
+
+- **`mijn-werkplek-actueel.json`**: je hele werkruimte zoals hij nu is. Dit
+  bestand wordt ongeveer een minuut na elke wijziging overschreven.
+- **Een dagkopie**, elke werkdag om 17:00. De laatste veertien blijven staan,
+  zodat je ook terug kunt naar vorige week.
+
+Omdat die map in OneDrive staat, valt je werkruimte daarmee onder de back-up
+van Microsoft. Terugzetten doe je met **Back-up terugzetten**; dat werkt met
+beide soorten.
 
 > Was je laptop om vijf uur al dicht? Dan gebeurt het bij het eerstvolgende
 > openen van de app. Een app zonder server kan alleen iets doen terwijl hij
@@ -135,6 +142,7 @@ beveiligde omgeving van Visser & Visser.
 | `collegas-*.json` | Collegalijst: naam en adres van je collega's, om deelnemers op naam te kiezen |
 | `mail-*.json` | Mail |
 | `antwoorden-*.json` | Mail: van alle mail van de laatste weken alleen gesprek, afzender en datum, voor *Wacht op antwoord* |
+| `vlaggen-*.json` | Mailvlag: alle mail met een vlag, om er taken van te maken |
 | `wachtend-*.json` | Mail: wat er in je map *01 Wachtend op antwoord* staat |
 | `briefing-*.json` | Copilot-briefing per afspraak |
 | `transcript-*.json` | Copilot-samenvatting van vergaderverslagen |
@@ -145,6 +153,7 @@ beveiligde omgeving van Visser & Visser.
 | `bevestiging-*.json` | *Afspraken naar Outlook*: onder welke sleutel een nieuwe afspraak in Outlook staat. De app ruimt het zelf op |
 | `Vragen/vraag-*.json` | De app zelf: een vraag aan de assistent, met de gegevens die erbij horen. De stroom *Assistent* haalt het weer weg |
 | `assistent-*.txt` | *Assistent*: het antwoord op een vraag. De app ruimt het zelf op |
+| `Vragen/vraag-mail-*.json` en `assistent-mail-*.txt` | Hetzelfde, maar dan voor **Genereer mail** bij een verslag |
 
 De app herkent ze aan die namen. Houd je er dus aan.
 
@@ -341,6 +350,45 @@ Wat de app ermee doet:
   tot je in hetzelfde gesprek opnieuw iets stuurt.
 - Je ziet dezelfde mails bij de persoon op **Personen**, onder *Wacht op hen*,
   en in stap 3 van de **weekafsluiting**.
+
+## Een mail met een vlag wordt een taak
+
+Zet je in Outlook een vlag op een mail, dan staat hij als taak in de app, met
+de afzender erbij en een knop om de mail te openen. Daar is één kleine stroom
+voor nodig. Noem hem **Mailvlag**.
+
+1. **Trigger: Office 365 Outlook → When an email is flagged (V3).** Kies bij
+   **Folder** je Postvak IN.
+2. **Office 365 Outlook → Send an HTTP request.** Noem de stap `Vlaggen`.
+   - **URI**, als gewone tekst:
+     `https://graph.microsoft.com/v1.0/me/messages?$select=id,internetMessageId,subject,from,receivedDateTime,flag,importance,webLink&$filter=flag/flagStatus%20eq%20'flagged'&$top=200`
+   - **Method:** `GET`
+3. **OneDrive voor Bedrijven → Bestand maken.**
+   - **Mappad:** `/AI operating system/Agenda`
+   - **Bestandsnaam**, via `fx`:
+     `concat('vlaggen-', formatDateTime(utcNow(), 'yyyy-MM-dd-HH-mm-ss'), '.json')`
+   - **Bestandsinhoud**, via `fx`: `body('Vlaggen')`
+
+Vlag je vaak mail in andere mappen, of wil je dat de app het ook merkt als je
+een vlag weghaalt? Zet stap 2 en 3 dan ook onderaan je **mailstroom**. De lijst
+wordt dan bij elke run ververst.
+
+**Test:** zet een vlag op een mail, wacht tot de stroom groen is en klik in de
+app op **Vernieuwen**. Onderin staat *1 mail met een vlag op je takenlijst*.
+
+Wat de app ermee doet:
+
+- Titel is het onderwerp. Koos je bij de vlag een einddatum, dan wordt dat de
+  deadline. Een mail met hoge urgentie krijgt prioriteit hoog.
+- Alleen onderwerp, afzender en de link komen in de app en dus in je back-up.
+  De tekst van de mail niet. Onderwerp en deadline gaan, net als bij elke
+  andere taak, mee als je de assistent een vraag stelt.
+- De eerste keer komen alleen vlaggen op mail van de laatste twee weken op je
+  lijst. Voor oudere vraagt de app op **Taken** of je ze wilt.
+- De app verandert niets in Outlook. Rond je de taak af, dan blijft de vlag
+  staan tot je hem daar weghaalt. Haal je de vlag weg, dan blijft de taak staan.
+- Een taak die je weggooit komt niet terug zolang de vlag er nog staat. Vlag je
+  de mail later opnieuw, dan komt er een nieuwe taak.
 
 ## Afspraken naar Outlook
 
@@ -1171,6 +1219,34 @@ te plakken. Dat werkt ook zonder de stroom.
 taken wachten op iemand anders?*, en vergelijk het antwoord met je tabblad
 **Taken**.
 
+## Een mail na een overleg
+
+Bij een verwerkt verslag staat de knop **Genereer mail**, op **Transcripties**
+en op de afspraak zelf. Je hoeft er niets voor te bouwen: het loopt via de
+stroom *Assistent*. Er gebeurt pas iets als je op de knop klikt.
+
+1. Klik op **Genereer mail**. De deelnemers staan aangevinkt; mensen van buiten
+   hebben het label *Extern*. Vink uit wie de mail niet hoeft te krijgen, en
+   geef eventueel iets mee, zoals *houd het kort*.
+2. Na een paar minuten staat de mail klaar. Je mag het venster intussen sluiten.
+3. Lees hem na, pas aan wat je wilt en klik op **Openen in Outlook**. Versturen
+   doe je daar zelf. Is de mail te lang om door te geven, dan staat de tekst op
+   je klembord en plak je hem met Ctrl+V.
+
+**Je schrijfstijl** stel je één keer in, onder **Instellingen →
+Copilot-instructies → Schrijfstijl voor mail**. Beschrijf zelf hoe je schrijft,
+of kopieer daar de prompt voor Copilot: die bekijkt je verzonden mail en geeft
+een beschrijving terug die je in het veld plakt. Je kunt er tot vijf
+voorbeelden bij zetten. Met **Bewaar als stijlvoorbeeld** voeg je een mail toe
+die je hebt bijgeschaafd.
+
+Het verslag, de besluiten, de acties, de namen van de ontvangers en je
+schrijfstijl gaan naar het taalmodel. Haal dus namen en klantgegevens uit je
+voorbeelden. Zelf ingevulde adressen gaan ook mee.
+
+Komt er niets terug, kijk dan of de stroom *Assistent* aanstaat. **Kopieer als
+prompt** werkt ook zonder stroom.
+
 ## De collegalijst voor deelnemers
 
 In het afsprakenvenster kies je deelnemers op naam: typ een paar letters en
@@ -1458,8 +1534,10 @@ weggeschreven.
 - [ ] Alle geplande prompts staan in Copilot, met de juiste onderwerpregels
 - [ ] De map is gekoppeld in de app, met automatisch inlezen aan
 - [ ] Elke stroom is één keer met de hand uitgevoerd en werd groen
-- [ ] De automatische back-up staat aan en heeft één keer een bestand
-      weggeschreven naar `/AI operating system/Back-ups`
+- [ ] De automatische back-up staat aan en `mijn-werkplek-actueel.json` staat
+      in `/AI operating system/Back-ups`
+- [ ] Een mail met een vlag verscheen als taak
+- [ ] Je schrijfstijl is ingevuld, als je **Genereer mail** wilt gebruiken
 - [ ] Een afspraak die je in de app maakte, stond binnen een paar minuten in
       Outlook, en schoof mee toen je hem in de app verschoof
 
@@ -1482,6 +1560,7 @@ weggeschreven.
 | Een afspraak blijft op *Opgepakt door je stroom* staan | De stap `Bevestiging` schrijft niet naar `/AI operating system/Agenda`, of de bestandsnaam komt niet uit `receipt` |
 | Een afspraak of webinar staat op *Alleen in de app* | De browser mocht niet in je agendamap schrijven. Klik op **Naar Outlook sturen** en geef toestemming |
 | Een webinar staat op de verkeerde tijd | Copilot heeft de tijdzone niet overgenomen. Kijk achter de tijd wat er in de mail stond en pas het aan met **Aanpassen** |
+| Een mail met een vlag komt niet op de takenlijst | De stroom *Mailvlag* staat uit, of de mail staat in een andere map dan de trigger bewaakt (zie Deel 3). Vlagde je hem al eens en gooide je de taak weg, haal de vlag dan eerst weg |
 | Een nieuwe categorie uit Outlook verschijnt niet | De categoriestappen ontbreken in de agendastroom (zie Deel 3), of de stroom liep daarna niet meer |
 
 ---
@@ -1492,13 +1571,18 @@ De app doet **geen enkel verzoek aan derden**: geen analytics, geen
 telemetrie, geen server, geen lettertype van buiten. In de code staat geen
 `fetch`, `XMLHttpRequest`, `sendBeacon`, WebSocket of `EventSource`.
 
-- **Wat je invult** staat in de localStorage van je eigen browser, op je eigen
-  laptop.
-  Elke klik wordt meteen bewaard en teruggelezen. Lukt dat niet, dan blijft er
-  bovenaan een balk **Niet opgeslagen** staan. De ruimte (ruim 5 miljoen
-  tekens) deel je met andere apps op hetzelfde adres.
-- **De automatische back-up** bevat precies dezelfde gegevens, en wordt één keer
-  per dag gemaakt, vanaf 17:00. Wat je daarna doet, zit in die van de volgende dag.
+- **Wat je invult** staat in de opslag van je eigen browser, op je eigen
+  laptop, op twee plekken: de gewone opslag (localStorage) en een reservekopie
+  in de database van de browser (IndexedDB). Raakt de eerste beschadigd of
+  leeg, dan zet de app bij het openen de reservekopie terug.
+  De gewone opslag is beperkt (ruim 5 miljoen tekens). Past je werkruimte daar
+  niet meer in, dan gaat de app vanzelf verder in de database, die veel ruimer
+  is. Onder **Instellingen → Je gegevens** zie je welke van de twee in gebruik
+  is. Lukt opslaan niet, dan blijft er bovenaan een balk **Niet opgeslagen**
+  staan.
+- **De automatische back-up** bevat precies dezelfde gegevens: een actuele kopie
+  kort na elke wijziging, en een dagkopie vanaf 17:00. Dat werkt alleen als de
+  app openstaat en de browser in de map mag schrijven.
 - **Een venster dat langer dan twaalf uur openstaat** laadt zichzelf opnieuw als
   het niet in beeld is en je niets half hebt ingevuld. Zo blijft er geen oude
   versie draaien.

@@ -60,7 +60,7 @@ Op iOS: Safari → Deel → *Zet op beginscherm*.
 
 ## Je bestaande gegevens meenemen
 
-**Lees dit voordat je overstapt.** De app bewaart alles in de localStorage van
+**Lees dit voordat je overstapt.** De app bewaart alles in de opslag van
 de browser, en die is gebonden aan het webadres. Een nieuwe URL betekent dus
 een lege app — je oude gegevens zijn niet weg, maar staan op het oude adres.
 
@@ -78,9 +78,10 @@ om iets over te zetten.
 ### Automatisch
 
 **Instellingen → Je gegevens → Automatische back-up naar een map.** Wijs een map aan — in
-OneDrive is het nuttigst — en de app zet daar elke werkdag om 17:00 een kopie
-van de hele werkruimte neer, met de laatste veertien bewaard. Was de laptop op
-dat moment dicht, dan gebeurt het bij het eerstvolgende openen.
+OneDrive is het nuttigst — en de app houdt daar een actuele kopie bij
+(`mijn-werkplek-actueel.json`, ongeveer een minuut na elke wijziging) en zet er
+elke werkdag om 17:00 een dagkopie neer, met de laatste veertien bewaard. Was de
+laptop op dat moment dicht, dan gebeurt het bij het eerstvolgende openen.
 
 Dit is een andere map dan je agendamap en een ander recht: die wordt alleen
 gelezen, hierin wordt alleen geschreven.
@@ -126,18 +127,22 @@ geen server, geen lettertype van buiten — alleen de bestanden in deze map. In
 de code staat geen `fetch`, `XMLHttpRequest`, `sendBeacon`, WebSocket of
 `EventSource`; er is dus geen manier waarop gegevens de browser verlaten.
 
-Wat je invult blijft in de localStorage van je eigen browser staan. Mail,
+Wat je invult blijft in de opslag van je eigen browser staan (localStorage en
+IndexedDB), plus in de back-upmap als je die aanwijst. Mail,
 briefings en transcriptie-invoer worden gelezen uit een map die je zelf
 aanwijst en gaan nergens heen.
 
-Op twee plekken schrijft de app iets weg dat een stroom in Power Automate
+Op drie plekken schrijft de app iets weg dat een stroom in Power Automate
 daarna oppakt, steeds als bestand in je eigen agendamap en nooit als
-netwerkverzoek: een afspraak die naar Outlook moet, en een vraag aan de
-**Persoonlijke Assistent**. In dat laatste bestand staan je vraag en de gegevens uit de app
+netwerkverzoek: een afspraak die naar Outlook moet, een vraag aan de
+**Persoonlijke Assistent**, en het verzoek achter **Genereer mail** bij een
+verslag. In dat laatste staan het verslag, de ontvangers en je schrijfstijl. Bij
+een vraag aan de assistent staan in het bestand je vraag en de gegevens uit de app
 die erbij horen (agenda, taken, projecten, planning, uren en wat de
-zoekfunctie bij de vraag vindt; geen mail). De stroom geeft die tekst aan een
-taalmodel binnen je Microsoft 365-omgeving. Stel je geen vragen, dan wordt er
-niets weggeschreven. `ONBOARDING.md` beschrijft de stroom.
+zoekfunctie bij de vraag vindt; geen mail, behalve het onderwerp van een mail
+met een vlag, want dat is de titel van een taak). De stroom geeft die tekst aan een
+taalmodel binnen je Microsoft 365-omgeving. Stel je geen vragen en genereer je
+geen mail, dan gaat er niets naar een taalmodel. `ONBOARDING.md` beschrijft de stroom.
 
 De pagina zelf staat wel openbaar op GitHub Pages: het *programma* is dus voor
 iedereen met de URL te openen, de *inhoud* niet — die staat per bezoeker in
