@@ -5175,6 +5175,9 @@ const STR = {
   nm_t:["Email after the meeting","Mail na het overleg"], nm_klaar_t:["Your email is ready","Je mail staat klaar"], nm_maak:["Generate email","Genereer mail"],
   nm_aan:["Recipients","Ontvangers"], nm_aan_n:["To: {0}","Aan: {0}"], nm_aan_0:["No recipients chosen yet; you add them in Outlook.","Nog geen ontvangers gekozen; die vul je in Outlook in."],
   nm_geen:["The app knows no attendees with an address for this report.","De app kent bij dit verslag geen deelnemers met een adres."],
+  nm_naamloos:["Name unknown","Naam onbekend"],
+  nm_naamloos_d:["Only the address is known, so the greeting stays without a name. Give the name on the People page, or add it below.",
+                 "Alleen het adres is bekend, dus de aanhef blijft zonder naam. Vul de naam in bij Personen, of geef hem hieronder mee."],
   nm_extern:["External","Extern"], nm_los:["Other addresses","Andere adressen"],
   nm_extra:["Anything to add? (optional)","Nog iets meegeven? (mag leeg)"],
   nm_extra_ph:["e.g. keep it short, and ask for a reply before Friday","bijv. houd het kort, en vraag om een reactie vóór vrijdag"],
@@ -12877,6 +12880,7 @@ const nmVraag = (extra) => [
   "- Verzin niets: geen datums, toezeggingen of namen die er niet staan. Is iets onduidelijk, laat het weg.",
   "- Schrijf over de gebruiker in de ik-vorm, en noem anderen bij hun naam.",
   "- Laat weg wat niet voor alle ontvangers bedoeld kan zijn: persoonlijke opmerkingen, oordelen over mensen en interne afwegingen.",
+  "- Spreek mensen aan met hun voornaam zoals die onder ONTVANGERS staat. Maak nooit een naam van een e-mailadres. Is van niemand de naam bekend, gebruik dan een aanhef zonder naam.",
   "- Schrijf in de taal van het verslag, als gewone tekst zonder opmaaktekens. Opsommingen met een streepje mogen.",
   ...(extra ? ["", `Extra aanwijzing van de gebruiker, die gaat voor: ${extra}`] : []),
   "",
@@ -12887,15 +12891,44 @@ const nmVraag = (extra) => [
 ].join("\n");
 
 /* Wie erbij waren, zonder jezelf en zonder zalen. */
+/* De echte naam bij een adres. De agenda geeft soms alleen een adres, en dan
+   maakt de app er "Jdvries" van. Een naam die je zelf gaf wint, daarna de
+   collegalijst, daarna wat de agenda zegt. */
+function nmNaam(adres, naam = "") {
+  const a = String(adres || "").toLowerCase();
+  const p = ppRegister().list.find((x) => String(x.email || "").toLowerCase() === a);
+  if (p && p.eigenNaam) return p.name;
+  const c = colLijst().find((x) => x.email === a);
+  return (c && c.name) || naam || (p && p.name) || adres;
+}
+/* Is dit een naam, of alleen het stuk vóór het apenstaartje? "Noor" van
+   noor@… telt wel als die naam ook in het verslag staat. */
+function nmNaamBekend(naam, adres, t) {
+  const kaal = (s) => ppNorm(s).replace(/[^a-z0-9]/g, "");
+  if (!naam || naam.includes("@")) return false;
+  if (kaal(naam) !== kaal(String(adres).split("@")[0])) return true;
+  // "Noor Bakker" uit noor.bakker@ is een naam, "N Bakker" uit n.bakker@ niet.
+  if (/\s/.test(naam.trim())) return kaal(naam.trim().split(/\s+/)[0]).length > 1;
+  const tekst = ppNorm([t.title, ...Object.values(t.secties || {}), ...t.acties.map((a) => a.person)].join(" "));
+  return tekst.split(/[^a-z0-9]+/).includes(kaal(naam));
+}
+function nmExtern(adres) {
+  const dom = (s) => (String(s || "").split("@")[1] || "").toLowerCase();
+  const ik = dom(MAIL && MAIL.me);
+  return Boolean(ik) && Boolean(dom(adres)) && dom(adres) !== ik;
+}
 function nmMensen(t) {
   const m = trMeeting(t), gezien = new Set();
-  return ((m && m.attendees) || []).map((a) => ({ naam: attName(a), adres: attEmail(a) }))
+  return ((m && m.attendees) || []).map((a) => ({ naam: attEmail(a) ? nmNaam(attEmail(a), attName(a)) : attName(a), adres: attEmail(a) }))
     .filter((p) => p.adres && !PP_ZAAL.test(p.naam) && !ppIsMe(p.naam, p.adres) &&
       !gezien.has(p.adres.toLowerCase()) && gezien.add(p.adres.toLowerCase()));
 }
 function nmGegevens(t, aan) {
   const p = DB.profile, s = nmStijl(), ik = p.name || "de gebruiker", mensen = nmMensen(t);
-  const naam = (adres) => (mensen.find((x) => x.adres === adres) || {}).naam || adres;
+  const naam = (adres) => {
+    const n = (mensen.find((x) => x.adres === adres) || {}).naam || nmNaam(adres);
+    return nmNaamBekend(n, adres, t) ? n : `${adres} (naam onbekend: niet bij naam noemen of aanspreken)`;
+  };
   const acties = t.acties.map((a) => `- ${isMij(a.person) ? `${ik} (de gebruiker)` : a.person}: ${a.text}${a.doneAt ? " (al gedaan)" : ""}`);
   return [
     `Gebruiker: ${ik}${p.role ? ` (${[p.role, p.org].filter(Boolean).join(", ")})` : ""}`,
@@ -12930,7 +12963,7 @@ const nmOpen = () => (DB.transcripts || [])
   .sort((a, b) => (b.mail.status === "done") - (a.mail.status === "done") || String(a.mail.at).localeCompare(String(b.mail.at)));
 function nmRij(t) {
   const x = t.mail, klaar = x.status === "done", namen = nmMensen(t);
-  const aan = (x.aan || []).map((a) => (namen.find((p) => p.adres === a) || {}).naam || a);
+  const aan = (x.aan || []).map((a) => (namen.find((p) => p.adres === a) || {}).naam || nmNaam(a));
   const knop = (act, k, i, cls = "ghost") => `<button type="button" class="btn sm ${cls}" data-act="${act}" data-id="${t.id}"
     ${STR[`${k}_d`] ? `title="${esc(tr(`${k}_d`))}"` : ""}>${ico(i, "", 12)} ${esc(tr(k))}</button>`;
   return `<li class="wa-r"><div class="wa-b">
@@ -12990,7 +13023,7 @@ function nmForm(t, desc) {
       <div class="field"><span class="lbl">${esc(tr("nm_aan"))}</span>
         ${mensen.length ? `<div class="grid" style="gap:3px;max-height:190px;overflow:auto">${mensen.map((p, i) => `<label class="row sm2" style="gap:8px;padding:3px 0">
           <input type="checkbox" name="p${i}" value="${esc(p.adres)}" ${!was.aan || was.aan.includes(p.adres) ? "checked" : ""}>
-          <span>${esc(p.naam)}</span>${vanBuiten(p.naam) ? `<span class="tchip warn">${esc(tr("nm_extern"))}</span>` : ""}</label>`).join("")}</div>`
+          <span>${esc(p.naam)}</span>${nmNaamBekend(p.naam, p.adres, t) ? "" : `<span class="tchip" title="${esc(tr("nm_naamloos_d"))}">${esc(tr("nm_naamloos"))}</span>`}${nmExtern(p.adres) ? `<span class="tchip warn">${esc(tr("nm_extern"))}</span>` : ""}</label>`).join("")}</div>`
           : `<p class="xs mut">${esc(tr("nm_geen"))}</p>`}</div>
       ${field(tr("nm_los"), `<input class="inp" name="los" value="${esc(los.join("; "))}" placeholder="naam@bedrijf.nl">`)}
       ${field(tr("nm_extra"), `<textarea class="inp" name="extra" rows="2" placeholder="${esc(tr("nm_extra_ph"))}">${esc(was.extra || "")}</textarea>`)}
@@ -13037,7 +13070,7 @@ function nmWacht(t, desc) {
 }
 function nmKlaar(t, desc) {
   const x = t.mail, namen = nmMensen(t);
-  const naam = (a) => (namen.find((p) => p.adres === a) || {}).naam || a;
+  const naam = (a) => (namen.find((p) => p.adres === a) || {}).naam || nmNaam(a);
   openDialog({
     title: tr("nm_klaar_t"), desc, wide: "ruim", submit: tr("nm_outlook"), cancelLabel: tr("close"),
     body: `<p class="xs mut" style="margin-bottom:8px">${esc(x.aan.length ? tr("nm_aan_n", x.aan.map(naam).join(", ")) : tr("nm_aan_0"))}</p>

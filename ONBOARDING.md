@@ -1226,7 +1226,8 @@ en op de afspraak zelf. Je hoeft er niets voor te bouwen: het loopt via de
 stroom *Assistent*. Er gebeurt pas iets als je op de knop klikt.
 
 1. Klik op **Genereer mail**. De deelnemers staan aangevinkt; mensen van buiten
-   hebben het label *Extern*. Vink uit wie de mail niet hoeft te krijgen, en
+   hebben het label *Extern*. De namen komen uit je collegalijst; staat er
+   *Naam onbekend*, dan blijft de aanhef zonder naam. Vink uit wie de mail niet hoeft te krijgen, en
    geef eventueel iets mee, zoals *houd het kort*.
 2. Na een paar minuten staat de mail klaar. Je mag het venster intussen sluiten.
 3. Lees hem na, pas aan wat je wilt en klik op **Openen in Outlook**. Versturen
