@@ -4559,6 +4559,7 @@ const STR = {
   db_planning:["My planning","Mijn planning"],
   db_news:["AI news round","AI-nieuwsronde"],
   db_sources:["AI news sources","AI-nieuwsbronnen"],
+  db_mailout:["Emails to send","Mails om te versturen"],
   db_mailwait:["Awaiting reply","Wacht op antwoord"],
   db_overleg:["From your meetings","Uit je overleggen"],
   db_overleg_d:["Actions from your reports, and what your next appointments ask of you",
@@ -4582,6 +4583,7 @@ const STR = {
   db_zk_focus1:["{0} task","{0} taak"], db_zk_focus:["{0} tasks","{0} taken"],
   db_zk_deadlines1:["{0} deadline coming up","{0} deadline op komst"], db_zk_deadlines:["{0} deadlines coming up","{0} deadlines op komst"],
   db_zk_overleg1:["{0} from your meetings","{0} uit je overleggen"], db_zk_overleg:["{0} from your meetings","{0} uit je overleggen"],
+  db_zk_mailout1:["{0} email to send","{0} mail om te versturen"], db_zk_mailout:["{0} emails to send","{0} mails om te versturen"],
   db_zk_mailwait1:["{0} awaiting a reply","{0} wacht op antwoord"], db_zk_mailwait:["{0} awaiting a reply","{0} wachten op antwoord"],
   db_zk_waiting1:["{0} with a colleague","{0} bij een collega"], db_zk_waiting:["{0} with colleagues","{0} bij collega's"],
   db_z_none:["Nothing open","Niets open"],
@@ -5161,6 +5163,14 @@ const STR = {
   mv_oud_1:["1 older email already had a flag in Outlook. Put it on your task list too?","1 oudere mail had al een vlag in Outlook. Ook op je takenlijst zetten?"],
   mv_oud_ja:["Add to list","Op de lijst"], mv_oud_nee:["No","Niet nodig"], mv_oud_weg:["Older flags stay off your list","Oudere vlaggen blijven van je lijst"],
   /* mail na een overleg */
+  nm_l_sub:["Written after a meeting, not sent yet","Geschreven na een overleg, nog niet verstuurd"],
+  nm_l_na:["After {0}","Na {0}"], nm_l_aan:["to {0}","aan {0}"], nm_l_bezig:["Being written","Wordt geschreven"], nm_l_fout:["Failed","Mislukt"],
+  nm_l_stuur:["Send","Versturen"], nm_l_stuur_d:["Opens the email in Outlook; you send it there","Opent de mail in Outlook; daar verstuur je hem"],
+  nm_l_neg:["Ignore","Negeren"], nm_l_neg_d:["Off this list; the email stays with the report","Van deze lijst; de mail blijft bij het verslag staan"],
+  nm_l_wis:["Delete","Verwijderen"], nm_l_wis_d:["Throws the draft away","Gooit het concept weg"], nm_l_weer:["Try again","Opnieuw proberen"],
+  nm_l_uit:["Opened in Outlook and off your list","Geopend in Outlook en van je lijst gehaald"],
+  nm_l_neg_ok:["Ignored; you will still find it with the report","Genegeerd; je vindt hem nog bij het verslag"], nm_l_wis_ok:["Email deleted","Mail verwijderd"],
+  nm_l_chip:["Email ready: {0}","Mail klaar: {0}"], nm_l_meer:["{0} more on your dashboard","Nog {0} op je dashboard"],
   nm_btn:["Generate email","Genereer mail"], nm_btn_bezig:["Writing email…","Mail wordt geschreven…"], nm_btn_klaar:["View email","Mail bekijken"],
   nm_t:["Email after the meeting","Mail na het overleg"], nm_klaar_t:["Your email is ready","Je mail staat klaar"], nm_maak:["Generate email","Genereer mail"],
   nm_aan:["Recipients","Ontvangers"], nm_aan_n:["To: {0}","Aan: {0}"], nm_aan_0:["No recipients chosen yet; you add them in Outlook.","Nog geen ontvangers gekozen; die vul je in Outlook in."],
@@ -7534,6 +7544,7 @@ const DASH_DEFAULT = [
   { key: "focus",    col: "today" },
   { key: "deadlines",col: "follow" },
   { key: "overleg",  col: "follow" },
+  { key: "mailout",  col: "follow" },
   { key: "mailwait", col: "follow" },
   { key: "waiting",  col: "follow" },
   { key: "news",     col: "more" },
@@ -7572,7 +7583,10 @@ function dashLayout() {
     if (have.has(b.key)) return;
     const voor = DASH_DEFAULT.slice(0, i).reverse().find((p) => have.has(p.key));
     const at = voor ? out.findIndex((x) => x.key === voor.key) + 1 : out.length;
-    out.splice(at, 0, { key: b.key, col: voor && saved.length ? out[at - 1].col : b.col });
+    /* Staat dat blok bij Verborgen, dan hoort het nieuwe daar niet ook heen:
+       je zou nooit zien dat het er is. */
+    const bij = voor && saved.length ? out[at - 1].col : b.col;
+    out.splice(at, 0, { key: b.key, col: bij === "off" ? b.col : bij });
     have.add(b.key);
   });
   return out;
@@ -7712,6 +7726,7 @@ function viewDashboard() {
   B.planning = planningCard();
   B.news = newsCard();
   B.sources = sourcesCard();
+  B.mailout = nmLijstKaart();
   B.mailwait = waCard();
   B.overleg = overlegCard();
   B.tips = tipsCard();
@@ -7812,7 +7827,7 @@ function viewDashboard() {
      is. Een blok dat je zelf naar deze groep hebt gesleept, doet mee met zijn
      eigen samenvatting. */
   const zoneTel = { meetings: () => meetingsToday.length, focus: () => todayAll.length, deadlines: () => dlAll.length,
-    overleg: () => overlegTelling(), mailwait: () => (waN || []).length, waiting: () => wachtAll.length };
+    overleg: () => overlegTelling(), mailout: () => nmOpen().filter((t) => t.mail.status === "done").length, mailwait: () => (waN || []).length, waiting: () => wachtAll.length };
   const zoneRegel = (items) => items.map((x) => {
     try {
       if (zoneTel[x.key]) { const n = zoneTel[x.key](); return n ? tr(`db_zk_${x.key}${n === 1 ? "1" : ""}`, n) : ""; }
@@ -7858,6 +7873,7 @@ function viewDashboard() {
     focus: () => tr("db_m_count", todayAll.length),
     deadlines: () => tr("db_m_count", dlAll.length),
     waiting: () => tr("db_m_count", wachtAll.length),
+    mailout: () => (nmOpen().length ? tr("db_m_count", nmOpen().length) : ""),
     mailwait: () => tr("db_m_count", (waN || []).length),
     overleg: () => tr("db_m_count", overlegTelling()),
   };
@@ -12906,6 +12922,52 @@ function nmLees(tekst, t) {
 }
 
 const nmVind = (id) => (DB.transcripts || []).find((t) => t.id === id);
+/* Wat nog op jou wacht. `weg` staat erop als je hem in Outlook opende of
+   negeerde; een nieuwe versie begint zonder. Of je hem in Outlook echt
+   verstuurde, ziet de app niet. */
+const nmOpen = () => (DB.transcripts || [])
+  .filter((t) => t.mail && !t.mail.weg && ["sent", "done", "failed"].includes(t.mail.status))
+  .sort((a, b) => (b.mail.status === "done") - (a.mail.status === "done") || String(a.mail.at).localeCompare(String(b.mail.at)));
+function nmRij(t) {
+  const x = t.mail, klaar = x.status === "done", namen = nmMensen(t);
+  const aan = (x.aan || []).map((a) => (namen.find((p) => p.adres === a) || {}).naam || a);
+  const knop = (act, k, i, cls = "ghost") => `<button type="button" class="btn sm ${cls}" data-act="${act}" data-id="${t.id}"
+    ${STR[`${k}_d`] ? `title="${esc(tr(`${k}_d`))}"` : ""}>${ico(i, "", 12)} ${esc(tr(k))}</button>`;
+  return `<li class="wa-r"><div class="wa-b">
+    <button type="button" class="tsk-t trunc" data-act="nm-open" data-id="${t.id}" style="font-weight:600">${
+      esc(klaar ? x.onderwerp : tr("nm_l_na", t.title || tr("tr_untitled")))}</button>
+    <span class="wa-m">${klaar ? `<span>${esc(tr("nm_l_na", t.title || tr("tr_untitled")))}</span>`
+      : `<span class="tchip ${x.status === "failed" ? "warn" : "info"}">${esc(tr(x.status === "failed" ? "nm_l_fout" : "nm_l_bezig"))}</span>`}
+      ${aan.length ? `<span class="sep">·</span> <span>${esc(tr("nm_l_aan", aan[0]))}${aan.length > 1 ? ` +${aan.length - 1}` : ""}</span>` : ""}</span>
+    <span class="row wrap" style="gap:4px;margin-top:4px">${
+      klaar ? knop("nm-stuur", "nm_l_stuur", "send", "outline") + knop("nm-negeer", "nm_l_neg", "close")
+        : x.status === "failed" ? knop("nm-open", "nm_l_weer", "refresh", "outline") + knop("nm-negeer", "nm_l_neg", "close") : ""}${
+      x.status === "sent" ? knop("nm-wis", "nm_stop", "close")
+        : `<button type="button" class="btn icon sm ghost" data-act="nm-wis" data-id="${t.id}" title="${esc(`${tr("nm_l_wis")}: ${tr("nm_l_wis_d").toLowerCase()}`)}"
+            aria-label="${esc(tr("nm_l_wis"))}">${ico("trash", "", 13)}</button>`}</span>
+  </div></li>`;
+}
+/* Alleen op het dashboard als er iets ligt: een leeg blok zegt hier niets. */
+function nmLijstKaart() {
+  const l = nmOpen();
+  return l.length ? card(tr("db_mailout"), `<ul class="wa-l">${l.map(nmRij).join("")}</ul>`, tr("nm_l_sub")) : "";
+}
+function nmNegeer(id) {
+  const t = nmVind(id);
+  if (!t || !t.mail) return;
+  checkpoint(tr("db_mailout"));
+  t.mail = { ...t.mail, weg: "genegeerd" };
+  save(); render(); toast(tr("nm_l_neg_ok"), true);
+}
+function nmWis(id) {
+  const t = nmVind(id);
+  if (!t || !t.mail) return;
+  const x = t.mail, loopt = x.status === "sent";
+  // Een lopend verzoek terughalen kan niet: de bestanden zijn dan al weg.
+  if (loopt) void nmWeg(x); else checkpoint(tr("db_mailout"));
+  t.mail = { status: "new", aan: x.aan, extra: x.extra };
+  save(); render(); toast(tr("nm_l_wis_ok"), !loopt);
+}
 const nmKan = (t) => t.acties.length > 0 || Object.keys(t.secties || {}).length > 0;
 const nmKnop = (t, cls) => (nmKan(t) ? `<button type="button" class="${cls}" data-act="nm-open" data-id="${t.id}">${ico("send", "", 13)}
   <span>${esc(tr({ sent: "nm_btn_bezig", done: "nm_btn_klaar" }[(t.mail || {}).status] || "nm_btn"))}</span></button>` : "");
@@ -13013,8 +13075,11 @@ async function nmOutlook(t) {
   }
   const a = document.createElement("a");
   a.href = past ? vol : basis; a.click();
-  dlg.close(); render();
-  if (!past) toast(tr("nm_lang"));
+  if (dlg.open) dlg.close();
+  checkpoint(tr("db_mailout"));
+  t.mail = { ...x, weg: "outlook" };
+  save(); render();
+  toast(tr(past ? "nm_l_uit" : "nm_lang"), true);
 }
 async function nmKopieer(id) {
   const t = nmVind(id);
@@ -30027,6 +30092,16 @@ function viewAsk() {
       }).join("")}</ul></section>` : "";
     }).join("")}</div></div>`;
 
+  /* Mails die op jou wachten. Leeg venster: met de knoppen erbij. In een
+     gesprek is daar geen plek voor en staat er één knop bij de favorieten. */
+  const post = nmOpen(), postKlaar = post.filter((t) => t.mail.status === "done");
+  const postBlok = !post.length ? "" : `<div class="card" style="margin-top:14px;text-align:left"><div class="card-b" style="padding:12px 16px">
+    <p class="xs mut" style="margin-bottom:8px">${esc(tr("db_mailout"))}</p>
+    <ul class="wa-l">${post.slice(0, 2).map(nmRij).join("")}</ul>${post.length > 2
+      ? `<button type="button" class="btn sm ghost" data-nav="dashboard" style="margin-top:6px">${ico("arrow", "", 12)} ${esc(tr("nm_l_meer", post.length - 2))}</button>` : ""}</div></div>`;
+  const postChip = postKlaar.length ? `<div class="vr-chips"><button class="btn sm outline" type="button" data-act="nm-open" data-id="${postKlaar[0].id}">${
+    ico("send", "", 12)} ${esc(tr("nm_l_chip", truncate(postKlaar[0].mail.onderwerp, 60)))}</button></div>` : "";
+
   const invoer = `<form id="vr-form" class="vr-comp">
     <textarea class="vr-q" id="vr-q" name="q" rows="1" maxlength="1500" aria-label="${esc(tr("nav_ask"))}"
       placeholder="${esc(tr("vr_ph"))}">${esc(UI.vrDraft || "")}</textarea>
@@ -30051,7 +30126,7 @@ function viewAsk() {
   return `<div class="vr-shell${leeg ? " leeg" : ""}" id="vr-shell">${kop}
     <div class="vr-scroll" id="vr-scroll" data-keep-scroll="vr"><div class="vr-col">${
       leeg ? welkom : nu.slice().reverse().map(vrItem).join("")}</div></div>
-    <div class="vr-dok"><div class="vr-col">${melding}${leeg ? invoer + kaarten + menu : rij + menu + invoer}
+    <div class="vr-dok"><div class="vr-col">${melding}${leeg ? invoer + kaarten + postBlok + menu : postChip + rij + menu + invoer}
       <p class="vr-klein">${esc(tr("vr_note"))}</p></div></div>
   </div>`;
 }
@@ -30932,6 +31007,15 @@ document.addEventListener("click", (e) => {
     }
     case "mv-oud": vlagOud(el.dataset.v === "ja"); break;
     case "nm-open": nmDialog(id); break;
+    case "nm-stuur": {
+      const t = nmVind(id);
+      // Van de lijst af, dus niet uit een formulier dat nog van eerder openstond.
+      if (!dlg.open) delete dlg.dataset.nm;
+      if (t && t.mail && t.mail.status === "done") void nmOutlook(t);
+      break;
+    }
+    case "nm-negeer": nmNegeer(id); break;
+    case "nm-wis": nmWis(id); break;
     case "nm-prompt": void nmKopieerPrompt(id); break;
     case "nm-kopieer": void nmKopieer(id); break;
     case "nm-opnieuw": nmOpnieuw(id); break;

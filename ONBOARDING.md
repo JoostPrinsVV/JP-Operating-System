@@ -1233,6 +1233,15 @@ stroom *Assistent*. Er gebeurt pas iets als je op de knop klikt.
    doe je daar zelf. Is de mail te lang om door te geven, dan staat de tekst op
    je klembord en plak je hem met Ctrl+V.
 
+Zolang je er niets mee doet, staat de mail op je dashboard in het blok **Mails
+om te versturen**, en ook bij je **Persoonlijke Assistent**. Je kiest daar:
+
+- **Versturen** opent de mail in Outlook en haalt hem van de lijst. De app ziet
+  niet of je hem daar echt verstuurt. Toch niet gedaan? Klik op *Ongedaan
+  maken*, of open hem opnieuw bij het verslag.
+- **Negeren** haalt hem van de lijst; de mail blijft bij het verslag staan.
+- **Verwijderen** gooit het concept weg.
+
 **Je schrijfstijl** stel je één keer in, onder **Instellingen →
 Copilot-instructies → Schrijfstijl voor mail**. Beschrijf zelf hoe je schrijft,
 of kopieer daar de prompt voor Copilot: die bekijkt je verzonden mail en geeft
